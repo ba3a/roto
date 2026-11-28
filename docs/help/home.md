@@ -54,6 +54,7 @@ The home screen lists the open project's profiles and shows the clips and models
 - The Profiles row of the settings window shows the exact folder Roto reads: the library, then the project id. If it says "not found", the library is probably the wrong one. Press Choose library… and pick the folder that holds the project's folder, not the project's folder itself.
 - Roto remembers the window's size, position and whether it was maximised, and opens the same way next time.
 - The window title shows the open project's id.
+- The project's id is the title above the profile list. The page scrolls when the window is small.
 - Every file chooser opens where you last chose something of its kind.
 - The project folder and the library are separate. The project holds the settings and the published frames. The library holds the footage and the working files.
 - See [New project](wizard.md) for the wizard and [Handoff and publish](handoff.md) for the last step.

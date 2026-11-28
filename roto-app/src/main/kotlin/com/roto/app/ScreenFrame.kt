@@ -20,20 +20,21 @@ import androidx.compose.ui.Modifier
 /**
  * The skeleton every screen shares: a header row with the [title] on the left and the exit button on
  * the right, then a scrolling [body]; no footer. [exitLabel] is one of the exit verbs of the guide
- * (Done, Cancel, Close) and [onExit] runs when it is pressed.
+ * (Done, Cancel, Close) and [onExit] runs when it is pressed; Home has nowhere to go back to and
+ * passes neither.
  */
 @Composable
 internal fun ScreenFrame(
     title: String,
-    exitLabel: String,
-    onExit: () -> Unit,
+    exitLabel: String?,
+    onExit: (() -> Unit)?,
     modifier: Modifier = Modifier,
     body: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize().padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            OutlinedAction(exitLabel, onExit)
+            if (exitLabel != null && onExit != null) OutlinedAction(exitLabel, onExit)
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) { body() }
     }

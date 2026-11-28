@@ -1,7 +1,6 @@
 package com.roto.app
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -21,13 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -110,21 +104,25 @@ fun HomeScreen(model: HomeModel, pickers: Pickers) {
     val overview = remember(state.selectedEntry, state.models, state.project) { model.overview(screens) }
     Column(Modifier.fillMaxSize()) {
         state.message?.let { MessageBar(it, model::dismissMessage) }
-        Row(Modifier.fillMaxSize()) {
-            ProfilePane(state, model, Modifier.width(LIST_WIDTH).fillMaxHeight())
-            VerticalDivider()
-            ProfileDetail(
-                state,
-                ProfileActions(
-                    onImportVideo = { pickers.video("Import video")?.let { scope.launch { model.importVideo(it) } } },
-                    onImportPhoto = { pickers.photo("Import photo")?.let(model::importPhoto) },
-                    models = ModelActions(model::importModel, model::removeModel),
-                    onHandOff = model::handOff,
-                    clips = ClipActions({ clip -> scope.launch { model.retrim(clip) } }, model::setUp, model::draw),
-                    overview = overview,
-                ),
-                Modifier.weight(1f).fillMaxHeight(),
-            )
+        ScreenFrame(state.project?.config?.id ?: "Roto", exitLabel = null, onExit = null) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                ProfilePane(state, model, Modifier.width(LIST_WIDTH))
+                VerticalDivider(Modifier.fillMaxHeight())
+                ProfileDetail(
+                    state,
+                    ProfileActions(
+                        onImportVideo = {
+                            pickers.video("Import video")?.let { scope.launch { model.importVideo(it) } }
+                        },
+                        onImportPhoto = { pickers.photo("Import photo")?.let(model::importPhoto) },
+                        models = ModelActions(model::importModel, model::removeModel),
+                        onHandOff = model::handOff,
+                        clips = ClipActions({ clip -> scope.launch { model.retrim(clip) } }, model::setUp, model::draw),
+                        overview = overview,
+                    ),
+                    Modifier.weight(1f),
+                )
+            }
         }
     }
     if (state.settingsOpen) {
@@ -158,8 +156,8 @@ private fun MessageBar(message: String, onDismiss: () -> Unit) {
 /** The project's profiles, and a field to name a new one. */
 @Composable
 private fun ProfilePane(state: HomeState, model: HomeModel, modifier: Modifier) {
-    Column(modifier.padding(vertical = PANE_PADDING)) {
-        Text("Profiles", Modifier.padding(horizontal = PANE_PADDING), style = MaterialTheme.typography.titleMedium)
+    Column(modifier) {
+        Text("Profiles", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         val hint = when {
             state.project == null -> "Open the project folder that holds roto.json."
@@ -172,24 +170,17 @@ private fun ProfilePane(state: HomeState, model: HomeModel, modifier: Modifier) 
         if (hint != null) {
             Text(
                 hint,
-                Modifier.padding(horizontal = PANE_PADDING),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val list = rememberLazyListState()
-        Box(Modifier.weight(1f)) {
-            LazyColumn(Modifier.fillMaxSize(), state = list) {
-                items(state.profiles, key = { it.id }) { entry ->
-                    ProfileRow(entry, selected = entry.id == state.selected, onClick = { model.select(entry.id) })
-                }
-            }
-            VerticalScrollbar(rememberScrollbarAdapter(list), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        state.profiles.forEach { entry ->
+            ProfileRow(entry, selected = entry.id == state.selected, onClick = { model.select(entry.id) })
         }
         if (state.project != null) {
             NewProfile(model)
             Helped(HelpControl.NEW_VARIANT) {
-                OutlinedButton(onClick = model::startVariant, Modifier.padding(horizontal = PANE_PADDING)) {
+                OutlinedButton(onClick = model::startVariant) {
                     Text("New variant of…")
                 }
             }
@@ -202,7 +193,7 @@ private fun ProfileRow(entry: ProfileEntry, selected: Boolean, onClick: () -> Un
     val background = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
     Column(
         Modifier.fillMaxWidth().background(background).clickable(onClick = onClick)
-            .padding(horizontal = PANE_PADDING, vertical = 10.dp),
+            .padding(vertical = 10.dp),
     ) {
         Text(entry.id, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         val summary = entry.profile?.let { clipCount(it.clips.size) } ?: "Cannot be read"
@@ -218,7 +209,7 @@ private fun ProfileRow(entry: ProfileEntry, selected: Boolean, onClick: () -> Un
 @Composable
 private fun NewProfile(model: HomeModel) {
     var name by remember { mutableStateOf("") }
-    Row(Modifier.padding(horizontal = PANE_PADDING), verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             Helped(HelpControl.NEW_PROFILE) {
                 OutlinedTextField(
@@ -243,11 +234,7 @@ private fun NewProfile(model: HomeModel) {
 /** The selected profile: its ramps, scale and clips, or why it cannot be read. */
 @Composable
 private fun ProfileDetail(state: HomeState, actions: ProfileActions, modifier: Modifier) {
-    val scroll = rememberScrollState()
-    Box(modifier) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(PANE_PADDING)) { DetailContent(state, actions) }
-        VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-    }
+    Column(modifier.padding(start = PANE_PADDING)) { DetailContent(state, actions) }
 }
 
 /** The selected profile's summary, a hint when none is selected, or why it cannot be read. */
@@ -262,7 +249,7 @@ private fun DetailContent(state: HomeState, actions: ProfileActions) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         entry.profile == null -> Column {
-            Text(entry.id, style = MaterialTheme.typography.headlineSmall)
+            Text(entry.id, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             SelectableMessage(entry.problem.orEmpty())
         }
@@ -273,7 +260,7 @@ private fun DetailContent(state: HomeState, actions: ProfileActions) {
 @Composable
 private fun ProfileSummary(id: String, profile: Profile, models: List<ModelEntry>, actions: ProfileActions) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(id, style = MaterialTheme.typography.headlineSmall)
+        Text(id, style = MaterialTheme.typography.titleLarge)
         Text("Ramps: ${profile.ramps.ifEmpty { listOf("none chosen") }.joinToString()}")
         Text(profile.scale?.let { "Scale: ${it.bodyHeight} px tall" } ?: "Scale: not marked")
         actions.overview?.let { OverviewScreen(it) }
