@@ -57,6 +57,12 @@ The wizard sets up a project from a preset. It has seven steps: Preset, Name and
 | After publish command | A command that Roto runs in the project folder after every publish. Write one argument for each word. |
 | Create | Writes the project files. It replaces Next on the last step, and the Review step lists the files first. |
 
+## Gestures
+
+| Gesture | What it does |
+|---|---|
+| Esc | Cancels the wizard. |
+
 ## Tips and problems
 
 - A preset can come from a `.rotopreset` file. Choose File > Import preset… on the [home screen](home.md).

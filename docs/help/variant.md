@@ -26,6 +26,12 @@ This screen makes a variant: a profile with no clips of its own that publishes t
 | Outline | Chooses the palette colour that the outline becomes. Keep leaves the outline as it is. |
 | Create | Makes the variant profile and selects it. It is off until a base, a swap and a free name are chosen and every swap names ramps from `ramps.json`. |
 
+## Gestures
+
+| Gesture | What it does |
+|---|---|
+| Esc | Cancels and goes back. |
+
 ## Tips and problems
 
 - The line under the preview names what still blocks Create.

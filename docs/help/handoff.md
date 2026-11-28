@@ -47,6 +47,13 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 | Reset retime | Goes back to the painted speed and every frame. It does not save. |
 | Save retime | Stores the retime in the profile, so the next publish uses it. A published clip then shows as out of date until you publish it again. |
 
+## Gestures
+
+| Gesture | What it does |
+|---|---|
+| Space | Plays or pauses the flipbook. |
+| Left, Right | Steps the flipbook to the previous or next frame. |
+
 ## Tips and problems
 
 - Roto reads the handoff files again when you return to its window. You do not need a refresh button.

@@ -46,13 +46,17 @@ fun StillScreen(model: StillModel, pickers: Pickers, onClose: () -> Unit) {
 private fun StillActions(model: StillModel, pickers: Pickers, onClose: () -> Unit) {
     val state = model.state
     val scope = rememberCoroutineScope()
+    val chooseWall: () -> Unit = {
+        pickers.photo("Photo of the empty wall")?.let { scope.launch { model.chooseWall(it) } }
+    }
+    KeyHandler(KeyAction.Open, enabled = !state.saving, run = chooseWall)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
         Choice("Action", state.action, model.actions, help = HelpControl.STILL_ACTION, onChoose = model::chooseAction)
         Choice("Facing", state.facing, model.facings, help = HelpControl.STILL_FACING, onChoose = model::chooseFacing)
         Spacer(Modifier.weight(1f))
         Helped(HelpControl.STILL_CHOOSE_WALL) {
             OutlinedButton(
-                onClick = { pickers.photo("Photo of the empty wall")?.let { scope.launch { model.chooseWall(it) } } },
+                onClick = chooseWall,
                 enabled = !state.saving,
             ) { Text("Choose wall photo…") }
         }

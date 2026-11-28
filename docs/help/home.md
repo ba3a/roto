@@ -47,6 +47,16 @@ The home screen lists the open project's profiles and shows the clips and models
 | Set up | Opens clip setup: the clean plate, the mask, the key frames and the brush. |
 | Draw | Opens the draw screen: the scale, the zones and the draft. |
 
+## Gestures
+
+| Gesture | What it does |
+|---|---|
+| Ctrl+O | Opens a project folder. |
+| Ctrl+N | Starts the project wizard. |
+| Ctrl+, | Opens the settings window. |
+| Enter | Presses the forward button of the open dialog: Close in settings, Remove when you remove a model. |
+| Esc | Cancels the open dialog. |
+
 ## Tips and problems
 
 - The File menu works only on the home screen. Finish or cancel a clip screen first.

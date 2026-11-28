@@ -29,6 +29,7 @@ This screen files a video as a clip. You choose the part of the video to use, an
 | Press anywhere else on the filmstrip | Moves the playhead there. |
 | Ctrl and mouse wheel on the filmstrip | Zooms the filmstrip. |
 | Mouse wheel on a zoomed filmstrip | Scrolls it. |
+| Esc | Cancels and goes back. |
 
 ## Tips and problems
 

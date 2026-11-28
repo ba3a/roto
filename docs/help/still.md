@@ -21,6 +21,13 @@ This screen files a photo as a one-frame clip. Roto needs a second photo of the 
 | Choose wall photo… | Picks the photo of the empty wall. Roto compares the photo with it to find the figure. |
 | Add still | Saves the photo and the wall photo as a clip. It is off until you choose a wall photo. |
 
+## Gestures
+
+| Gesture | What it does |
+|---|---|
+| Esc | Cancels and goes back. |
+| Ctrl+O | Opens the picker for the wall photo. |
+
 ## Tips and problems
 
 - Take both photos from a tripod with the same exposure. A moved camera leaves a ghost of the wall in the mask.

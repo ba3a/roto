@@ -48,6 +48,7 @@ This screen sets how big the figure is on the canvas, shades its parts with colo
 | Press anywhere on the filmstrip | Moves the playhead there. It snaps to a key frame when it is near one. |
 | Ctrl and mouse wheel on the filmstrip | Zooms the filmstrip. |
 | Mouse wheel on a zoomed filmstrip | Scrolls it. |
+| Ctrl+Z | Takes back the last zone stroke on this frame. |
 
 ## Tips and problems
 

@@ -31,6 +31,12 @@ The states are:
 - Out of date: published, but the art has changed since.
 - Unreadable: the handoff cannot be read. The reason shows below the grid.
 
+## Gestures
+
+| Gesture | What it does |
+|---|---|
+| F1 | Shows the help for this screen. |
+
 ## Tips and problems
 
 - Next goes first to the clip with the most frames painted but not finished. Then it takes an out-of-date clip, a finished clip, a clip with no handoff, and last an action and facing that is not filmed.

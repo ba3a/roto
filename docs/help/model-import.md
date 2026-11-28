@@ -28,6 +28,13 @@ This screen imports finished animations into the profile as model clips. A model
 | Replace existing models | Agrees to replace models that already have the same action and facing. It shows only when a row would replace one. |
 | Import | Writes every row as a model of the profile. It is off while a row has a problem. |
 
+## Gestures
+
+| Gesture | What it does |
+|---|---|
+| Esc | Cancels and goes back. |
+| Ctrl+O | Opens the picker for the animation file. |
+
 ## Tips and problems
 
 - A frame smaller than the project's canvas is placed on it, centred across and with its bottom row on the canvas's bottom row. Roto never rescales a model, so a frame larger than the canvas is refused, and the message names both sizes.

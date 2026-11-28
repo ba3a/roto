@@ -66,6 +66,10 @@ fun ModelImportScreen(model: ModelImportModel, pickers: Pickers, onClose: () -> 
 @Composable
 private fun SourceBar(model: ModelImportModel, pickers: Pickers, scope: CoroutineScope) {
     val state = model.state
+    val chooseFile: () -> Unit = {
+        pickers.modelFile("Choose animation file")?.let { scope.launch { model.choose(it) } }
+    }
+    KeyHandler(KeyAction.Open, enabled = !state.importing, run = chooseFile)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
         Text(
             state.source?.toString() ?: "No source chosen",
@@ -85,7 +89,7 @@ private fun SourceBar(model: ModelImportModel, pickers: Pickers, scope: Coroutin
         }
         Helped(HelpControl.MODEL_CHOOSE_FILE) {
             OutlinedButton(
-                onClick = { pickers.modelFile("Choose animation file")?.let { scope.launch { model.choose(it) } } },
+                onClick = chooseFile,
                 enabled = !state.importing,
             ) { Text("Choose file…") }
         }

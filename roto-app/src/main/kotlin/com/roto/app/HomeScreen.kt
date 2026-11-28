@@ -325,16 +325,18 @@ private fun ModelList(models: List<ModelEntry>, actions: ProfileActions) {
         models.forEach { entry -> ModelCard(entry, onRemove = { removing = entry.key }) }
     }
     removing?.let { key ->
+        val remove = {
+            removing = null
+            actions.models.onRemove(key)
+        }
         AlertDialog(
             onDismissRequest = { removing = null },
+            modifier = Modifier.confirmsOnEnter(remove),
             title = { Text("Remove $key?") },
             text = { Text("The model's frames are deleted from the profile. This cannot be undone.") },
             confirmButton = {
                 Helped(HelpControl.REMOVE_MODEL_CONFIRM) {
-                    TextButton(onClick = {
-                        removing = null
-                        actions.models.onRemove(key)
-                    }) { Text("Remove") }
+                    TextButton(onClick = remove) { Text("Remove") }
                 }
             },
             dismissButton = {
@@ -405,6 +407,7 @@ private fun ModelPreview(clip: ModelClip, modifier: Modifier) {
 private fun SettingsDialog(state: HomeState, actions: SettingsActions) {
     AlertDialog(
         onDismissRequest = actions.onClose,
+        modifier = Modifier.confirmsOnEnter(actions.onClose),
         title = { Text("Settings") },
         text = {
             Column(Modifier.widthIn(min = Size.settings), verticalArrangement = Arrangement.spacedBy(Space.m)) {

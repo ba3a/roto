@@ -93,6 +93,9 @@ internal fun FlipbookPane(
 
 @Composable
 private fun FlipbookControls(model: FlipbookModel, rampColours: List<Int>, mirrorChoice: (@Composable () -> Unit)?) {
+    KeyHandler(KeyAction.PlayPause) { if (model.playing) model.pause() else model.play() }
+    KeyHandler(KeyAction.Previous) { model.step(-1) }
+    KeyHandler(KeyAction.Next) { model.step(1) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         Helped(HelpControl.FLIPBOOK_PLAY) {
             OutlinedButton(onClick = { if (model.playing) model.pause() else model.play() }) {

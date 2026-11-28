@@ -52,6 +52,7 @@ This screen turns a clip into clean figure masks and chooses its key frames. The
 | Press anywhere else on the filmstrip | Moves the playhead there. |
 | Ctrl and mouse wheel on the filmstrip | Zooms the filmstrip. |
 | Mouse wheel on a zoomed filmstrip | Scrolls it. |
+| Ctrl+Z | Takes back the last brush stroke on this frame. |
 
 ## Tips and problems
 

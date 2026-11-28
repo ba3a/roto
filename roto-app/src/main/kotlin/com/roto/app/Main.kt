@@ -41,6 +41,7 @@ fun main() {
     val model = HomeModel(SettingsStore.default())
     val library = HelpLibrary.bundled()
     val help = HelpModel(library)
+    val keys = KeyBindings()
     application {
         val state = remember { restoredWindowState(model.state.settings.window) }
         val title = model.state.project?.let { "Roto — ${it.config.id}" } ?: "Roto"
@@ -56,6 +57,15 @@ fun main() {
                 if (toggle) help.toggle()
                 toggle
             },
+            onKeyEvent = { event ->
+                val action = KeyTable.action(event)
+                if (action == KeyAction.Cancel && help.state.open) {
+                    help.close()
+                    true
+                } else {
+                    action != null && keys.dispatch(action)
+                }
+            },
         ) {
             val pickers = remember { SwingPickers(window, model) }
             AppMenuBar(model, pickers, help, onExit = ::exitApplication)
@@ -66,7 +76,7 @@ fun main() {
                 Appearance.Dark -> true
             }
             RotoTheme(dark = dark) {
-                CompositionLocalProvider(LocalHelp provides library) {
+                CompositionLocalProvider(LocalHelp provides library, LocalKeyBindings provides keys) {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxSize()) {
                             Surface(Modifier.weight(1f).fillMaxHeight()) { CurrentScreen(model, pickers) }

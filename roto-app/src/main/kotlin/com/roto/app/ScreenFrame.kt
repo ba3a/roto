@@ -25,7 +25,7 @@ import com.roto.app.help.Helped
  * the right, then a scrolling [body]; no footer. [exitLabel] is one of the exit verbs of the guide
  * (Done, Cancel, Close) and [onExit] runs when it is pressed; Home has nowhere to go back to and
  * passes neither. [exitEnabled] greys the exit out while work runs and [exitHelp] gives it its tooltip.
- * A [scrolls] body scrolls; one that fills the window with a picture or a list scrolls nothing itself.
+ * Esc presses a Cancel or Close exit. A [scrolls] body scrolls; one that fills the window with a picture or a list scrolls nothing itself.
  */
 @Composable
 internal fun ScreenFrame(
@@ -38,6 +38,9 @@ internal fun ScreenFrame(
     scrolls: Boolean = true,
     body: @Composable ColumnScope.() -> Unit,
 ) {
+    if (exitLabel == "Cancel" || exitLabel == "Close") {
+        onExit?.let { exit -> KeyHandler(KeyAction.Cancel, enabled = exitEnabled, run = exit) }
+    }
     Column(modifier.fillMaxSize().padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)

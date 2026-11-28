@@ -328,6 +328,7 @@ private fun BrushPanel(model: ClipSetupModel) {
         Radius("Size", state.brush.radius, MAX_BRUSH, minimum = 1, help = HelpControl.BRUSH_SIZE) {
             model.changeBrush(state.brush.copy(radius = it))
         }
+        KeyHandler(KeyAction.Undo, enabled = state.frameFixes.isNotEmpty(), run = model::undoStroke)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
             Helped(HelpControl.BRUSH_UNDO) {
                 OutlinedButton(onClick = model::undoStroke, enabled = state.frameFixes.isNotEmpty()) { Text("Undo") }

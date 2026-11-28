@@ -288,6 +288,7 @@ private fun ZonePanel(model: DrawModel) {
                 onChange = model::setBrushRadius,
             )
         }
+        KeyHandler(KeyAction.Undo, enabled = state.frameFixes.isNotEmpty(), run = model::undoStroke)
         Helped(HelpControl.UNDO_STROKE) {
             OutlinedButton(onClick = model::undoStroke, enabled = state.frameFixes.isNotEmpty()) { Text("Undo stroke") }
         }
