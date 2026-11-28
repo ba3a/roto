@@ -21,6 +21,7 @@ import com.roto.core.publish.BaseProfile
 import com.roto.core.settings.Appearance
 import com.roto.core.settings.Settings
 import com.roto.core.settings.SettingsStore
+import com.roto.core.settings.WindowSettings
 import com.roto.core.template.SafeName
 import com.roto.core.video.Ffmpeg
 import kotlinx.coroutines.Dispatchers
@@ -248,6 +249,9 @@ class HomeModel(
 
     /** Makes [chosen] the colour scheme the app shows, and remembers it. */
     fun chooseAppearance(chosen: Appearance) = save(state.settings.withAppearance(chosen))
+
+    /** Remembers the window as [window] was left. */
+    fun rememberWindow(window: WindowSettings) = save(state.settings.withWindow(window))
 
     /** Creates a profile called [name] and selects it; false, with a message, when it cannot be made. */
     fun createProfile(name: String): Boolean {

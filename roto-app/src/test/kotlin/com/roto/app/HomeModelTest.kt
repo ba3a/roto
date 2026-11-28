@@ -14,6 +14,7 @@ import com.roto.core.profile.ProfileRepository
 import com.roto.core.profile.TimeRange
 import com.roto.core.project.Project
 import com.roto.core.settings.Appearance
+import com.roto.core.settings.WindowSettings
 import com.roto.core.settings.Settings
 import com.roto.core.settings.SettingsStore
 import kotlinx.coroutines.runBlocking
@@ -92,6 +93,14 @@ class HomeModelTest {
 
         assertEquals(Appearance.Dark, model.state.settings.appearance)
         assertEquals(Appearance.Dark, HomeModel(store).state.settings.appearance)
+    }
+
+    @Test
+    fun `the window left is remembered for the next start`() {
+        val window = WindowSettings(width = 900, height = 600, x = 40, y = 50, maximised = true)
+        HomeModel(store).rememberWindow(window)
+
+        assertEquals(window, HomeModel(store).state.settings.window)
     }
 
     @Test

@@ -17,9 +17,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowPlacement as ComposePlacement
+import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
-import androidx.compose.ui.window.rememberWindowState
 import com.roto.app.help.HelpLibrary
 import com.roto.app.help.HelpModel
 import com.roto.app.help.HelpPane
@@ -27,6 +29,9 @@ import com.roto.app.help.LocalHelp
 import com.roto.app.help.helpPage
 import com.roto.core.settings.Appearance
 import com.roto.core.settings.SettingsStore
+import com.roto.core.settings.WindowSettings
+import java.awt.GraphicsEnvironment
+import java.awt.Rectangle
 import javax.swing.UIManager
 
 /** Opens the Roto window. */
@@ -37,10 +42,13 @@ fun main() {
     val library = HelpLibrary.bundled()
     val help = HelpModel(library)
     application {
-        val state = rememberWindowState(size = DpSize(1100.dp, 720.dp))
+        val state = remember { restoredWindowState(model.state.settings.window) }
         val title = model.state.project?.let { "Roto — ${it.config.id}" } ?: "Roto"
         Window(
-            onCloseRequest = ::exitApplication,
+            onCloseRequest = {
+                model.rememberWindow(state.toSettings())
+                exitApplication()
+            },
             state = state,
             title = title,
             onPreviewKeyEvent = { event ->
@@ -73,6 +81,32 @@ fun main() {
         }
     }
 }
+
+/** The window state to open with: [saved] placed on the connected screens, or the default on a first run. */
+private fun restoredWindowState(saved: WindowSettings?): WindowState {
+    val environment = GraphicsEnvironment.getLocalGraphicsEnvironment()
+    val screens = environment.screenDevices.map { it.defaultConfiguration.bounds.toScreenBounds() }
+    val primary = environment.defaultScreenDevice.defaultConfiguration.bounds.toScreenBounds()
+    val placement = WindowPlacement.place(saved, screens, primary)
+    return WindowState(
+        placement = if (placement.maximised) ComposePlacement.Maximized else ComposePlacement.Floating,
+        position = WindowPosition(placement.x.dp, placement.y.dp),
+        size = DpSize(placement.width.dp, placement.height.dp),
+    )
+}
+
+private fun WindowState.toSettings(): WindowSettings {
+    val at = position
+    return WindowSettings(
+        width = size.width.value.toInt().coerceAtLeast(1),
+        height = size.height.value.toInt().coerceAtLeast(1),
+        x = if (at.isSpecified) at.x.value.toInt() else 0,
+        y = if (at.isSpecified) at.y.value.toInt() else 0,
+        maximised = placement == ComposePlacement.Maximized,
+    )
+}
+
+private fun Rectangle.toScreenBounds(): ScreenBounds = ScreenBounds(x, y, width, height)
 
 /** The screen the model is on. */
 @Composable
