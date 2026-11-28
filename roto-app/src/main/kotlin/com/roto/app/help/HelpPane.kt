@@ -71,7 +71,7 @@ private fun PaneBar(model: HelpModel) {
     Row(Modifier.fillMaxWidth().padding(horizontal = Space.s), verticalAlignment = Alignment.CenterVertically) {
         Text("Help", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         if (model.state.page != HelpPage.INDEX) {
-            TextButton(onClick = { model.show(HelpPage.INDEX) }) { Text("All pages") }
+            TextButton(onClick = { model.show(HelpPage.INDEX) }) { Text("Show all pages") }
         }
         TextButton(onClick = model::close) { Text("Close") }
     }

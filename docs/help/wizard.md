@@ -42,7 +42,7 @@ The wizard sets up a project from a preset. It has seven steps: Preset, Name and
 | Colour swatch | Picks or drops a palette colour for the ramp you are building. |
 | Ramp name | The name of the ramp you are building. |
 | Add ramp | Makes a ramp from the picked colours. Roto sorts them from dark to light. Two colours of equal lightness are refused. |
-| Update ramp | Saves your changes to the ramp you are editing. |
+| Save ramp | Saves your changes to the ramp you are editing. |
 | Suggest ramps | Groups the palette into ramps by hue, each from dark to light. |
 | Clear | Drops the picked colours and the name. |
 | Edit | Loads a ramp into the builder to change it. |
@@ -51,7 +51,7 @@ The wizard sets up a project from a preset. It has seven steps: Preset, Name and
 | Choose folder… (output) | Chooses the folder for published frames, inside the project. |
 | Folder inside the project | The folder for published frames, as a path inside the project. |
 | Layout | Chooses one folder for each clip, or one folder for each profile. |
-| Advanced | Shows or hides the template fields. |
+| Show advanced | Shows or hides the template fields. |
 | Output template | The path of each published frame. It may use the `{variable}` placeholders. |
 | Manifest template | The path of each clip's manifest. It may use the `{variable}` placeholders. |
 | After publish command | A command that Roto runs in the project folder after every publish. Write one argument for each word. |

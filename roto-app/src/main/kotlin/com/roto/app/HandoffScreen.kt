@@ -144,7 +144,7 @@ private fun ClipRow(row: HandoffClip, busy: String?, actions: HandoffActions) {
             }
             Helped(HelpControl.FLIPBOOK_WATCH, row.notRendered) {
                 OutlinedButton(onClick = { actions.onWatch(clip) }, enabled = row.notRendered == null) {
-                    Text("Flipbook")
+                    Text("Show flipbook")
                 }
             }
             Helped(HelpControl.OPEN_IN_EDITOR, busy ?: row.notRendered) {

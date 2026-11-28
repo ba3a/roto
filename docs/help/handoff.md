@@ -10,7 +10,7 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 2. Press Open in editor on a clip. Paint on the `art` layer. Save the file.
 3. Come back to Roto. The progress line shows how many frames you painted.
 4. Optional: tick Publish mirrored on a clip whose facing has a mirror pair.
-5. Optional: press Flipbook on a clip to play it. Check the loop seam and the onion skin.
+5. Optional: press Show flipbook on a clip to play it. Check the loop seam and the onion skin.
    The art lint under the player lists what looks wrong in your painting. Press a finding to see it.
 6. Optional: under the player, set Retime speed or Use frames to publish a clip faster, slower or with fewer frames.
    The Retimed player shows the result. Press Save retime to keep it.
@@ -29,7 +29,7 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 | Render again | Renders the handoff file again after a change in setup or draw. It rewrites the `reference` and `draft` layers only. |
 | Open in editor | Opens the clip's handoff file in your editor. It is off until the clip is rendered. |
 | Publish mirrored | Also publishes this clip, flipped, as the facing it mirrors. It never replaces a facing that you filmed. |
-| Flipbook | Plays this clip at its real frame durations. Each frame shows your art where you painted, else the draft, else the reference. |
+| Show flipbook | Plays this clip at its real frame durations. Each frame shows your art where you painted, else the draft, else the reference. |
 | Close | Closes the flipbook. |
 | Play | Plays or pauses the clip with Space. A clip that loops starts again after its last frame. |
 | Previous | Steps back one frame with Left, and pauses. |

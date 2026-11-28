@@ -174,7 +174,7 @@ private fun ProfilePane(state: HomeState, model: HomeModel, modifier: Modifier) 
             NewProfile(model)
             Helped(HelpControl.NEW_VARIANT) {
                 OutlinedButton(onClick = model::startVariant) {
-                    Text("New variant")
+                    Text("Create variant")
                 }
             }
         }
@@ -275,7 +275,7 @@ private fun ProfileSummary(id: String, profile: Profile, models: List<ModelEntry
             Spacer(Modifier.width(Space.s))
             Helped(HelpControl.HAND_OFF) {
                 Button(onClick = actions.onHandOff, enabled = profile.clips.isNotEmpty()) {
-                    Text("Handoff and publish")
+                    Text("Hand off and publish")
                 }
             }
         }

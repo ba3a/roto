@@ -66,7 +66,7 @@ internal fun OutputStep(model: WizardModel, pickers: Pickers) {
             }
         }
         Helped(HelpControl.ADVANCED) {
-            TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "Hide advanced" else "Advanced") }
+            TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "Hide advanced" else "Show advanced") }
         }
         if (advanced) AdvancedFields(model)
     }

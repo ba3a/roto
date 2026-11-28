@@ -88,7 +88,7 @@ private fun RampBuilder(model: WizardModel, colours: List<Int>) {
                         editing = null
                     },
                     enabled = picked.isNotEmpty() && name.isNotBlank(),
-                ) { Text(if (target == null) "Add ramp" else "Update ramp") }
+                ) { Text(if (target == null) "Add ramp" else "Save ramp") }
             }
             Helped(HelpControl.SUGGEST_RAMPS) {
                 OutlinedButton(onClick = model::suggestRamps) { Text("Suggest ramps") }
