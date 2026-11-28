@@ -1,9 +1,9 @@
 package com.roto.app
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -51,7 +51,7 @@ fun main() {
             val pickers = remember { SwingPickers(window, model) }
             AppMenuBar(model, pickers, help, onExit = ::exitApplication)
             LaunchedEffect(model.screen) { help.screenChanged(model.screen.helpPage()) }
-            MaterialTheme {
+            RotoTheme(dark = isSystemInDarkTheme()) {
                 CompositionLocalProvider(LocalHelp provides library) {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxSize()) {
