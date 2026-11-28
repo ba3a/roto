@@ -32,3 +32,18 @@ Roto turns reference footage into a palette draft. You polish the draft in your 
 6. [Hand off and publish](handoff.md).
 
 For how to shoot footage that works well, read the filming guide in the repository. For what each pipeline step does, read the pipeline overview.
+
+## Words Roto uses
+
+Roto uses one word for one meaning, on every screen and in this help.
+
+| Word | Means | Not |
+|---|---|---|
+| Clip | One filmed take of an action and facing. | Video, shot |
+| Key frame | A frame you draw. | Keyframe |
+| Handoff | The `.ase` file Roto writes for your editor. | Export, render output |
+| Render | Make or refresh a handoff. | Export |
+| Publish | Write the finished frames into your game project. | Deploy, export |
+| Export | Make a file to share, such as a GIF. | Publish |
+| Draft | Roto's first palette pass. | Auto-colour |
+| Art | Your own layer. | Final |
