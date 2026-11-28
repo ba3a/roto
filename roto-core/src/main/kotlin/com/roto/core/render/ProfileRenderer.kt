@@ -27,12 +27,20 @@ class ProfileRenderer(private val project: Project, private val ffmpeg: Ffmpeg =
      */
     class Report(val files: List<Path>)
 
-    /** Renders [clips] — all of [profile]'s unless told otherwise — of the profile stored in [folder]. */
-    fun render(profile: Profile, folder: ProfileFolder, clips: List<Clip> = profile.clips): Report {
+    /**
+     * Renders [clips] — all of [profile]'s unless told otherwise — of the profile stored in [folder].
+     * [onClipDone] is told how many of the clips are written, after each one.
+     */
+    fun render(
+        profile: Profile,
+        folder: ProfileFolder,
+        clips: List<Clip> = profile.clips,
+        onClipDone: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): Report {
         if (clips.isEmpty()) throw RenderException("There is nothing to render; the profile has no clips yet")
         val drawing = Drawing(project.config.canvas, ProjectPalette.load(project), profile.scale)
         val cache = StageCache(folder.cacheFolder)
-        val written = clips.map { clip ->
+        val written = clips.mapIndexed { index, clip ->
             val footage = ClipFootage(ffmpeg, cache, folder, clip)
             val pipeline = ClipPipeline(ClipMasking(footage, cache, clip), cache, drawing, ModelRepository(folder))
             val render = try {
@@ -40,7 +48,10 @@ class ProfileRenderer(private val project: Project, private val ffmpeg: Ffmpeg =
             } catch (e: IllegalArgumentException) {
                 throw RenderException("${clip.id}: ${e.message}", e)
             }
-            folder.handoffFile(clip).also { HandoffWriter.write(it, render) }
+            folder.handoffFile(clip).also {
+                HandoffWriter.write(it, render)
+                onClipDone(index + 1, clips.size)
+            }
         }
         return Report(written)
     }

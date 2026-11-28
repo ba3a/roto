@@ -20,6 +20,8 @@ import com.roto.core.review.ArtLint
 import com.roto.core.review.Flipbook
 import com.roto.core.review.LintContexts
 import com.roto.core.review.LintReport
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * One clip on the panel: how far its [art] has come, and the facing it [mirrorsInto], if it may be mirrored.
@@ -35,16 +37,19 @@ data class HandoffClip(val clip: Clip, val art: ArtProgress, val mirrorsInto: St
 
 /**
  * What the handoff panel shows: the profile's [clips], what is [running], if anything, a [report] on
- * the last thing done, and a [message] about the last thing that went wrong.
+ * the last thing done, and a [message] about the last thing that went wrong. While a render runs,
+ * [progress] says how far it has come.
  *
  * @property clips the profile's clips
  * @property running what is being done, if anything
+ * @property progress how far the running job has come, with the time left once known, or null
  * @property report a report on the last thing done
  * @property message the last thing that went wrong
  */
 data class HandoffState(
     val clips: List<HandoffClip> = emptyList(),
     val running: String? = null,
+    val progress: String? = null,
     val report: String? = null,
     val message: String? = null,
 ) {
@@ -64,16 +69,18 @@ data class HandoffState(
  * in the artist's [editor], opt a clip in to mirroring, and publish whatever is finished. A publish
  * can be repeated freely, so it takes the clips that are done and leaves the rest for later. The
  * handoffs are the artist's to change at any time, so [refresh] reads them again. Every rule is
- * `roto-core`'s, and work runs off the UI thread.
+ * `roto-core`'s, and work runs off the UI thread. Rendering is timed with [clock] for the time left.
  */
 class HandoffModel(
     private val target: ClipTarget,
     private val project: Project,
     private val editor: Editor,
     runner: ProcessRunner,
+    private val clock: TimeSource = TimeSource.Monotonic,
 ) {
     private val folder = target.repository.folder(target.profileId)
     private val publisher = Publisher(project, runner)
+    private var renderStart: TimeMark = clock.markNow()
 
     /** What the panel shows. */
     var state by mutableStateOf(HandoffState())
@@ -176,10 +183,20 @@ class HandoffModel(
         if (clips != null) state = state.copy(clips = clips)
     }
 
-    /** Renders [clips] into their handoffs, every clip's unless told otherwise; what is painted stays. */
+    /**
+     * Renders [clips] into their handoffs, every clip's unless told otherwise; what is painted stays.
+     * A render cannot be cancelled: it runs to the end or to its first failure.
+     */
     suspend fun render(clips: List<Clip> = state.clips.map { it.clip }) = run("Rendering…") {
-        val report = ProfileRenderer(project, target.ffmpeg).render(load(), folder, clips)
+        renderStart = clock.markNow()
+        clipRendered(0, clips.size)
+        val report = ProfileRenderer(project, target.ffmpeg).render(load(), folder, clips, ::clipRendered)
         "Rendered ${clipCount(report.files.size)}."
+    }
+
+    /** Shows that [done] of [total] clips are rendered, and the time left once three are. */
+    internal fun clipRendered(done: Int, total: Int) {
+        state = state.copy(progress = ProgressLine.format("Rendering", done, total, renderStart.elapsedNow()))
     }
 
     /** Publishes the finished clips and runs the project's `afterPublish`. */
@@ -209,7 +226,7 @@ class HandoffModel(
         if (state.running != null) return
         state = state.copy(running = activity, report = null, message = null)
         val report = working(work)
-        state = state.copy(running = null, report = report)
+        state = state.copy(running = null, progress = null, report = report)
         refresh()
     }
 

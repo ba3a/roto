@@ -16,6 +16,7 @@ import com.roto.core.publish.ArtProgress
 import com.roto.core.publish.FramePick
 import com.roto.core.publish.Mirror
 import com.roto.core.publish.Retime
+import com.roto.core.video.Ffmpeg
 import com.roto.core.zone.Zone
 import com.roto.core.zone.ZoneSample
 import com.roto.core.zone.ZoneSettings
@@ -37,6 +38,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 class HandoffModelTest {
 
@@ -141,6 +144,33 @@ class HandoffModelTest {
         render()
 
         assertTrue(art().finished)
+    }
+
+    @Test
+    fun `render progress counts clips and shows the time left from three`() {
+        val clock = TestTimeSource()
+        val project = checkNotNull(bench.home.state.project)
+        val timed = HandoffModel(
+            ClipTarget(Ffmpeg(bench.runner), bench.repository, "hero"),
+            project,
+            Editor { },
+            bench.runner,
+            clock,
+        )
+
+        timed.clipRendered(1, 8)
+        assertEquals("Rendering 1 of 8", timed.state.progress)
+
+        clock += 60.seconds
+        timed.clipRendered(3, 8)
+        assertEquals("Rendering 3 of 8, ~1:40 left", timed.state.progress)
+    }
+
+    @Test
+    fun `progress is cleared once a render ends`() {
+        render()
+
+        assertNull(panel.state.progress)
     }
 
     @Test

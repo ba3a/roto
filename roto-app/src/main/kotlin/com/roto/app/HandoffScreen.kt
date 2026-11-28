@@ -54,8 +54,6 @@ fun HandoffScreen(model: HandoffModel, onClose: () -> Unit) {
         exitHelp = HelpControl.HANDOFF_DONE,
         scrolls = false,
     ) {
-        state.message?.let { SelectableMessage(it) }
-        (state.running ?: state.report)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             Helped(HelpControl.RENDER_ALL, state.busy) {
                 OutlinedButton(onClick = { scope.launch { model.render() } }, enabled = state.busy == null) {
@@ -66,6 +64,16 @@ fun HandoffScreen(model: HandoffModel, onClose: () -> Unit) {
                 Button(onClick = { scope.launch { model.publish() } }, enabled = state.publishBlocked == null) {
                     Text("Publish ${state.finished.size} of ${clipCount(state.clips.size)}")
                 }
+            }
+            val status = state.progress ?: state.running ?: state.report
+            val message = state.message
+            when {
+                message != null -> SelectableMessage(message, Modifier.weight(1f, fill = false))
+                status != null -> Text(
+                    status,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         HorizontalDivider()

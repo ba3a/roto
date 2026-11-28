@@ -88,6 +88,26 @@ class ProfileRendererTest {
     }
 
     @Test
+    fun `each written clip is reported with the count done and the total`() {
+        val told = mutableListOf<Pair<Int, Int>>()
+
+        renderer().render(PROFILE, walk.folder) { done, total -> told += done to total }
+
+        assertEquals(listOf(1 to 1), told)
+    }
+
+    @Test
+    fun `a clip that fails is not reported`() {
+        val told = mutableListOf<Pair<Int, Int>>()
+
+        assertFailsWith<RenderException> {
+            renderer().render(PROFILE.copy(scale = null), walk.folder) { done, total -> told += done to total }
+        }
+
+        assertEquals(emptyList(), told)
+    }
+
+    @Test
     fun `a profile without clips has nothing to render`() {
         val failure = assertFailsWith<RenderException> { renderer().render(Profile(), walk.folder) }
 

@@ -33,7 +33,7 @@ internal class ClipBench(root: Path) {
 
     val commands = mutableListOf<List<String>>()
 
-    private val runner = ProcessRunner { command, _ ->
+    val runner = ProcessRunner { command, _ ->
         when {
             command.last() == "-version" -> result("ffmpeg version 7.1")
             command.first() == "ffprobe" -> probe()
