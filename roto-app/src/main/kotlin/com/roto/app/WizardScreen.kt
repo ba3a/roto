@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +66,7 @@ fun WizardScreen(model: WizardModel, pickers: Pickers, onCancel: () -> Unit, onC
                 WizardStep.Canvas -> CanvasStep(model)
                 WizardStep.Colours -> ColoursStep(model, pickers)
                 WizardStep.Output -> OutputStep(model, pickers)
-                WizardStep.Review -> ReviewStep(model) { scope.launch { model.create()?.let(onCreated) } }
+                WizardStep.Review -> ReviewStep(model)
             }
         }
         state.message?.let { SelectableMessage(it) }
@@ -76,9 +75,13 @@ fun WizardScreen(model: WizardModel, pickers: Pickers, onCancel: () -> Unit, onC
                 OutlinedButton(onClick = model::back, enabled = state.step != WizardStep.Preset) { Text("Back") }
             }
             Spacer(Modifier.weight(1f))
-            Helped(HelpControl.WIZARD_NEXT) {
-                Button(onClick = model::next, enabled = model.canNext && state.step != WizardStep.Review) {
-                    Text("Next")
+            if (state.step == WizardStep.Review) {
+                Helped(HelpControl.CREATE_PROJECT) {
+                    PrimaryButton("Create", onClick = { scope.launch { model.create()?.let(onCreated) } })
+                }
+            } else {
+                Helped(HelpControl.WIZARD_NEXT) {
+                    PrimaryButton("Next", onClick = model::next, enabled = model.canNext)
                 }
             }
         }

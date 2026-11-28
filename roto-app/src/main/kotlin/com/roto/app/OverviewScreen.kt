@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -62,7 +61,7 @@ fun OverviewScreen(model: OverviewModel) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(nextLabel(state), style = MaterialTheme.typography.bodyLarge)
             Helped(HelpControl.OVERVIEW_NEXT) {
-                Button(onClick = model::openNext, enabled = state.next != null) { Text("Open Next") }
+                OutlinedButton(onClick = model::openNext, enabled = state.next != null) { Text("Open Next") }
             }
         }
         Row {

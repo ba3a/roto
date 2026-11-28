@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -69,7 +68,7 @@ fun VariantScreen(model: VariantModel, onClose: () -> Unit, onCreated: (String) 
             state.message?.let { SelectableMessage(it) }
             model.problem?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Helped(HelpControl.VARIANT_CREATE) {
-                PrimaryButton("Create variant", onClick = { model.create()?.let(onCreated) }, enabled = model.canCreate)
+                PrimaryButton("Create", onClick = { model.create()?.let(onCreated) }, enabled = model.canCreate)
             }
         }
     }

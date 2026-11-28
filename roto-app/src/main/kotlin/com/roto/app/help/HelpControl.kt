@@ -66,7 +66,7 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     VARIANT_ADD_SWAP(HelpPage.VARIANT, "Add swap"),
     VARIANT_REMOVE_SWAP(HelpPage.VARIANT, "Remove swap"),
     VARIANT_OUTLINE(HelpPage.VARIANT, "Outline"),
-    VARIANT_CREATE(HelpPage.VARIANT, "Create variant"),
+    VARIANT_CREATE(HelpPage.VARIANT, "Create"),
 
     // Import models
     MODEL_CLOSE(HelpPage.MODEL_IMPORT, "Cancel"),
@@ -193,5 +193,5 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     OUTPUT_TEMPLATE(HelpPage.WIZARD, "Output template"),
     MANIFEST_TEMPLATE(HelpPage.WIZARD, "Manifest template"),
     AFTER_PUBLISH(HelpPage.WIZARD, "After publish command"),
-    CREATE_PROJECT(HelpPage.WIZARD, "Create project"),
+    CREATE_PROJECT(HelpPage.WIZARD, "Create"),
 }

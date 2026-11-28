@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
@@ -116,7 +114,7 @@ private fun TemplateField(label: String, value: String, help: HelpControl, onCha
 }
 
 @Composable
-internal fun ReviewStep(model: WizardModel, onCreate: () -> Unit) {
+internal fun ReviewStep(model: WizardModel) {
     val s = model.state
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("Project ${s.id} in ${s.folder}")
@@ -134,9 +132,6 @@ internal fun ReviewStep(model: WizardModel, onCreate: () -> Unit) {
         Text("After publish: ${s.afterPublish.ifEmpty { "none" }}")
         Section("Files to create") {
             model.files.forEach { Text(it.toString()) }
-        }
-        Helped(HelpControl.CREATE_PROJECT) {
-            Button(onClick = onCreate, modifier = Modifier.padding(top = GAP)) { Text("Create project") }
         }
     }
 }

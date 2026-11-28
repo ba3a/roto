@@ -12,7 +12,7 @@ The wizard sets up a project from a preset. It has seven steps: Preset, Name and
 4. Canvas: set the width, the height and the ground row.
 5. Colours: import a palette, build the ramps and choose the outline colour.
 6. Output: choose where published frames go and how they are laid out.
-7. Review: check the summary and press Create project.
+7. Review: check the summary and press Create.
 
 ## Controls
 
@@ -55,7 +55,7 @@ The wizard sets up a project from a preset. It has seven steps: Preset, Name and
 | Output template | The path of each published frame. It may use the `{variable}` placeholders. |
 | Manifest template | The path of each clip's manifest. It may use the `{variable}` placeholders. |
 | After publish command | A command that Roto runs in the project folder after every publish. Write one argument for each word. |
-| Create project | Writes the project files. It shows the list of files first. |
+| Create | Writes the project files. It replaces Next on the last step, and the Review step lists the files first. |
 
 ## Tips and problems
 
