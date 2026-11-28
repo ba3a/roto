@@ -222,6 +222,12 @@ class HandoffModel(
         working { folderOpener.open(published) }
     }
 
+    /** Opens the folder that holds the watched clip's handoff, in the system's file manager. */
+    suspend fun showHandoffFolder() {
+        val clip = watched ?: return
+        working { folderOpener.open(folder.handoffFile(clip).parent) }
+    }
+
     /** Opens [clip]'s handoff for painting, and reads it again once the editor is done with it. */
     suspend fun paint(clip: Clip) {
         state = state.copy(message = null)

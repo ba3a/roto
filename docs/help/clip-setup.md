@@ -18,6 +18,9 @@ This screen turns a clip into clean figure masks and chooses its key frames. The
 | Control | What it does |
 |---|---|
 | Done | Saves the clip and goes back to the home screen. |
+| Zoom filmstrip out | Shows more of the timeline, one step at a time. Ctrl and mouse wheel does the same. |
+| Zoom filmstrip in | Shows less of the timeline, one step at a time. Ctrl and mouse wheel does the same. |
+| Fit filmstrip | Shows the whole timeline again. It has no key. |
 | Mask | Shows the frame with the wall tinted and the figure clear. |
 | Frame | Shows the frame as filmed, with no mask. |
 | Plate | Shows the clean plate. A moving figure or a ghost in the plate means the plate choice is wrong. |

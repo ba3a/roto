@@ -31,11 +31,14 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 | Publish mirrored | Also publishes this clip, flipped, as the facing it mirrors. It never replaces a facing that you filmed. |
 | Flipbook | Plays this clip at its real frame durations. Each frame shows your art where you painted, else the draft, else the reference. |
 | Close | Closes the flipbook. |
-| Play | Plays or pauses the clip. A clip that loops starts again after its last frame. |
-| Previous | Pauses and steps back one frame. |
-| Next | Pauses and steps forward one frame. |
+| Play | Plays or pauses the clip with Space. A clip that loops starts again after its last frame. |
+| Previous | Steps back one frame with Left, and pauses. |
+| Next | Steps forward one frame with Right, and pauses. |
 | Speed | Plays at 25 %, 50 % or 100 % of the frame durations. |
-| Zoom | Enlarges the frame in whole-number steps, with sharp pixels. |
+| Zoom out | Shrinks the frame by one whole-number step. It has no key. |
+| Zoom in | Enlarges the frame by one whole-number step, with sharp pixels. It has no key. |
+| Fit | Shows the frame at 1x, its canvas size. It has no key. |
+| Show handoff folder | Opens the folder that holds this clip's handoff file. It has no key. |
 | Background | Sets what shows behind the frame: a checker, mid grey or a colour from your ramps. |
 | Onion skin | Shows the previous frame in red and the next frame in blue behind the current one, at 30 % opacity. |
 | Loop seam | Marks in magenta the pixels that change when the clip jumps from its last frame to its first, and counts them. A large count shows a pop in the loop. |

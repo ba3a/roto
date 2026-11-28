@@ -19,6 +19,9 @@ This screen sets how big the figure is on the canvas, shades its parts with colo
 | Control | What it does |
 |---|---|
 | Done | Saves the clip and goes back to the home screen. |
+| Zoom filmstrip out | Shows more of the timeline, one step at a time. Ctrl and mouse wheel does the same. |
+| Zoom filmstrip in | Shows less of the timeline, one step at a time. Ctrl and mouse wheel does the same. |
+| Fit filmstrip | Shows the whole timeline again. It has no key. |
 | Mark head | Puts the head mark tool in your hand. Press the top of the head on a standing frame. |
 | Mark feet | Puts the feet mark tool in your hand. Press the soles of the feet on the same frame. |
 | Body height | Sets the figure's height on the canvas, in canvas pixels. The marks set the first value. |

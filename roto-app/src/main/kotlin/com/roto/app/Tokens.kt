@@ -74,6 +74,9 @@ internal object Size {
     /** Width of a choice field: 160 dp. */
     val choice: Dp = 160.dp
 
+    /** Side of an icon: 24 dp. */
+    val icon: Dp = 24.dp
+
     /** No distance: 0 dp. */
     val none: Dp = 0.dp
 

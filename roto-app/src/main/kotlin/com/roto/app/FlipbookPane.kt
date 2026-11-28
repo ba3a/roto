@@ -59,6 +59,7 @@ private val VIEWPORT_HEIGHT = Size.viewport
  * ghost is flipped to match; [mirrorChoice] draws the control that changes it, if the clip has one. The
  * tick comes from the window's frame clock, so the picture follows [model] alone.
  * [onClose] closes the player; without one the pane has no Close button.
+ * [onShowFolder] opens the folder of the handoff; without one the pane has no folder button.
  */
 @Composable
 internal fun FlipbookPane(
@@ -68,6 +69,7 @@ internal fun FlipbookPane(
     rampColours: List<Int>,
     onClose: (() -> Unit)?,
     mirrorChoice: (@Composable () -> Unit)? = null,
+    onShowFolder: (() -> Unit)? = null,
 ) {
     LaunchedEffect(model) {
         while (true) withFrameMillis { model.tick(it) }
@@ -83,7 +85,7 @@ internal fun FlipbookPane(
             FlipbookLoad.Loading -> Text("Reading the handoff…", style = MaterialTheme.typography.bodyMedium)
             is FlipbookLoad.Disabled -> SelectableMessage(load.reason)
             is FlipbookLoad.Ready -> {
-                FlipbookControls(model, rampColours, mirrorChoice)
+                FlipbookControls(model, rampColours, mirrorChoice, onShowFolder)
                 FlipbookStatus(model, load)
                 FlipbookView(model, mirrored)
             }
@@ -92,30 +94,47 @@ internal fun FlipbookPane(
 }
 
 @Composable
-private fun FlipbookControls(model: FlipbookModel, rampColours: List<Int>, mirrorChoice: (@Composable () -> Unit)?) {
+private fun FlipbookControls(
+    model: FlipbookModel,
+    rampColours: List<Int>,
+    mirrorChoice: (@Composable () -> Unit)?,
+    onShowFolder: (() -> Unit)?,
+) {
     KeyHandler(KeyAction.PlayPause) { if (model.playing) model.pause() else model.play() }
     KeyHandler(KeyAction.Previous) { model.step(-1) }
     KeyHandler(KeyAction.Next) { model.step(1) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-        Helped(HelpControl.FLIPBOOK_PLAY) {
-            OutlinedButton(onClick = { if (model.playing) model.pause() else model.play() }) {
-                Text(if (model.playing) "Pause" else "Play")
-            }
-        }
-        Helped(HelpControl.FLIPBOOK_PREVIOUS) { OutlinedButton(onClick = { model.step(-1) }) { Text("Previous") } }
-        Helped(HelpControl.FLIPBOOK_NEXT) { OutlinedButton(onClick = { model.step(1) }) { Text("Next") } }
+        IconAction(
+            if (model.playing) Icons.pause else Icons.play,
+            if (model.playing) "Pause" else "Play",
+            HelpControl.FLIPBOOK_PLAY,
+            onClick = { if (model.playing) model.pause() else model.play() },
+        )
+        IconAction(Icons.stepBack, "Previous frame", HelpControl.FLIPBOOK_PREVIOUS, onClick = { model.step(-1) })
+        IconAction(Icons.stepForward, "Next frame", HelpControl.FLIPBOOK_NEXT, onClick = { model.step(1) })
         Choice(
             "Speed",
             "${model.speed} %",
             FLIPBOOK_SPEEDS.map { "$it %" },
             help = HelpControl.FLIPBOOK_SPEED,
         ) { choice -> model.chooseSpeed(choice.removeSuffix(" %").toInt()) }
-        Choice(
-            "Zoom",
-            "${model.zoom}x",
-            FLIPBOOK_ZOOMS.map { "${it}x" },
-            help = HelpControl.FLIPBOOK_ZOOM,
-        ) { choice -> model.chooseZoom(choice.removeSuffix("x").toInt()) }
+        IconAction(
+            Icons.zoomOut,
+            "Zoom out",
+            HelpControl.FLIPBOOK_ZOOM_OUT,
+            onClick = { model.chooseZoom(model.zoom - 1) },
+            enabled = model.zoom > FLIPBOOK_ZOOMS.first,
+        )
+        Text("${model.zoom}x", style = MaterialTheme.typography.bodyMedium)
+        IconAction(
+            Icons.zoomIn,
+            "Zoom in",
+            HelpControl.FLIPBOOK_ZOOM_IN,
+            onClick = { model.chooseZoom(model.zoom + 1) },
+            enabled = model.zoom < FLIPBOOK_ZOOMS.last,
+        )
+        IconAction(Icons.fit, "Fit", HelpControl.FLIPBOOK_FIT, onClick = { model.chooseZoom(FLIPBOOK_ZOOMS.first) })
+        onShowFolder?.let { IconAction(Icons.folder, "Show handoff folder", HelpControl.FLIPBOOK_FOLDER, onClick = it) }
         val colours = rampColours.distinct().associateBy { HexColor.format(it) }
         Choice(
             "Background",

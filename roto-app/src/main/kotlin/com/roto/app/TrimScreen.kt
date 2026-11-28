@@ -65,7 +65,7 @@ fun TrimScreen(model: TrimModel, onClose: () -> Unit) {
 private fun TrimStrip(model: TrimModel) {
     val state = model.state
     val thumbnails = remember(state.strip) { state.strip?.map { it.toImageBitmap() } ?: emptyList() }
-    Filmstrip(thumbnails, model.video.info.durationMs, model) { position ->
+    Filmstrip(thumbnails, model.video.info.durationMs, model, TRIM_STRIP) { position ->
         val startX = position(state.range.startMs)
         val endX = position(state.range.endMs)
         drawRect(Overlay.outsideRange, Offset.Zero, Size(startX, size.height))
@@ -113,3 +113,6 @@ private fun TrimActions(model: TrimModel, onClose: () -> Unit) {
         }
     }
 }
+
+private val TRIM_STRIP =
+    StripHelp(HelpControl.TRIM_STRIP_ZOOM_OUT, HelpControl.TRIM_STRIP_ZOOM_IN, HelpControl.TRIM_STRIP_FIT)

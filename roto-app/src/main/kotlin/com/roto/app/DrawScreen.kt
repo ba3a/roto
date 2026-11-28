@@ -132,7 +132,7 @@ private fun FrameStrip(model: DrawModel) {
     val thumbnails = remember(state.strip) { state.strip?.map { it.toImageBitmap() } ?: emptyList() }
     val position = "Frame ${state.frame + 1} of ${state.frameCount}"
     Text(if (state.onKeyFrame) "$position · key frame" else position, style = MaterialTheme.typography.bodyMedium)
-    Filmstrip(thumbnails, state.frameCount.toLong(), model.strip) { position ->
+    Filmstrip(thumbnails, state.frameCount.toLong(), model.strip, DRAW_STRIP) { position ->
         state.keyFrames?.frames?.forEach { frame ->
             drawTick(Overlay.handle, position(frame.toLong()), Size.thin.toPx())
         }
@@ -366,3 +366,6 @@ private fun FinishPanel(model: DrawModel) {
 }
 
 private fun sampleCount(count: Int): String = if (count == 1) "1 sample" else "$count samples"
+
+private val DRAW_STRIP =
+    StripHelp(HelpControl.DRAW_STRIP_ZOOM_OUT, HelpControl.DRAW_STRIP_ZOOM_IN, HelpControl.DRAW_STRIP_FIT)

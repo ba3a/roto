@@ -49,6 +49,9 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     TRIM_FACING(HelpPage.TRIM, "Facing"),
     TRIM_ADD_CLIP(HelpPage.TRIM, "Add clip"),
     TRIM_SAVE(HelpPage.TRIM, "Save trim"),
+    TRIM_STRIP_ZOOM_OUT(HelpPage.TRIM, "Zoom filmstrip out"),
+    TRIM_STRIP_ZOOM_IN(HelpPage.TRIM, "Zoom filmstrip in"),
+    TRIM_STRIP_FIT(HelpPage.TRIM, "Fit filmstrip"),
 
     // Photo
     STILL_CANCEL(HelpPage.STILL, "Cancel"),
@@ -83,6 +86,9 @@ enum class HelpControl(val page: HelpPage, val label: String) {
 
     // Clip setup
     SETUP_DONE(HelpPage.CLIP_SETUP, "Done"),
+    SETUP_STRIP_ZOOM_OUT(HelpPage.CLIP_SETUP, "Zoom filmstrip out"),
+    SETUP_STRIP_ZOOM_IN(HelpPage.CLIP_SETUP, "Zoom filmstrip in"),
+    SETUP_STRIP_FIT(HelpPage.CLIP_SETUP, "Fit filmstrip"),
     VIEW_MASK(HelpPage.CLIP_SETUP, "Mask"),
     VIEW_FRAME(HelpPage.CLIP_SETUP, "Frame"),
     VIEW_PLATE(HelpPage.CLIP_SETUP, "Plate"),
@@ -110,6 +116,9 @@ enum class HelpControl(val page: HelpPage, val label: String) {
 
     // Draw
     DRAW_DONE(HelpPage.DRAW, "Done"),
+    DRAW_STRIP_ZOOM_OUT(HelpPage.DRAW, "Zoom filmstrip out"),
+    DRAW_STRIP_ZOOM_IN(HelpPage.DRAW, "Zoom filmstrip in"),
+    DRAW_STRIP_FIT(HelpPage.DRAW, "Fit filmstrip"),
     MARK_HEAD(HelpPage.DRAW, "Mark head"),
     MARK_FEET(HelpPage.DRAW, "Mark feet"),
     BODY_HEIGHT(HelpPage.DRAW, "Body height"),
@@ -134,6 +143,7 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     RENDER_ALL(HelpPage.HANDOFF, "Render all"),
     PUBLISH(HelpPage.HANDOFF, "Publish"),
     SHOW_IN_FOLDER(HelpPage.HANDOFF, "Show in folder"),
+    FLIPBOOK_FOLDER(HelpPage.HANDOFF, "Show handoff folder"),
     RENDER(HelpPage.HANDOFF, "Render"),
     RENDER_AGAIN(HelpPage.HANDOFF, "Render again"),
     OPEN_IN_EDITOR(HelpPage.HANDOFF, "Open in editor"),
@@ -144,7 +154,9 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     FLIPBOOK_PREVIOUS(HelpPage.HANDOFF, "Previous"),
     FLIPBOOK_NEXT(HelpPage.HANDOFF, "Next"),
     FLIPBOOK_SPEED(HelpPage.HANDOFF, "Speed"),
-    FLIPBOOK_ZOOM(HelpPage.HANDOFF, "Zoom"),
+    FLIPBOOK_ZOOM_OUT(HelpPage.HANDOFF, "Zoom out"),
+    FLIPBOOK_ZOOM_IN(HelpPage.HANDOFF, "Zoom in"),
+    FLIPBOOK_FIT(HelpPage.HANDOFF, "Fit"),
     FLIPBOOK_BACKGROUND(HelpPage.HANDOFF, "Background"),
     FLIPBOOK_ONION(HelpPage.HANDOFF, "Onion skin"),
     FLIPBOOK_SEAM(HelpPage.HANDOFF, "Loop seam"),

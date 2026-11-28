@@ -20,6 +20,9 @@ This screen files a video as a clip. You choose the part of the video to use, an
 | Facing | Files the clip under one of the project's facings. It is fixed when you change the trim of a clip. |
 | Add clip | Saves the range as a new clip and extracts its frames. A clip already in this action and facing is replaced, and a warning says what that costs. |
 | Save trim | Saves the new range for the clip you are changing. Work that depends on the old range is made again. |
+| Zoom filmstrip out | Shows more of the timeline, one step at a time. Ctrl and mouse wheel does the same. |
+| Zoom filmstrip in | Shows less of the timeline, one step at a time. Ctrl and mouse wheel does the same. |
+| Fit filmstrip | Shows the whole timeline again. It has no key. |
 
 ## Gestures
 

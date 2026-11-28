@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import com.roto.app.help.HelpControl
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -65,6 +67,9 @@ interface StripGestures {
     fun drag(at: Long)
 }
 
+/** The help of a filmstrip's three icon buttons; each screen has its own help page, so it passes its own rows. */
+internal class StripHelp(val zoomOut: HelpControl, val zoomIn: HelpControl, val fit: HelpControl)
+
 /**
  * Thumbnails across the full width, whole and uncropped (Ctrl + wheel zooms, wheel scrolls once
  * zoomed), standing for a timeline of [length] — milliseconds of a video,
@@ -76,6 +81,7 @@ internal fun Filmstrip(
     thumbnails: List<ImageBitmap>,
     length: Long,
     gestures: StripGestures,
+    help: StripHelp,
     overlay: DrawScope.(position: (Long) -> Float) -> Unit,
 ) {
     var height by remember { mutableStateOf(STRIP_HEIGHT) }
@@ -119,6 +125,11 @@ internal fun Filmstrip(
             )
         }
     }
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+        IconAction(Icons.zoomOut, "Zoom out", help.zoomOut, onClick = { view.zoomBy(1f, view.viewport / 2) })
+        IconAction(Icons.zoomIn, "Zoom in", help.zoomIn, onClick = { view.zoomBy(-1f, view.viewport / 2) })
+        IconAction(Icons.fit, "Fit", help.fit, onClick = view::fit, enabled = view.zoom > 1f)
+    }
 }
 
 /** How far a strip is zoomed in and scrolled, in pixels of the zoomed strip; 1 shows the whole timeline. */
@@ -132,6 +143,12 @@ private class StripView {
         val next = (zoom * ZOOM_STEP.pow(-wheel)).coerceIn(1f, MAX_ZOOM)
         scroll = ((pointerX + scroll) / zoom * next - pointerX).coerceIn(0f, (next - 1) * viewport)
         zoom = next
+    }
+
+    /** Shows the whole timeline again. */
+    fun fit() {
+        zoom = 1f
+        scroll = 0f
     }
 
     /** Scrolls by [wheel] notches. */

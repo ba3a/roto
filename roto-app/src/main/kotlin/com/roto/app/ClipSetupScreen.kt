@@ -111,7 +111,7 @@ private fun MarkerStrip(model: ClipSetupModel) {
     val state = model.state
     val thumbnails = remember(state.strip) { state.strip?.map { it.toImageBitmap() } ?: emptyList() }
     Text(frameLabel(state), style = MaterialTheme.typography.bodyMedium)
-    Filmstrip(thumbnails, state.frameCount.toLong(), model.markers) { position ->
+    Filmstrip(thumbnails, state.frameCount.toLong(), model.markers, SETUP_STRIP) { position ->
         val boundaries = state.keyFrames?.boundaries.orEmpty()
         boundaries.forEachIndexed { index, boundary ->
             val width = if (index == state.marker) SELECTED_MARKER_WIDTH else MARKER_WIDTH
@@ -356,3 +356,6 @@ private fun Threshold(
         onChange((it * THOUSANDTHS).roundToInt() / THOUSANDTHS)
     }
 }
+
+private val SETUP_STRIP =
+    StripHelp(HelpControl.SETUP_STRIP_ZOOM_OUT, HelpControl.SETUP_STRIP_ZOOM_IN, HelpControl.SETUP_STRIP_FIT)
