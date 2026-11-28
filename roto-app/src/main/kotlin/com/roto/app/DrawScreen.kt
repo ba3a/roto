@@ -47,9 +47,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val PANEL_WIDTH = 300.dp
 private val DRAFT_WIDTH = 240.dp
-private val BETWEEN = 12.dp
 private val DRAFT_BACKGROUND = Color(0xFF3A3A3A)
 private val FRAME_BOX = Color(0xFF80DEEA)
 private val MARK = Color(0xFFFFC107)
@@ -82,28 +80,26 @@ fun DrawScreen(model: DrawModel, onClose: () -> Unit) {
         delay(SAVE_DELAY_MS)
         model.save()
     }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(state.clip.id, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            Helped(HelpControl.DRAW_DONE) {
-                Button(
-                    onClick = {
-                        scope.launch {
-                            model.save()
-                            onClose()
-                        }
-                    },
-                ) { Text("Done") }
+    ScreenFrame(
+        state.clip.id,
+        exitLabel = "Done",
+        onExit = {
+            scope.launch {
+                model.save()
+                onClose()
             }
-        }
+        },
+        exitHelp = HelpControl.DRAW_DONE,
+        scrolls = false,
+    ) {
         state.message?.let { SelectableMessage(it) }
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 PictureView(state.picture, model.picture, Modifier.weight(1f).fillMaxWidth()) { drawMarks(state, it) }
                 if (!state.clip.isStill) FrameStrip(model)
             }
             DraftPreview(state, Modifier.width(DRAFT_WIDTH).fillMaxHeight())
-            DrawPanel(model, Modifier.width(PANEL_WIDTH).fillMaxHeight())
+            DrawPanel(model, Modifier.width(com.roto.app.Size.sidePanel).fillMaxHeight())
         }
     }
 }
@@ -152,7 +148,7 @@ private fun FrameStrip(model: DrawModel) {
 @Composable
 private fun DraftPreview(state: DrawState, modifier: Modifier) {
     val bitmap = remember(state.draft) { state.draft?.toImageBitmap() }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Box(Modifier.fillMaxWidth().weight(1f).background(DRAFT_BACKGROUND), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val image = bitmap ?: return@Canvas
@@ -164,7 +160,7 @@ private fun DraftPreview(state: DrawState, modifier: Modifier) {
             }
             if (bitmap == null) {
                 val note = state.missing ?: "Drawing…"
-                Text(note, Modifier.padding(BETWEEN), color = Color.White, style = MaterialTheme.typography.bodySmall)
+                Text(note, Modifier.padding(Space.m), color = Color.White, style = MaterialTheme.typography.bodySmall)
             }
         }
         Text(
@@ -180,8 +176,8 @@ private fun DrawPanel(model: DrawModel, modifier: Modifier) {
     val scroll = rememberScrollState()
     Box(modifier) {
         Column(
-            Modifier.fillMaxSize().padding(end = BETWEEN).verticalScroll(scroll),
-            verticalArrangement = Arrangement.spacedBy(BETWEEN),
+            Modifier.fillMaxSize().padding(end = Space.m).verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(Space.m),
         ) {
             ScalePanel(model)
             HorizontalDivider()
@@ -201,7 +197,7 @@ private fun ScalePanel(model: DrawModel) {
     val scope = rememberCoroutineScope()
     val scale = state.scale
     Section("Scale") {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
             ToolChip(model, DrawTool.Head, "Mark head", HelpControl.MARK_HEAD)
             ToolChip(model, DrawTool.Feet, "Mark feet", HelpControl.MARK_FEET)
         }
@@ -300,7 +296,7 @@ private fun ZonePanel(model: DrawModel) {
 private fun ZoneRow(model: DrawModel, zone: Zone) {
     Column {
         Text("${zone.name} · ${sampleCount(zone.samples.size)}", style = MaterialTheme.typography.bodyMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
             ToolChip(model, DrawTool.Sample(zone.name), "Sample", HelpControl.ZONE_SAMPLE)
             ToolChip(model, DrawTool.Paint(zone.name), "Paint", HelpControl.ZONE_PAINT)
         }

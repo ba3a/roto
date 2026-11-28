@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -39,8 +38,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-private val PANEL_WIDTH = 320.dp
-private val BETWEEN = 12.dp
 private val MARKER_WIDTH = 3.dp
 private val SELECTED_MARKER_WIDTH = 6.dp
 private val END_MARKER = Color(0xFF80DEEA)
@@ -75,27 +72,25 @@ fun ClipSetupScreen(model: ClipSetupModel, pickers: Pickers, onClose: () -> Unit
         delay(SAVE_DELAY_MS)
         model.save()
     }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(state.clip.id, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            Helped(HelpControl.SETUP_DONE) {
-                Button(
-                    onClick = {
-                        scope.launch {
-                            model.save()
-                            onClose()
-                        }
-                    },
-                ) { Text("Done") }
+    ScreenFrame(
+        state.clip.id,
+        exitLabel = "Done",
+        onExit = {
+            scope.launch {
+                model.save()
+                onClose()
             }
-        }
+        },
+        exitHelp = HelpControl.SETUP_DONE,
+        scrolls = false,
+    ) {
         state.message?.let { SelectableMessage(it) }
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 SetupPreview(model, Modifier.weight(1f).fillMaxWidth())
                 if (!state.clip.isStill) MarkerStrip(model)
             }
-            SetupPanel(model, chooseWall, Modifier.width(PANEL_WIDTH).fillMaxHeight())
+            SetupPanel(model, chooseWall, Modifier.width(Size.sidePanel).fillMaxHeight())
         }
     }
 }
@@ -141,7 +136,7 @@ private fun MarkerActions(model: ClipSetupModel) {
         state.clip.markers != null -> "Your markers"
         else -> "Proposed from the cycle"
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         Helped(HelpControl.ADD_MARKER) {
             OutlinedButton(
                 onClick = model.markers::add,
@@ -193,8 +188,8 @@ private fun SetupPanel(model: ClipSetupModel, onChooseWall: () -> Unit, modifier
     val scroll = rememberScrollState()
     Box(modifier) {
         Column(
-            Modifier.fillMaxSize().padding(end = BETWEEN).verticalScroll(scroll),
-            verticalArrangement = Arrangement.spacedBy(BETWEEN),
+            Modifier.fillMaxSize().padding(end = Space.m).verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(Space.m),
         ) {
             ViewChoice(model)
             HorizontalDivider()
@@ -211,7 +206,7 @@ private fun SetupPanel(model: ClipSetupModel, onChooseWall: () -> Unit, modifier
 
 @Composable
 private fun ViewChoice(model: ClipSetupModel) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
         val views = listOf(
             Triple(SetupView.MASK, "Mask", HelpControl.VIEW_MASK),
             Triple(SetupView.FRAME, "Frame", HelpControl.VIEW_FRAME),
@@ -258,7 +253,7 @@ private fun PlatePanel(model: ClipSetupModel, onChooseWall: () -> Unit) {
 @Composable
 private fun PlateChoice(model: ClipSetupModel) {
     val plate = model.state.clip.plate
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
         Helped(HelpControl.PLATE_MEDIAN) {
             FilterChip(
                 selected = plate == PlateSource.ClipMedian,
@@ -319,7 +314,7 @@ private fun BrushPanel(model: ClipSetupModel) {
                 color = MaterialTheme.colorScheme.tertiary,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
             listOf(
                 Triple(BrushMode.ADD, "Add", HelpControl.BRUSH_ADD),
                 Triple(BrushMode.ERASE, "Erase", HelpControl.BRUSH_ERASE),
@@ -336,7 +331,7 @@ private fun BrushPanel(model: ClipSetupModel) {
         Radius("Size", state.brush.radius, MAX_BRUSH, minimum = 1, help = HelpControl.BRUSH_SIZE) {
             model.changeBrush(state.brush.copy(radius = it))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
             Helped(HelpControl.BRUSH_UNDO) {
                 OutlinedButton(onClick = model::undoStroke, enabled = state.frameFixes.isNotEmpty()) { Text("Undo") }
             }
