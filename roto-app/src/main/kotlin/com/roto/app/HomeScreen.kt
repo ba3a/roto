@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
+import com.roto.core.settings.Appearance
 import com.roto.core.model.ModelClip
 import com.roto.core.profile.Clip
 import com.roto.core.profile.Profile
@@ -81,7 +82,11 @@ private class ProfileActions(
 )
 
 /** What can be done in the settings window. */
-private class SettingsActions(val onChooseLibrary: () -> Unit, val onChooseEditor: () -> Unit, val onClose: () -> Unit)
+private class SettingsActions(
+    val onChooseLibrary: () -> Unit, val onChooseEditor: () -> Unit,
+    val onChooseAppearance: (Appearance) -> Unit,
+    val onClose: () -> Unit,
+)
 
 /** The home window: the project's profiles, the selected one beside them, and the settings window when it is open. */
 @Composable
@@ -132,6 +137,7 @@ fun HomeScreen(model: HomeModel, pickers: Pickers) {
                 onChooseEditor = {
                     pickers.program("Choose editor", state.settings.editorProgram)?.let(model::chooseEditor)
                 },
+                onChooseAppearance = model::chooseAppearance,
                 onClose = model::closeSettings,
             ),
         )
@@ -433,6 +439,14 @@ private fun SettingsDialog(state: HomeState, actions: SettingsActions) {
                     Helped(HelpControl.CHOOSE_EDITOR) {
                         OutlinedButton(onClick = actions.onChooseEditor) { Text("Choose editor…") }
                     }
+                }
+                Setting("Look", "") {
+                    Choice(
+                        "Appearance",
+                        state.settings.appearance.name,
+                        Appearance.entries.map { it.name },
+                        help = HelpControl.APPEARANCE,
+                    ) { actions.onChooseAppearance(Appearance.valueOf(it)) }
                 }
             }
         },

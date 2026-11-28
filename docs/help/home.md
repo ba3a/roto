@@ -29,6 +29,7 @@ The home screen lists the open project's profiles and shows the clips and models
 | Exit | Closes Roto. It is in the File menu. |
 | Choose library… | Chooses the folder where Roto keeps profiles. Without a choice, Roto uses a `Roto` folder in your home folder. Keep it outside your repositories. It is in the settings window. |
 | Choose editor… | Chooses the program that opens handoff files. Without a choice, Roto uses the system's default for `.ase` files. It is in the settings window. |
+| Appearance | Chooses the colour scheme: System follows your operating system, Light and Dark stay fixed. It changes at once. It is in the settings window. |
 | Close | Closes the settings window. Every choice is already saved. |
 | Dismiss | Closes the message bar above the profile list. |
 | New profile | The name of a profile to create. A profile holds the clips for one character or object. |

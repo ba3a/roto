@@ -13,6 +13,7 @@ import com.roto.core.profile.Profile
 import com.roto.core.profile.ProfileRepository
 import com.roto.core.profile.TimeRange
 import com.roto.core.project.Project
+import com.roto.core.settings.Appearance
 import com.roto.core.settings.Settings
 import com.roto.core.settings.SettingsStore
 import kotlinx.coroutines.runBlocking
@@ -82,6 +83,15 @@ class HomeModelTest {
         HomeModel(store).chooseEditor(program)
 
         assertEquals(program.toAbsolutePath(), HomeModel(store).state.settings.editorProgram)
+    }
+
+    @Test
+    fun `the appearance chosen applies at once and is remembered for the next start`() {
+        val model = HomeModel(store)
+        model.chooseAppearance(Appearance.Dark)
+
+        assertEquals(Appearance.Dark, model.state.settings.appearance)
+        assertEquals(Appearance.Dark, HomeModel(store).state.settings.appearance)
     }
 
     @Test

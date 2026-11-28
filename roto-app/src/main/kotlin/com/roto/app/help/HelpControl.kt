@@ -21,6 +21,7 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     EXIT(HelpPage.HOME, "Exit"),
     CHOOSE_LIBRARY(HelpPage.HOME, "Choose library…"),
     CHOOSE_EDITOR(HelpPage.HOME, "Choose editor…"),
+    APPEARANCE(HelpPage.HOME, "Appearance"),
     SETTINGS_CLOSE(HelpPage.HOME, "Close"),
     DISMISS(HelpPage.HOME, "Dismiss"),
     NEW_PROFILE(HelpPage.HOME, "New profile"),

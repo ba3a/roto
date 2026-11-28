@@ -18,6 +18,7 @@ import com.roto.core.profile.ProfileRepository
 import com.roto.core.project.Project
 import com.roto.core.project.ProjectConfigCodec
 import com.roto.core.publish.BaseProfile
+import com.roto.core.settings.Appearance
 import com.roto.core.settings.Settings
 import com.roto.core.settings.SettingsStore
 import com.roto.core.template.SafeName
@@ -244,6 +245,9 @@ class HomeModel(
 
     /** Makes [program] the editor handoffs open in, and remembers it. */
     fun chooseEditor(program: Path) = save(state.settings.withEditor(program))
+
+    /** Makes [chosen] the colour scheme the app shows, and remembers it. */
+    fun chooseAppearance(chosen: Appearance) = save(state.settings.withAppearance(chosen))
 
     /** Creates a profile called [name] and selects it; false, with a message, when it cannot be made. */
     fun createProfile(name: String): Boolean {

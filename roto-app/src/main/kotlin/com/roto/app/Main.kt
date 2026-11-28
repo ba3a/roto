@@ -25,6 +25,7 @@ import com.roto.app.help.HelpModel
 import com.roto.app.help.HelpPane
 import com.roto.app.help.LocalHelp
 import com.roto.app.help.helpPage
+import com.roto.core.settings.Appearance
 import com.roto.core.settings.SettingsStore
 import javax.swing.UIManager
 
@@ -51,7 +52,12 @@ fun main() {
             val pickers = remember { SwingPickers(window, model) }
             AppMenuBar(model, pickers, help, onExit = ::exitApplication)
             LaunchedEffect(model.screen) { help.screenChanged(model.screen.helpPage()) }
-            RotoTheme(dark = isSystemInDarkTheme()) {
+            val dark = when (model.state.settings.appearance) {
+                Appearance.System -> isSystemInDarkTheme()
+                Appearance.Light -> false
+                Appearance.Dark -> true
+            }
+            RotoTheme(dark = dark) {
                 CompositionLocalProvider(LocalHelp provides library) {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxSize()) {
