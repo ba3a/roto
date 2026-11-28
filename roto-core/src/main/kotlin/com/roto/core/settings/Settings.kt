@@ -35,11 +35,33 @@ enum class Appearance {
 }
 
 /**
+ * Where the app window was left: its size and position on screen, and whether it was maximised.
+ *
+ * @property width the window width in pixels; positive
+ * @property height the window height in pixels; positive
+ * @property x the window's left edge on screen; may be negative on a multi-monitor desktop
+ * @property y the window's top edge on screen; may be negative on a multi-monitor desktop
+ * @property maximised whether the window was maximised
+ */
+@Serializable
+data class WindowSettings(
+    val width: Int,
+    val height: Int,
+    val x: Int,
+    val y: Int,
+    val maximised: Boolean = false,
+) {
+    init {
+        require(width > 0 && height > 0) { "window size must be positive, got ${width}x$height" }
+    }
+}
+
+/**
  * The artist's own Roto settings on this machine: the [library] folder that holds every profile,
  * the [project] folder last opened, the [editor] program handoffs open in, if they chose one over the
  * system's default, the [folders] each kind of file chooser last used, the [recent] projects and the
- * [appearance] of the app.
- * All are absolute paths: they describe this machine, not any consuming project, so the rule that
+ * [appearance] of the app and the [window] it was left in.
+ * All paths are absolute paths: they describe this machine, not any consuming project, so the rule that
  * project paths are relative does not apply.
  *
  * @property library the library folder as an absolute path, or null until chosen
@@ -48,6 +70,7 @@ enum class Appearance {
  * @property folders the last path chosen in each kind of file chooser, by the kind's name
  * @property recent the projects opened before, newest first, at most [MAX_RECENT_PROJECTS]
  * @property appearance the colour scheme the app shows; the system's by default
+ * @property window the window's last size and position, or null on a first run
  */
 @Serializable
 data class Settings(
@@ -57,6 +80,7 @@ data class Settings(
     val folders: Map<String, String> = emptyMap(),
     val recent: List<RecentProject> = emptyList(),
     val appearance: Appearance = Appearance.System,
+    val window: WindowSettings? = null,
 ) {
     init {
         library?.let { requireAbsolute(it, "library") }
@@ -110,6 +134,9 @@ data class Settings(
 
     /** These settings with the colour scheme [chosen]. */
     fun withAppearance(chosen: Appearance): Settings = copy(appearance = chosen)
+
+    /** These settings with the window left as [state]. */
+    fun withWindow(state: WindowSettings): Settings = copy(window = state)
 }
 
 private fun requireAbsolute(path: String, what: String) {

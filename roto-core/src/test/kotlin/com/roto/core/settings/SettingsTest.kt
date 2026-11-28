@@ -80,6 +80,27 @@ class SettingsTest {
     }
 
     @Test
+    fun `the window is absent on a first run and reads back once saved`() {
+        assertNull(Settings().window)
+        assertNull(store.load().window)
+
+        val state = WindowSettings(width = 1280, height = 800, x = -1920, y = 40, maximised = true)
+        store.save(Settings().withWindow(state))
+
+        assertEquals(state, store.load().window)
+    }
+
+    @Test
+    fun `a window of no size is rejected`() {
+        assertFailsWith<IllegalArgumentException> { WindowSettings(width = 0, height = 800, x = 0, y = 0) }
+        assertFailsWith<IllegalArgumentException> { WindowSettings(width = 800, height = -1, x = 0, y = 0) }
+
+        Files.createDirectories(store.file.parent)
+        store.file.writeText("{ \"window\": { \"width\": 0, \"height\": 600, \"x\": 0, \"y\": 0 } }")
+        assertFailsWith<SettingsException> { store.load() }
+    }
+
+    @Test
     fun `a relative path is rejected`() {
         assertFailsWith<IllegalArgumentException> { Settings(library = "library") }
         assertFailsWith<IllegalArgumentException> { Settings(project = "") }
