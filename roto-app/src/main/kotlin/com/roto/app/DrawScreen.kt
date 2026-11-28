@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -335,7 +334,7 @@ private fun NewZone(model: DrawModel) {
         Choice("Ramp", chosen, state.ramps, help = HelpControl.ZONE_RAMP, marked = state.usedRamps) { ramp = it }
     }
     Helped(HelpControl.NEW_ZONE_ADD) {
-        Button(
+        OutlinedButton(
             onClick = {
                 if (chosen != null) model.useTool(DrawTool.NewZone(name.trim(), chosen))
                 name = ""

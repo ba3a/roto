@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -81,7 +80,7 @@ internal fun FlipbookPane(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             if (onClose != null) {
-                Helped(HelpControl.FLIPBOOK_CLOSE) { TextButton(onClick = onClose) { Text("Close player") } }
+                Helped(HelpControl.FLIPBOOK_CLOSE) { TextButton(onClick = onClose) { Text("Close") } }
             }
         }
         when (val load = model.load) {
@@ -100,7 +99,7 @@ internal fun FlipbookPane(
 private fun FlipbookControls(model: FlipbookModel, rampColours: List<Int>, mirrorChoice: (@Composable () -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Helped(HelpControl.FLIPBOOK_PLAY) {
-            Button(onClick = { if (model.playing) model.pause() else model.play() }) {
+            OutlinedButton(onClick = { if (model.playing) model.pause() else model.play() }) {
                 Text(if (model.playing) "Pause" else "Play")
             }
         }

@@ -29,7 +29,7 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 | Open in editor | Opens the clip's handoff file in your editor. It is off until the clip is rendered. |
 | Publish mirrored | Also publishes this clip, flipped, as the facing it mirrors. It never replaces a facing that you filmed. |
 | Flipbook | Plays this clip at its real frame durations. Each frame shows your art where you painted, else the draft, else the reference. |
-| Close player | Closes the flipbook. |
+| Close | Closes the flipbook. |
 | Play | Plays or pauses the clip. A clip that loops starts again after its last frame. |
 | Previous | Pauses and steps back one frame. |
 | Next | Pauses and steps forward one frame. |

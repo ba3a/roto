@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -43,7 +42,7 @@ internal fun RetimeSection(model: RetimeModel, rampColours: List<Int>, onSave: s
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Helped(HelpControl.RETIME_RESET) { OutlinedButton(onClick = model::reset) { Text("Reset retime") } }
             Helped(HelpControl.RETIME_SAVE) {
-                Button(onClick = { scope.launch { onSave() } }, enabled = model.changed) { Text("Save retime") }
+                OutlinedButton(onClick = { scope.launch { onSave() } }, enabled = model.changed) { Text("Save retime") }
             }
         }
         Column(Modifier.fillMaxWidth()) {

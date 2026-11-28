@@ -166,7 +166,7 @@ private fun MarkerActions(model: ClipSetupModel) {
         }
         Helped(HelpControl.BACK_TO_PROPOSAL) {
             TextButton(onClick = model.markers::useProposal, enabled = state.clip.markers != null) {
-                Text("Back to proposal")
+                Text("Reset to proposal")
             }
         }
     }
@@ -291,7 +291,7 @@ private fun MaskPanel(model: ClipSetupModel) {
             model.changeMask { it.copy(closeRadius = value) }
         }
         Helped(HelpControl.MASK_DEFAULTS) {
-            TextButton(onClick = { model.changeMask { MaskSettings() } }) { Text("Back to defaults") }
+            TextButton(onClick = { model.changeMask { MaskSettings() } }) { Text("Reset to defaults") }
         }
     }
 }
