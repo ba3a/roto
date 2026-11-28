@@ -167,6 +167,38 @@ class HandoffModelTest {
     }
 
     @Test
+    fun `show in folder opens the published folder, and a later run clears it`() {
+        val opened = mutableListOf<Path>()
+        val project = checkNotNull(bench.home.state.project)
+        val opener = HandoffModel(
+            ClipTarget(Ffmpeg(bench.runner), bench.repository, "hero"),
+            project,
+            Editor { },
+            bench.runner,
+            folderOpener = { opened.add(it) },
+        )
+        runBlocking { opener.refresh() }
+        runBlocking { opener.showPublished() }
+        assertEquals(emptyList(), opened)
+        runBlocking { opener.render() }
+        paint(zoned)
+        runBlocking { opener.refresh() }
+        runBlocking { opener.publish() }
+        val folder = checkNotNull(opener.state.publishedFolder)
+        runBlocking { opener.showPublished() }
+        assertEquals(listOf(folder), opened)
+
+        runBlocking { opener.render() }
+        assertNull(opener.state.publishedFolder)
+    }
+
+    @Test
+    fun `file counts are singular for one`() {
+        assertEquals("1 file", fileCount(1))
+        assertEquals("24 files", fileCount(24))
+    }
+
+    @Test
     fun `progress is cleared once a render ends`() {
         render()
 
@@ -193,7 +225,8 @@ class HandoffModelTest {
 
         runBlocking { panel.publish() }
 
-        assertEquals("Published 1 clip, and afterPublish ran.", panel.state.report)
+        assertEquals("Published 9 files, and afterPublish ran.", panel.state.report)
+        assertTrue(checkNotNull(panel.state.publishedFolder).startsWith(bench.game.toAbsolutePath().normalize()))
         assertTrue(Files.isRegularFile(bench.game.resolve("art/hero/walk_east/000.png")))
         assertFalse(Files.exists(bench.game.resolve("art/hero/walk_west")))
         assertEquals(listOf("sync", "hero"), bench.commands.single())

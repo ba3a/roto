@@ -75,6 +75,11 @@ fun HandoffScreen(model: HandoffModel, onClose: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (state.publishedFolder != null && state.running == null) {
+                Helped(HelpControl.SHOW_IN_FOLDER) {
+                    TextAction("Show in folder", { scope.launch { model.showPublished() } })
+                }
+            }
         }
         HorizontalDivider()
         if (model.flipbook != null) {

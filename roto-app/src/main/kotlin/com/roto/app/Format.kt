@@ -12,6 +12,8 @@ internal fun seconds(ms: Long): String =
 
 internal fun clipCount(count: Int): String = if (count == 1) "1 clip" else "$count clips"
 
+internal fun fileCount(count: Int): String = if (count == 1) "1 file" else "$count files"
+
 internal fun frameCount(count: Int): String = if (count == 1) "1 frame" else "$count frames"
 
 /** [rate] the way a video's frame rate is usually read: `30 fps`, `29.97 fps`. */

@@ -133,6 +133,7 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     HANDOFF_DONE(HelpPage.HANDOFF, "Done"),
     RENDER_ALL(HelpPage.HANDOFF, "Render all"),
     PUBLISH(HelpPage.HANDOFF, "Publish"),
+    SHOW_IN_FOLDER(HelpPage.HANDOFF, "Show in folder"),
     RENDER(HelpPage.HANDOFF, "Render"),
     RENDER_AGAIN(HelpPage.HANDOFF, "Render again"),
     OPEN_IN_EDITOR(HelpPage.HANDOFF, "Open in editor"),

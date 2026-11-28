@@ -23,7 +23,8 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 |---|---|
 | Done | Goes back to the home screen. |
 | Render all | Renders the handoff file of every clip. A progress line beside it shows the clips done and, from the third, the time left. It never changes the `art` layer you painted. |
-| Publish | Publishes the clips that have art on every frame. The label shows how many clips are ready. |
+| Publish | Publishes the clips that have art on every frame. The label shows how many clips are ready. A line beside it says how many files it wrote. |
+| Show in folder | Opens the folder the last publish wrote into. It shows after a publish. |
 | Render | Renders the handoff file of this clip for the first time. |
 | Render again | Renders the handoff file again after a change in setup or draw. It rewrites the `reference` and `draft` layers only. |
 | Open in editor | Opens the clip's handoff file in your editor. It is off until the clip is rendered. |

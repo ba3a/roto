@@ -20,6 +20,7 @@ import com.roto.core.review.ArtLint
 import com.roto.core.review.Flipbook
 import com.roto.core.review.LintContexts
 import com.roto.core.review.LintReport
+import java.nio.file.Path
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
@@ -38,13 +39,14 @@ data class HandoffClip(val clip: Clip, val art: ArtProgress, val mirrorsInto: St
 /**
  * What the handoff panel shows: the profile's [clips], what is [running], if anything, a [report] on
  * the last thing done, and a [message] about the last thing that went wrong. While a render runs,
- * [progress] says how far it has come.
+ * [progress] says how far it has come. After a publish, [publishedFolder] is where its files went.
  *
  * @property clips the profile's clips
  * @property running what is being done, if anything
  * @property progress how far the running job has come, with the time left once known, or null
  * @property report a report on the last thing done
  * @property message the last thing that went wrong
+ * @property publishedFolder the folder the last publish wrote into, or null
  */
 data class HandoffState(
     val clips: List<HandoffClip> = emptyList(),
@@ -52,6 +54,7 @@ data class HandoffState(
     val progress: String? = null,
     val report: String? = null,
     val message: String? = null,
+    val publishedFolder: Path? = null,
 ) {
     /** The clips a publish takes: those with art on every frame. */
     val finished: List<Clip> get() = clips.filter { it.art.finished }.map { it.clip }
@@ -77,6 +80,7 @@ class HandoffModel(
     private val editor: Editor,
     runner: ProcessRunner,
     private val clock: TimeSource = TimeSource.Monotonic,
+    private val folderOpener: Editor = SystemEditor,
 ) {
     private val folder = target.repository.folder(target.profileId)
     private val publisher = Publisher(project, runner)
@@ -202,11 +206,20 @@ class HandoffModel(
     /** Publishes the finished clips and runs the project's `afterPublish`. */
     suspend fun publish() {
         val clips = state.finished
+        var written: Path? = null
         run("Publishing…") {
             val report = publisher.publish(target.profileId, load(), folder, clips)
+            written = commonFolder(report.files)
             val hook = if (report.hook == null) "" else ", and afterPublish ran"
-            "Published ${clipCount(clips.size)}$hook."
+            "Published ${fileCount(report.files.size)}$hook."
         }
+        if (state.report != null) state = state.copy(publishedFolder = written)
+    }
+
+    /** Opens the folder the last publish wrote into, in the system's file manager. */
+    suspend fun showPublished() {
+        val published = state.publishedFolder ?: return
+        working { folderOpener.open(published) }
     }
 
     /** Opens [clip]'s handoff for painting, and reads it again once the editor is done with it. */
@@ -224,7 +237,7 @@ class HandoffModel(
 
     private suspend fun run(activity: String, work: () -> String) {
         if (state.running != null) return
-        state = state.copy(running = activity, report = null, message = null)
+        state = state.copy(running = activity, report = null, publishedFolder = null, message = null)
         val report = working(work)
         state = state.copy(running = null, progress = null, report = report)
         refresh()
@@ -235,3 +248,11 @@ class HandoffModel(
     private suspend fun <T : Any> working(work: () -> T): T? =
         offUiThread({ state = state.copy(message = it) }, work)
 }
+
+/** The deepest folder that holds every one of [files], or null when there are none. */
+private fun commonFolder(files: List<Path>): Path? =
+    files.map { it.parent }.reduceOrNull { common, next ->
+        var shared = common
+        while (shared != null && !next.startsWith(shared)) shared = shared.parent
+        shared
+    }
