@@ -56,13 +56,9 @@ private const val FIGURE_SHARE = 0.75f
 fun WizardScreen(model: WizardModel, pickers: Pickers, onCancel: () -> Unit, onCreated: (Project) -> Unit) {
     val state = model.state
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val position = "Step ${state.step.ordinal + 1} of ${WizardStep.entries.size}"
-            val title = "${stepTitle(state.step)} ($position)"
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            Helped(HelpControl.WIZARD_CANCEL) { TextButton(onClick = onCancel) { Text("Cancel") } }
-        }
+    val position = "Step ${state.step.ordinal + 1} of ${WizardStep.entries.size}"
+    val title = "${stepTitle(state.step)} ($position)"
+    ScreenFrame(title, exitLabel = "Cancel", onExit = onCancel, exitHelp = HelpControl.WIZARD_CANCEL, scrolls = false) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             when (state.step) {
                 WizardStep.Preset -> PresetStep(model)

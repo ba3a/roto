@@ -36,39 +36,41 @@ private val BETWEEN = 12.dp
 fun VariantScreen(model: VariantModel, onClose: () -> Unit, onCreated: (String) -> Unit) {
     val state = model.state
     LaunchedEffect(model, state.base, state.swaps, state.outline) { model.refreshPreview() }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(BETWEEN),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("New variant", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            Helped(HelpControl.VARIANT_CANCEL) { TextButton(onClick = onClose) { Text("Cancel") } }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
-            Choice("Base", state.base ?: "none", model.bases, help = HelpControl.VARIANT_BASE) { model.chooseBase(it) }
-            Helped(HelpControl.VARIANT_NAME) {
-                OutlinedTextField(
-                    value = state.name,
-                    onValueChange = model::rename,
-                    singleLine = true,
-                    placeholder = { Text("Name of the variant") },
-                )
+    ScreenFrame("New variant", exitLabel = "Cancel", onExit = onClose, exitHelp = HelpControl.VARIANT_CANCEL) {
+        Column(verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BETWEEN),
+            ) {
+                val base = state.base ?: "none"
+                Choice("Base", base, model.bases, help = HelpControl.VARIANT_BASE) { model.chooseBase(it) }
+                Helped(HelpControl.VARIANT_NAME) {
+                    OutlinedTextField(
+                        value = state.name,
+                        onValueChange = model::rename,
+                        singleLine = true,
+                        placeholder = { Text("Name of the variant") },
+                    )
+                }
             }
-        }
-        SwapList(model)
-        val outlines = listOf(VariantModel.KEEP_OUTLINE) + model.outlineChoices.map { VariantModel.outlineName(it) }
-        Choice(
-            "Outline",
-            VariantModel.outlineName(state.outline),
-            outlines,
-            help = HelpControl.VARIANT_OUTLINE,
-        ) { choice -> model.chooseOutline(model.outlineChoices.firstOrNull { VariantModel.outlineName(it) == choice }) }
-        val ramps = model.colours.ramps.ramps.flatMap { it.colors }
-        FlipbookPane(model.player, "Preview", mirrored = false, rampColours = ramps, onClose = null)
-        state.message?.let { SelectableMessage(it) }
-        model.problem?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Helped(HelpControl.VARIANT_CREATE) {
-            Button(onClick = { model.create()?.let(onCreated) }, enabled = model.canCreate) { Text("Create variant") }
+            SwapList(model)
+            val names = model.outlineChoices.map { VariantModel.outlineName(it) }
+            val outlines = listOf(VariantModel.KEEP_OUTLINE) + names
+            Choice(
+                "Outline",
+                VariantModel.outlineName(state.outline),
+                outlines,
+                help = HelpControl.VARIANT_OUTLINE,
+            ) { choice ->
+                model.chooseOutline(model.outlineChoices.firstOrNull { VariantModel.outlineName(it) == choice })
+            }
+            val ramps = model.colours.ramps.ramps.flatMap { it.colors }
+            FlipbookPane(model.player, "Preview", mirrored = false, rampColours = ramps, onClose = null)
+            state.message?.let { SelectableMessage(it) }
+            model.problem?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Helped(HelpControl.VARIANT_CREATE) {
+                PrimaryButton("Create variant", onClick = { model.create()?.let(onCreated) }, enabled = model.canCreate)
+            }
         }
     }
 }

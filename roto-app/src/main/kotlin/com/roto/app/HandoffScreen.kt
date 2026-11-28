@@ -50,11 +50,13 @@ fun HandoffScreen(model: HandoffModel, onClose: () -> Unit) {
     val focused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(model, focused) { model.refresh() }
     val idle = state.running == null
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(model.profileId, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            Helped(HelpControl.HANDOFF_DONE) { Button(onClick = onClose) { Text("Done") } }
-        }
+    ScreenFrame(
+        model.profileId,
+        exitLabel = "Done",
+        onExit = onClose,
+        exitHelp = HelpControl.HANDOFF_DONE,
+        scrolls = false,
+    ) {
         state.message?.let { SelectableMessage(it) }
         (state.running ?: state.report)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
