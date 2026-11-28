@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -53,11 +52,11 @@ internal fun Mask.toVeil(): ImageBitmap {
 @Composable
 internal fun Preview(picture: Raster?, description: String, note: String, modifier: Modifier) {
     val bitmap = remember(picture) { picture?.toImageBitmap() }
-    Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+    Box(modifier.background(Overlay.pictureBackdrop), contentAlignment = Alignment.Center) {
         if (bitmap != null) {
             Image(bitmap, description, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         } else {
-            Text(note, color = Color.White)
+            Text(note, color = Overlay.onPicture)
         }
     }
 }
@@ -89,7 +88,7 @@ internal fun PictureView(
     val bitmap = remember(picture) { picture?.toImageBitmap() }
     val current by rememberUpdatedState(picture)
     Box(
-        modifier.background(Color.Black).pointerInput(gestures) {
+        modifier.background(Overlay.pictureBackdrop).pointerInput(gestures) {
             val fit = { current?.let { Fit.of(size.width, size.height, it.width, it.height) } }
             awaitEachGesture {
                 val down = awaitFirstDown()

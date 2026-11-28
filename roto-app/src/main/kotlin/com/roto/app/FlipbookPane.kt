@@ -48,11 +48,7 @@ private const val CHECKER_SQUARE = 8f
 private const val GHOST_ALPHA = 0.4f
 private const val CHECKER_NAME = "Checker"
 private const val GREY_NAME = "Mid grey"
-private val MID_GREY = Color(0xFF808080)
-private val CHECKER_LIGHT = Color(0xFFCCCCCC)
-private val CHECKER_DARK = Color(0xFF999999)
 private val SEAM_COLOUR = Argb.of(255, 0, 255)
-private val MARK_COLOUR = Color(0xFFFF00FF)
 private const val MARK_RADIUS = 3
 private const val MARK_STROKE = 2f
 private val VIEWPORT_HEIGHT = Size.viewport
@@ -187,7 +183,7 @@ private fun FlipbookView(model: FlipbookModel, mirrored: Boolean) {
     val seamImage = remember(seam) { seam?.toHighlight() }
     val zoom = model.zoom
     Box(
-        Modifier.fillMaxWidth().heightIn(max = VIEWPORT_HEIGHT).background(Color.Black)
+        Modifier.fillMaxWidth().heightIn(max = VIEWPORT_HEIGHT).background(Overlay.pictureBackdrop)
             .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()),
     ) {
         Canvas(Modifier.size((frame.image.width * zoom).dp, (frame.image.height * zoom).dp)) {
@@ -204,7 +200,7 @@ private fun FlipbookView(model: FlipbookModel, mirrored: Boolean) {
 private fun DrawScope.drawMark(at: LintFinding.Pixel, zoom: Int) {
     val side = (2 * MARK_RADIUS + 1) * zoom.toFloat()
     drawRect(
-        MARK_COLOUR,
+        Overlay.lintMark,
         Offset((at.x - MARK_RADIUS) * zoom.toFloat(), (at.y - MARK_RADIUS) * zoom.toFloat()),
         PixelSize(side, side),
         style = Stroke(MARK_STROKE),
@@ -213,7 +209,7 @@ private fun DrawScope.drawMark(at: LintFinding.Pixel, zoom: Int) {
 
 private fun DrawScope.drawBackground(background: FlipbookBackground) {
     when (background) {
-        FlipbookBackground.MidGrey -> drawRect(MID_GREY)
+        FlipbookBackground.MidGrey -> drawRect(Overlay.midGrey)
         is FlipbookBackground.Colour -> drawRect(Color(background.argb))
         FlipbookBackground.Checker -> drawChecker()
     }
@@ -224,7 +220,7 @@ private fun DrawScope.drawChecker() {
     val rows = (size.height / CHECKER_SQUARE).toInt() + 1
     for (row in 0 until rows) {
         for (column in 0 until columns) {
-            val colour = if ((row + column) % 2 == 0) CHECKER_LIGHT else CHECKER_DARK
+            val colour = if ((row + column) % 2 == 0) Overlay.checkerLight else Overlay.checkerDark
             val corner = Offset(column * CHECKER_SQUARE, row * CHECKER_SQUARE)
             drawRect(colour, corner, PixelSize(CHECKER_SQUARE, CHECKER_SQUARE))
         }

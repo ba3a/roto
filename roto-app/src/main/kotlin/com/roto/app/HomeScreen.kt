@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
@@ -189,7 +188,7 @@ private fun ProfileRow(entry: ProfileEntry, selected: Boolean, onClick: () -> Un
         Modifier.fillMaxWidth().background(background).clickable(onClick = onClick)
             .padding(vertical = Space.s),
     ) {
-        Text(entry.id, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        Text(entry.id, style = MaterialTheme.typography.bodyLarge)
         val summary = entry.profile?.let { clipCount(it.clips.size) } ?: "Cannot be read"
         val colours = MaterialTheme.colorScheme
         Text(
@@ -445,7 +444,7 @@ private fun SettingsDialog(state: HomeState, actions: SettingsActions) {
 @Composable
 private fun Setting(label: String, value: String, problem: Boolean = false, action: @Composable () -> Unit = {}) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.width(Size.settingsLabel), style = MaterialTheme.typography.labelLarge)
+        Text(label, Modifier.width(Size.settingsLabel), style = MaterialTheme.typography.bodyMedium)
         SelectionContainer(Modifier.weight(1f)) {
             Text(
                 value,

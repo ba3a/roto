@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import com.roto.core.mask.BrushMode
@@ -39,7 +38,6 @@ import kotlin.math.roundToLong
 
 private val MARKER_WIDTH = Size.thin
 private val SELECTED_MARKER_WIDTH = Size.thick
-private val END_MARKER = Color(0xFF80DEEA)
 private const val PREVIEW_DELAY_MS = 60L
 private const val SAVE_DELAY_MS = 300L
 private const val PROPOSAL_DELAY_MS = 800L
@@ -117,10 +115,10 @@ private fun MarkerStrip(model: ClipSetupModel) {
         val boundaries = state.keyFrames?.boundaries.orEmpty()
         boundaries.forEachIndexed { index, boundary ->
             val width = if (index == state.marker) SELECTED_MARKER_WIDTH else MARKER_WIDTH
-            val colour = if (index == boundaries.lastIndex) END_MARKER else HANDLE
+            val colour = if (index == boundaries.lastIndex) Overlay.bounds else Overlay.handle
             drawTick(colour, position(boundary.toLong()), width.toPx())
         }
-        drawTick(Color.White, position(state.frame.toLong()), 2f)
+        drawTick(Overlay.playhead, position(state.frame.toLong()), 2f)
     }
     MarkerActions(model)
 }

@@ -57,9 +57,6 @@ private const val MAX_ZOOM = 32f
 private const val ZOOM_STEP = 1.25f
 private const val SCROLL_PX = 60f
 
-/** Amber stands out from most pictures, and a handle sits on top of any picture. */
-internal val HANDLE = Color(0xFFFFC107)
-
 /** What a strip tells whoever is using it, in the units of its [length][Filmstrip]. */
 interface StripGestures {
     /** A press at [at]; anything within [reach] of it counts as under the pointer. */

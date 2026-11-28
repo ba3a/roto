@@ -64,12 +64,12 @@ fun OverviewScreen(model: OverviewModel) {
         Row {
             Text("", Modifier.width(Size.gridLabel))
             state.facings.forEach {
-                Text(it, Modifier.width(Size.gridCell), style = MaterialTheme.typography.labelLarge)
+                Text(it, Modifier.width(Size.gridCell), style = MaterialTheme.typography.bodyMedium)
             }
         }
         state.actions.forEach { action ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(action, Modifier.width(Size.gridLabel), style = MaterialTheme.typography.labelLarge)
+                Text(action, Modifier.width(Size.gridLabel), style = MaterialTheme.typography.bodyMedium)
                 state.facings.forEach { facing -> Cell(model, action, facing) }
             }
         }

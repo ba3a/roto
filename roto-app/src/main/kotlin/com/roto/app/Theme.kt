@@ -88,3 +88,48 @@ internal fun rotoColorScheme(dark: Boolean): ColorScheme = if (dark) DARK_SCHEME
 fun RotoTheme(dark: Boolean, content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = rotoColorScheme(dark), typography = ROTO_TYPOGRAPHY, content = content)
 }
+
+/**
+ * The colours drawn over pictures. Each has one style, whatever the screen: a marker or handle,
+ * the canvas bounds, the ground line, the lint mark, the draft's backdrop and the player's greys.
+ */
+internal object Overlay {
+    /** Amber stands out from most pictures, and a handle or marker sits on top of any picture. */
+    val handle = Color(0xFFFFC107)
+
+    /** The end of the clip, and the canvas bounds. */
+    val bounds = Color(0xFF80DEEA)
+
+    /** The ground line. */
+    val groundLine = Color(0xFF81C784)
+
+    /** The lint finding's pixel mark. */
+    val lintMark = Color(0xFFFF00FF)
+
+    /** The draft's backdrop. */
+    val draftBackdrop = Color(0xFF3A3A3A)
+
+    /** The playhead tick and the zone sample dot. */
+    val playhead = Color.White
+
+    /** The backdrop of a picture, and of the player. */
+    val pictureBackdrop = Color.Black
+
+    /** Text drawn on a picture. */
+    val onPicture = Color.White
+
+    /** The scrim over the part of a video outside the trim. */
+    val outsideRange = Color.Black.copy(alpha = 0.6f)
+
+    /** The outline of a pixel grid. */
+    val gridOutline = Color.Gray
+
+    /** The player's mid grey background. */
+    val midGrey = Color(0xFF808080)
+
+    /** The light squares of the player's checker background. */
+    val checkerLight = Color(0xFFCCCCCC)
+
+    /** The dark squares of the player's checker background. */
+    val checkerDark = Color(0xFF999999)
+}

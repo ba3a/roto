@@ -303,7 +303,7 @@ private fun CanvasPreview(width: Int, height: Int, groundRow: Int) {
         if (width < 1 || height < 1) return@Canvas
         val cell = minOf(size.width / width, size.height / height)
         drawGrid(width, height, cell, line)
-        drawRect(Color.Gray, Offset.Zero, PixelSize(width * cell, height * cell), style = Stroke(1f))
+        drawRect(Overlay.gridOutline, Offset.Zero, PixelSize(width * cell, height * cell), style = Stroke(1f))
         val floor = (groundRow + 1) * cell
         drawLine(ground, Offset(0f, floor), Offset(width * cell, floor), strokeWidth = 2f)
         val body = (groundRow + 1) * cell * FIGURE_SHARE

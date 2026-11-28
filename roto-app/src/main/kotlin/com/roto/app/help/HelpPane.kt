@@ -83,9 +83,8 @@ private fun BlockView(block: MarkdownBlock, model: HelpModel) {
         is MarkdownBlock.Heading -> Text(
             annotated(block.spans, model),
             style = when (block.level) {
-                1 -> MaterialTheme.typography.headlineSmall
-                2 -> MaterialTheme.typography.titleMedium
-                else -> MaterialTheme.typography.titleSmall
+                1 -> MaterialTheme.typography.titleLarge
+                else -> MaterialTheme.typography.titleMedium
             },
         )
         is MarkdownBlock.Paragraph -> Text(annotated(block.spans, model), style = MaterialTheme.typography.bodyMedium)
