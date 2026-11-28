@@ -15,12 +15,12 @@ class LandingPageTest {
     private val site = Path.of("..", "site")
 
     @Test
-    fun `landing page describes the wizard and bundles and is no longer a placeholder`() {
+    fun `landing page describes the wizard and setup export and is no longer a placeholder`() {
         val text = site.resolve("landing.md").readText()
 
         assertFalse("TODO" in text)
         assertContains(text, "id=\"quick-start\"")
-        assertContains(text, "project wizard")
+        assertContains(text, "A short wizard asks the questions")
         assertContains(text, "roto init my-game --preset side-view --id my-game")
         assertContains(text, "roto export my-setup.rotopreset --project my-game")
     }

@@ -59,6 +59,27 @@ class SettingsTest {
     }
 
     @Test
+    fun `the appearance defaults to the system's and reads back`() {
+        assertEquals(Appearance.System, Settings().appearance)
+        assertEquals(Appearance.System, store.load().appearance)
+
+        Appearance.entries.forEach { chosen ->
+            store.save(Settings().withAppearance(chosen))
+            assertEquals(chosen, store.load().appearance)
+        }
+        assertContains(store.file.readText(), "\"Dark\"")
+    }
+
+    @Test
+    fun `an unknown appearance is a settings exception`() {
+        Files.createDirectories(store.file.parent)
+        store.file.writeText("{ \"appearance\": \"Sepia\" }")
+
+        val failure = assertFailsWith<SettingsException> { store.load() }
+        assertContains(failure.message!!, SettingsCodec.fileName)
+    }
+
+    @Test
     fun `a relative path is rejected`() {
         assertFailsWith<IllegalArgumentException> { Settings(library = "library") }
         assertFailsWith<IllegalArgumentException> { Settings(project = "") }

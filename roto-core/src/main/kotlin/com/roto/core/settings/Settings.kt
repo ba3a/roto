@@ -21,10 +21,24 @@ data class RecentProject(val project: String, val library: String? = null) {
     }
 }
 
+/** Which colour scheme the app shows. */
+@Serializable
+enum class Appearance {
+    /** Follow the operating system's light or dark setting. */
+    System,
+
+    /** Always the light scheme. */
+    Light,
+
+    /** Always the dark scheme. */
+    Dark,
+}
+
 /**
  * The artist's own Roto settings on this machine: the [library] folder that holds every profile,
  * the [project] folder last opened, the [editor] program handoffs open in, if they chose one over the
- * system's default, the [folders] each kind of file chooser last used, and the [recent] projects.
+ * system's default, the [folders] each kind of file chooser last used, the [recent] projects and the
+ * [appearance] of the app.
  * All are absolute paths: they describe this machine, not any consuming project, so the rule that
  * project paths are relative does not apply.
  *
@@ -33,6 +47,7 @@ data class RecentProject(val project: String, val library: String? = null) {
  * @property editor the editor program, or null for the system's default
  * @property folders the last path chosen in each kind of file chooser, by the kind's name
  * @property recent the projects opened before, newest first, at most [MAX_RECENT_PROJECTS]
+ * @property appearance the colour scheme the app shows; the system's by default
  */
 @Serializable
 data class Settings(
@@ -41,6 +56,7 @@ data class Settings(
     val editor: String? = null,
     val folders: Map<String, String> = emptyMap(),
     val recent: List<RecentProject> = emptyList(),
+    val appearance: Appearance = Appearance.System,
 ) {
     init {
         library?.let { requireAbsolute(it, "library") }
@@ -91,6 +107,9 @@ data class Settings(
 
     /** These settings with the editor [program] chosen. */
     fun withEditor(program: Path): Settings = copy(editor = program.toAbsolutePath().normalize().toString())
+
+    /** These settings with the colour scheme [chosen]. */
+    fun withAppearance(chosen: Appearance): Settings = copy(appearance = chosen)
 }
 
 private fun requireAbsolute(path: String, what: String) {
