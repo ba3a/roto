@@ -4,19 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -28,7 +24,6 @@ import com.roto.core.model.ModelSourceKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-private val BETWEEN = 12.dp
 private val DURATION_WIDTH = 120.dp
 private const val DIGITS_MAX = 7
 
@@ -37,13 +32,14 @@ private const val DIGITS_MAX = 7
 fun ModelImportScreen(model: ModelImportModel, pickers: Pickers, onClose: () -> Unit) {
     val state = model.state
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Import models", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            Helped(HelpControl.MODEL_CLOSE) {
-                TextButton(onClick = onClose, enabled = !state.importing) { Text("Close") }
-            }
-        }
+    ScreenFrame(
+        "Import models",
+        exitLabel = "Close",
+        onExit = onClose,
+        exitEnabled = !state.importing,
+        exitHelp = HelpControl.MODEL_CLOSE,
+        scrolls = false,
+    ) {
         SourceBar(model, pickers, scope)
         if (state.kind == ModelSourceKind.ATLAS) {
             Helped(HelpControl.MODEL_PATTERN) {
@@ -72,7 +68,7 @@ fun ModelImportScreen(model: ModelImportModel, pickers: Pickers, onClose: () -> 
 @Composable
 private fun SourceBar(model: ModelImportModel, pickers: Pickers, scope: CoroutineScope) {
     val state = model.state
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
         Text(
             state.source?.toString() ?: "No source chosen",
             Modifier.weight(1f),
@@ -119,15 +115,15 @@ private fun Rows(model: ModelImportModel, modifier: Modifier) {
         )
         return
     }
-    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
+    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(Space.m)) {
         itemsIndexed(state.rows, key = { _, row -> row.row.id }) { index, row -> RowEditor(model, index, row) }
     }
 }
 
 @Composable
 private fun RowEditor(model: ModelImportModel, index: Int, row: ModelImportRow) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             Text("${row.row.id} · ${frameCount(row.row.frameCount)}", Modifier.weight(1f))
             Choice(
                 "Action",
@@ -169,7 +165,7 @@ private fun RowEditor(model: ModelImportModel, index: Int, row: ModelImportRow) 
 @Composable
 private fun ImportBar(model: ModelImportModel, scope: CoroutineScope, onClose: () -> Unit) {
     val state = model.state
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
         if (model.needsConfirmation) {
             Helped(HelpControl.MODEL_REPLACE) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,10 +176,11 @@ private fun ImportBar(model: ModelImportModel, scope: CoroutineScope, onClose: (
         }
         Spacer(Modifier.weight(1f))
         Helped(HelpControl.MODEL_IMPORT) {
-            Button(
+            PrimaryButton(
+                "Import",
                 onClick = { scope.launch { if (model.import()) onClose() } },
                 enabled = model.canImport,
-            ) { Text("Import") }
+            )
         }
     }
 }

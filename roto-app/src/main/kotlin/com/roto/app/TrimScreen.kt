@@ -1,16 +1,11 @@
 package com.roto.app
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -27,7 +22,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val GRIP_WIDTH = 8.dp
-private val BETWEEN = 12.dp
 private const val PREVIEW_DELAY_MS = 80L
 private val OUTSIDE_RANGE = Color.Black.copy(alpha = 0.6f)
 
@@ -41,8 +35,20 @@ fun TrimScreen(model: TrimModel, onClose: () -> Unit) {
         delay(PREVIEW_DELAY_MS)
         model.loadPreview()
     }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
-        TrimHeader(model, onClose)
+    ScreenFrame(
+        model.video.file.fileName.toString(),
+        exitLabel = "Cancel",
+        onExit = onClose,
+        exitEnabled = !state.saving,
+        exitHelp = HelpControl.TRIM_CANCEL,
+        scrolls = false,
+    ) {
+        val info = model.video.info
+        Text(
+            "${seconds(info.durationMs)}, ${info.width}x${info.height}, ${framesPerSecond(info.frameRate)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Preview(state.preview, "The frame under the playhead", "Decoding…", Modifier.weight(1f).fillMaxWidth())
         Text(
             "${seconds(state.range.startMs)} to ${seconds(state.range.endMs)}, ${frameCount(model.frameCount)}" +
@@ -53,24 +59,6 @@ fun TrimScreen(model: TrimModel, onClose: () -> Unit) {
         state.message?.let { SelectableMessage(it) }
         model.warning?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
         TrimActions(model, onClose)
-    }
-}
-
-@Composable
-private fun TrimHeader(model: TrimModel, onClose: () -> Unit) {
-    val info = model.video.info
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(model.video.file.fileName.toString(), style = MaterialTheme.typography.titleLarge)
-            Text(
-                "${seconds(info.durationMs)}, ${info.width}x${info.height}, ${framesPerSecond(info.frameRate)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Helped(HelpControl.TRIM_CANCEL) {
-            TextButton(onClick = onClose, enabled = !model.state.saving) { Text("Cancel") }
-        }
     }
 }
 
@@ -100,7 +88,7 @@ private fun TrimActions(model: TrimModel, onClose: () -> Unit) {
     val state = model.state
     val scope = rememberCoroutineScope()
     val fixed = model.editing != null
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
         Choice(
             "Action",
             state.action,
@@ -120,10 +108,11 @@ private fun TrimActions(model: TrimModel, onClose: () -> Unit) {
         Spacer(Modifier.weight(1f))
         if (state.saving) Text("Extracting frames…", style = MaterialTheme.typography.bodyMedium)
         Helped(if (fixed) HelpControl.TRIM_SAVE else HelpControl.TRIM_ADD_CLIP) {
-            Button(
+            PrimaryButton(
+                if (fixed) "Save trim" else "Add clip",
                 onClick = { scope.launch { if (model.save()) onClose() } },
                 enabled = !state.saving,
-            ) { Text(if (fixed) "Save trim" else "Add clip") }
+            )
         }
     }
 }
