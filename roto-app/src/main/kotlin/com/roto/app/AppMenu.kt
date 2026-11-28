@@ -3,7 +3,6 @@ package com.roto.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyShortcut
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.MenuBar
 import com.roto.app.help.HelpModel
@@ -25,10 +24,10 @@ fun FrameWindowScope.AppMenuBar(model: HomeModel, pickers: Pickers, help: HelpMo
     val recent = state.settings.recent.filter { it.project != open }.map { Path.of(it.project) }
     MenuBar {
         Menu("File", mnemonic = 'F') {
-            Item("New project…", enabled = home, mnemonic = 'N', shortcut = KeyShortcut(Key.N, ctrl = true)) {
+            Item("New project…", enabled = home, mnemonic = 'N', shortcut = Shortcut.of(Key.N)) {
                 model.startWizard()
             }
-            Item("Open folder…", enabled = home, mnemonic = 'O', shortcut = KeyShortcut(Key.O, ctrl = true)) {
+            Item("Open folder…", enabled = home, mnemonic = 'O', shortcut = Shortcut.of(Key.O)) {
                 pickers.folder("Open project", PickerCategory.PROJECT, state.settings.projectFolder)
                     ?.let(model::openProject)
             }
@@ -52,11 +51,11 @@ fun FrameWindowScope.AppMenuBar(model: HomeModel, pickers: Pickers, help: HelpMo
                 "Settings…",
                 enabled = home,
                 mnemonic = 'S',
-                shortcut = KeyShortcut(Key.Comma, ctrl = true),
+                shortcut = Shortcut.of(Key.Comma),
                 onClick = model::openSettings,
             )
             Separator()
-            Item("Exit", mnemonic = 'x', onClick = onExit)
+            Item("Exit", mnemonic = 'x', shortcut = Shortcut.quit, onClick = onExit)
         }
         Menu("Help", mnemonic = 'H') {
             // F1 is handled by the window itself, so it works whatever has focus; the label only names it.
