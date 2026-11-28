@@ -3,8 +3,8 @@ package com.roto.app.help
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.TooltipPlacement
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -12,12 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
+import com.roto.app.Size
+import com.roto.app.Space
 
 private const val TOOLTIP_DELAY_MS = 700
-private val TOOLTIP_OFFSET = DpOffset(0.dp, 20.dp)
-private val TOOLTIP_WIDTH = 280.dp
-private val TOOLTIP_PADDING = 8.dp
+private val TOOLTIP_OFFSET = DpOffset(Size.none, Size.tooltipOffset)
 
 /** The help the window shows tooltips from. */
 val LocalHelp = compositionLocalOf { HelpLibrary.bundled() }
@@ -40,10 +39,10 @@ fun Helped(control: HelpControl?, disabledReason: String? = null, content: @Comp
     }
     TooltipArea(
         tooltip = {
-            Surface(shape = MaterialTheme.shapes.small, shadowElevation = 4.dp) {
+            Surface(shape = MaterialTheme.shapes.small, shadowElevation = Space.xs) {
                 Text(
                     text,
-                    Modifier.widthIn(max = TOOLTIP_WIDTH).padding(TOOLTIP_PADDING),
+                    Modifier.widthIn(max = Size.sidePanel).padding(Space.s),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

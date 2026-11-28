@@ -73,4 +73,43 @@ internal object Size {
 
     /** Width of a choice field: 160 dp. */
     val choice: Dp = 160.dp
+
+    /** No distance: 0 dp. */
+    val none: Dp = 0.dp
+
+    /** Hairline border: 1 dp. */
+    val hairline: Dp = 1.dp
+
+    /** Vertical padding of a list row: 2 dp. */
+    val rowPad: Dp = 2.dp
+
+    /** Height of a scrolling list: 160 dp. */
+    val list: Dp = 160.dp
+
+    /** Side of the wizard's canvas preview: 320 dp. */
+    val wizardPreview: Dp = 320.dp
+
+    /** Width of the wizard's option column: 200 dp. */
+    val wizardColumn: Dp = 200.dp
+
+    /** Width of a coverage grid's row label: 100 dp. */
+    val gridLabel: Dp = 100.dp
+
+    /** Width of a coverage grid's cell: 150 dp. */
+    val gridCell: Dp = 150.dp
+
+    /** Distance of a tooltip below the cursor: 20 dp. */
+    val tooltipOffset: Dp = 20.dp
+
+    /** Width of the help pane: 420 dp. */
+    val helpPane: Dp = 420.dp
+
+    /** Width of a help list's marker: 24 dp. */
+    val marker: Dp = 24.dp
+
+    /** Side of a colour swatch: 24 dp. */
+    val swatch: Dp = 24.dp
+
+    /** Side of a small colour swatch: 16 dp. */
+    val swatchSmall: Dp = 16.dp
 }

@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import kotlinx.coroutines.launch
@@ -39,7 +38,7 @@ internal fun RetimeSection(model: RetimeModel, rampColours: List<Int>, onSave: s
             "${frameCount(model.frameCount)}, ${seconds(model.totalMs)}",
             style = MaterialTheme.typography.bodyMedium,
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             Helped(HelpControl.RETIME_RESET) { OutlinedButton(onClick = model::reset) { Text("Reset retime") } }
             Helped(HelpControl.RETIME_SAVE) {
                 OutlinedButton(onClick = { scope.launch { onSave() } }, enabled = model.changed) { Text("Save retime") }

@@ -11,13 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import com.roto.core.coverage.CoverageState
 
-private val LABEL_WIDTH = 100.dp
-private val CELL_WIDTH = 150.dp
 
 /** How a cell's [state] reads: its name, with the count of frames painted for a handoff in progress. */
 internal fun stateLabel(state: CoverageState): String =
@@ -56,21 +53,23 @@ internal fun problems(state: OverviewState): List<String> =
 fun OverviewScreen(model: OverviewModel) {
     LaunchedEffect(model) { model.load() }
     val state = model.state
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Text("Overview", style = MaterialTheme.typography.titleMedium)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             Text(nextLabel(state), style = MaterialTheme.typography.bodyLarge)
             Helped(HelpControl.OVERVIEW_NEXT) {
                 OutlinedButton(onClick = model::openNext, enabled = state.next != null) { Text("Open Next") }
             }
         }
         Row {
-            Text("", Modifier.width(LABEL_WIDTH))
-            state.facings.forEach { Text(it, Modifier.width(CELL_WIDTH), style = MaterialTheme.typography.labelLarge) }
+            Text("", Modifier.width(Size.gridLabel))
+            state.facings.forEach {
+                Text(it, Modifier.width(Size.gridCell), style = MaterialTheme.typography.labelLarge)
+            }
         }
         state.actions.forEach { action ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(action, Modifier.width(LABEL_WIDTH), style = MaterialTheme.typography.labelLarge)
+                Text(action, Modifier.width(Size.gridLabel), style = MaterialTheme.typography.labelLarge)
                 state.facings.forEach { facing -> Cell(model, action, facing) }
             }
         }
@@ -84,7 +83,11 @@ fun OverviewScreen(model: OverviewModel) {
 private fun Cell(model: OverviewModel, action: String, facing: String) {
     val ready = model.state.cell(action, facing) as? OverviewCell.Ready
     Helped(HelpControl.OVERVIEW_CELL) {
-        OutlinedButton(onClick = { model.open(action, facing) }, Modifier.width(CELL_WIDTH), enabled = ready != null) {
+        OutlinedButton(
+            onClick = { model.open(action, facing) },
+            Modifier.width(Size.gridCell),
+            enabled = ready != null,
+        ) {
             Text(
                 when (ready) {
                     null -> "…"

@@ -14,12 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import com.roto.core.review.LintFinding
 
-private val LIST_HEIGHT = 160.dp
 
 /**
  * The lint of the clip under the flipbook: what each rule found, and the findings in report order.
@@ -27,7 +25,7 @@ private val LIST_HEIGHT = 160.dp
  */
 @Composable
 internal fun LintPanel(model: LintModel) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Text("Art lint", style = MaterialTheme.typography.titleMedium)
         when (val load = model.load) {
             LintLoad.Loading -> Text("Checking the art…", style = MaterialTheme.typography.bodyMedium)
@@ -49,7 +47,7 @@ private fun LintFindings(model: LintModel, load: LintLoad.Ready) {
             style = MaterialTheme.typography.bodySmall,
             color = muted,
         )
-        LazyColumn(Modifier.heightIn(max = LIST_HEIGHT)) {
+        LazyColumn(Modifier.heightIn(max = Size.list)) {
             items(findings) { finding ->
                 val highlight =
                     if (finding == model.selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
@@ -58,7 +56,7 @@ private fun LintFindings(model: LintModel, load: LintLoad.Ready) {
                         describe(finding),
                         Modifier.fillMaxWidth().background(highlight)
                             .clickable { model.select(finding) }
-                            .padding(vertical = 2.dp, horizontal = 4.dp),
+                            .padding(vertical = Size.rowPad, horizontal = Space.xs),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

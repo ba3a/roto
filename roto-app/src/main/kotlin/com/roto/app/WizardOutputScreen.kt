@@ -19,22 +19,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import com.roto.core.palette.HexColor
 import com.roto.core.preset.OutputLayout
 
-private val GAP = 12.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun OutputStep(model: WizardModel, pickers: Pickers) {
     val state = model.state
     var advanced by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
         Section("Published frames go under") {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
                 Helped(HelpControl.CHOOSE_OUTPUT_FOLDER) {
                     OutlinedButton(
                         onClick = {
@@ -55,7 +53,7 @@ internal fun OutputStep(model: WizardModel, pickers: Pickers) {
             }
         }
         Section("Layout") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 OutputLayout.entries.forEach { layout ->
                     Helped(HelpControl.LAYOUT) {
                         FilterChip(
@@ -83,7 +81,7 @@ private fun layoutLabel(layout: OutputLayout): String =
 @Composable
 private fun AdvancedFields(model: WizardModel) {
     val state = model.state
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
         TemplateField("Output template", state.output, HelpControl.OUTPUT_TEMPLATE, model::editOutputTemplate)
         TemplateField("Manifest template", state.manifest, HelpControl.MANIFEST_TEMPLATE, model::editManifestTemplate)
         TemplateField(
@@ -116,7 +114,7 @@ private fun TemplateField(label: String, value: String, help: HelpControl, onCha
 @Composable
 internal fun ReviewStep(model: WizardModel) {
     val s = model.state
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Text("Project ${s.id} in ${s.folder}")
         Text("Preset: ${s.preset?.preset?.name.orEmpty()}")
         Text("Facings: ${s.facings.joinToString()}")

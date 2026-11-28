@@ -21,14 +21,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import com.roto.core.profile.Clip
 import com.roto.core.publish.ArtProgress
 import kotlinx.coroutines.launch
 
-private val BETWEEN = 12.dp
 
 /** What can be done to a listed clip. */
 private class HandoffActions(
@@ -58,7 +56,7 @@ fun HandoffScreen(model: HandoffModel, onClose: () -> Unit) {
     ) {
         state.message?.let { SelectableMessage(it) }
         (state.running ?: state.report)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             Helped(HelpControl.RENDER_ALL, state.busy) {
                 OutlinedButton(onClick = { scope.launch { model.render() } }, enabled = state.busy == null) {
                     Text("Render all")
@@ -81,7 +79,7 @@ fun HandoffScreen(model: HandoffModel, onClose: () -> Unit) {
             onMirror = { clip, mirror -> scope.launch { model.setMirror(clip, mirror) } },
             onWatch = { clip -> scope.launch { model.watch(clip) } },
         )
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.m)) {
             items(state.clips, key = { it.clip.id }) { row -> ClipRow(row, state.busy, actions) }
         }
     }

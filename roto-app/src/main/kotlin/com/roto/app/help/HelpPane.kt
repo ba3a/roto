@@ -33,13 +33,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
+import com.roto.app.Size
+import com.roto.app.Space
 
 /** How wide the help pane is beside the screen. */
-val HELP_PANE_WIDTH = 420.dp
 
-private val PADDING = 16.dp
-private val GAP = 8.dp
 private const val FIRST_COLUMN_SHARE = 0.32f
 
 /** The help pane: the page for the screen showing, with a bar to pick another page or close it. */
@@ -52,15 +50,15 @@ fun HelpPane(model: HelpModel, modifier: Modifier = Modifier) {
         document.blocks.indexOfFirst { it is MarkdownBlock.Heading && it.slug == anchor }
     } ?: -1
     LaunchedEffect(state.page, state.anchor) { listState.scrollToItem(anchorIndex.coerceAtLeast(0)) }
-    Surface(modifier.fillMaxHeight().width(HELP_PANE_WIDTH), color = MaterialTheme.colorScheme.surface) {
+    Surface(modifier.fillMaxHeight().width(Size.helpPane), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize()) {
             PaneBar(model)
             HorizontalDivider()
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth(),
                 state = listState,
-                contentPadding = PaddingValues(PADDING),
-                verticalArrangement = Arrangement.spacedBy(GAP),
+                contentPadding = PaddingValues(Space.l),
+                verticalArrangement = Arrangement.spacedBy(Space.s),
             ) {
                 items(document.blocks.size) { index -> BlockView(document.blocks[index], model) }
             }
@@ -70,7 +68,7 @@ fun HelpPane(model: HelpModel, modifier: Modifier = Modifier) {
 
 @Composable
 private fun PaneBar(model: HelpModel) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = GAP), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = Space.s), verticalAlignment = Alignment.CenterVertically) {
         Text("Help", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         if (model.state.page != HelpPage.INDEX) {
             TextButton(onClick = { model.show(HelpPage.INDEX) }) { Text("All pages") }
@@ -99,10 +97,10 @@ private fun BlockView(block: MarkdownBlock, model: HelpModel) {
 
 @Composable
 private fun ListView(items: List<List<Span>>, model: HelpModel, marker: (Int) -> String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         items.forEachIndexed { index, item ->
             Row {
-                Text(marker(index), Modifier.width(24.dp), style = MaterialTheme.typography.bodyMedium)
+                Text(marker(index), Modifier.width(Size.marker), style = MaterialTheme.typography.bodyMedium)
                 Text(annotated(item, model), style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -112,7 +110,7 @@ private fun ListView(items: List<List<Span>>, model: HelpModel, marker: (Int) ->
 /** A table as rows of cells: the first column narrow, as it names a control, the rest sharing what is left. */
 @Composable
 private fun TableView(table: MarkdownBlock.Table, model: HelpModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         TableRow(table.header, model, bold = true)
         HorizontalDivider()
         table.rows.forEach { row -> TableRow(row, model, bold = false) }
@@ -121,7 +119,7 @@ private fun TableView(table: MarkdownBlock.Table, model: HelpModel) {
 
 @Composable
 private fun TableRow(cells: List<List<Span>>, model: HelpModel, bold: Boolean) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         cells.forEachIndexed { index, cell ->
             val share = if (index == 0) FIRST_COLUMN_SHARE else (1f - FIRST_COLUMN_SHARE) / (cells.size - 1)
             Text(

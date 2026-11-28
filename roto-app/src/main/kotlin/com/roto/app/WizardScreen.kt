@@ -30,19 +30,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Size as PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import com.roto.core.preset.LibraryPreset
 import com.roto.core.project.Project
 import kotlinx.coroutines.launch
 
-private val BETWEEN = 12.dp
-private val PREVIEW_SIZE = 320.dp
 private const val FIGURE_HEADS = 1.8f
 private const val FIGURE_SHARE = 0.75f
 
@@ -70,7 +67,7 @@ fun WizardScreen(model: WizardModel, pickers: Pickers, onCancel: () -> Unit, onC
             }
         }
         state.message?.let { SelectableMessage(it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             Helped(HelpControl.WIZARD_BACK) {
                 OutlinedButton(onClick = model::back, enabled = state.step != WizardStep.Preset) { Text("Back") }
             }
@@ -104,7 +101,7 @@ private fun stepTitle(step: WizardStep): String =
 private fun PresetStep(model: WizardModel) {
     val chosen = model.state.preset
     Section("Start from") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             model.presets.forEach { entry ->
                 Helped(HelpControl.PRESET) {
                     FilterChip(
@@ -122,7 +119,7 @@ private fun PresetStep(model: WizardModel) {
 @Composable
 private fun PresetSummary(entry: LibraryPreset) {
     val p = entry.preset
-    Column(Modifier.padding(top = BETWEEN), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.padding(top = Space.m), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Text(p.description)
         Text("Canvas: ${p.canvas.width} x ${p.canvas.height}, ground row ${p.canvas.groundRow}")
         Text("Facings: ${p.facings.joinToString()}")
@@ -134,8 +131,8 @@ private fun PresetSummary(entry: LibraryPreset) {
 @Composable
 private fun NameStep(model: WizardModel, pickers: Pickers) {
     val state = model.state
-    Column(verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             Helped(HelpControl.CHOOSE_PROJECT_FOLDER) {
                 OutlinedButton(
                     onClick = {
@@ -164,9 +161,9 @@ private fun AnimationStep(model: WizardModel) {
     val state = model.state
     var selected by remember { mutableStateOf(emptyList<String>()) }
     var text by remember { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
         Section("Facings (select two to pair them)") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 state.facings.forEach { facing ->
                     Helped(HelpControl.FACING) {
                         FilterChip(
@@ -196,7 +193,7 @@ private fun AnimationStep(model: WizardModel) {
         }
         FacingButtons(model, selected, text) { selected = emptyList() }
         Section("Actions") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 state.actions.forEach { action ->
                     Helped(HelpControl.ACTION) {
                         FilterChip(
@@ -219,7 +216,7 @@ private fun toggled(selected: List<String>, name: String): List<String> =
 @Composable
 private fun FacingButtons(model: WizardModel, selected: List<String>, text: String, clear: () -> Unit) {
     val facings = selected.filter { it in model.state.facings }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         Helped(HelpControl.ADD_FACING) {
             OutlinedButton(onClick = { model.addFacing(text) }, enabled = text.isNotBlank()) { Text("Add facing") }
         }
@@ -247,7 +244,7 @@ private fun FacingButtons(model: WizardModel, selected: List<String>, text: Stri
 @Composable
 private fun ActionButtons(model: WizardModel, selected: List<String>, text: String, clear: () -> Unit) {
     val actions = selected.filter { it in model.state.actions }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         Helped(HelpControl.ADD_ACTION) {
             OutlinedButton(onClick = { model.addAction(text) }, enabled = text.isNotBlank()) { Text("Add action") }
         }
@@ -269,8 +266,8 @@ private fun ActionButtons(model: WizardModel, selected: List<String>, text: Stri
 @Composable
 private fun CanvasStep(model: WizardModel) {
     val state = model.state
-    Row(horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
-        Column(Modifier.width(200.dp), verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+        Column(Modifier.width(Size.wizardColumn), verticalArrangement = Arrangement.spacedBy(Space.m)) {
             NumberField("Width", state.width, HelpControl.WIDTH, model::editWidth)
             NumberField("Height", state.height, HelpControl.HEIGHT, model::editHeight)
             NumberField("Ground row", state.groundRow, HelpControl.GROUND_ROW, model::editGroundRow)
@@ -302,18 +299,18 @@ private fun CanvasPreview(width: Int, height: Int, groundRow: Int) {
     val line = MaterialTheme.colorScheme.outlineVariant
     val ground = MaterialTheme.colorScheme.primary
     val figure = MaterialTheme.colorScheme.tertiary
-    Canvas(Modifier.width(PREVIEW_SIZE).height(PREVIEW_SIZE)) {
+    Canvas(Modifier.width(Size.wizardPreview).height(Size.wizardPreview)) {
         if (width < 1 || height < 1) return@Canvas
         val cell = minOf(size.width / width, size.height / height)
         drawGrid(width, height, cell, line)
-        drawRect(Color.Gray, Offset.Zero, Size(width * cell, height * cell), style = Stroke(1f))
+        drawRect(Color.Gray, Offset.Zero, PixelSize(width * cell, height * cell), style = Stroke(1f))
         val floor = (groundRow + 1) * cell
         drawLine(ground, Offset(0f, floor), Offset(width * cell, floor), strokeWidth = 2f)
         val body = (groundRow + 1) * cell * FIGURE_SHARE
         val head = body / FIGURE_HEADS
         val left = (width * cell - head) / 2
-        drawRect(figure, Offset(left, floor - body), Size(head, head), style = Stroke(2f))
-        drawRect(figure, Offset(left, floor - body + head), Size(head, body - head), style = Stroke(2f))
+        drawRect(figure, Offset(left, floor - body), PixelSize(head, head), style = Stroke(2f))
+        drawRect(figure, Offset(left, floor - body + head), PixelSize(head, body - head), style = Stroke(2f))
     }
 }
 

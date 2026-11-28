@@ -21,11 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 
-private val BETWEEN = 12.dp
 
 /**
  * Makes a variant: the profile to recolour, the ramp swaps, the outline colour and a name, with a clip of
@@ -36,10 +34,10 @@ fun VariantScreen(model: VariantModel, onClose: () -> Unit, onCreated: (String) 
     val state = model.state
     LaunchedEffect(model, state.base, state.swaps, state.outline) { model.refreshPreview() }
     ScreenFrame("New variant", exitLabel = "Cancel", onExit = onClose, exitHelp = HelpControl.VARIANT_CANCEL) {
-        Column(verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BETWEEN),
+                horizontalArrangement = Arrangement.spacedBy(Space.m),
             ) {
                 val base = state.base ?: "none"
                 Choice("Base", base, model.bases, help = HelpControl.VARIANT_BASE) { model.chooseBase(it) }
@@ -81,7 +79,7 @@ private fun SwapList(model: VariantModel) {
     var from by remember(names) { mutableStateOf(names.firstOrNull().orEmpty()) }
     var to by remember(names) { mutableStateOf(names.lastOrNull().orEmpty()) }
     model.state.swaps.forEachIndexed { index, swap ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             Text("${swap.from} → ${swap.to}", Modifier.weight(1f))
             Helped(HelpControl.VARIANT_REMOVE_SWAP) {
                 TextButton(onClick = { model.removeSwap(index) }) { Text("Remove swap") }
@@ -91,7 +89,7 @@ private fun SwapList(model: VariantModel) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BETWEEN),
+        horizontalArrangement = Arrangement.spacedBy(Space.m),
     ) {
         Choice("From", from, names, help = HelpControl.VARIANT_FROM) { from = it }
         Choice("To", to, names, help = HelpControl.VARIANT_TO) { to = it }
