@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.layout.onSizeChanged
@@ -150,7 +149,7 @@ private suspend fun PointerInputScope.zoomAndScroll(view: StripView) {
             val change = event.changes.first()
             val delta = change.scrollDelta
             when {
-                event.keyboardModifiers.isCtrlPressed -> view.zoomBy(delta.y, change.position.x)
+                Shortcut.isCommand(event.keyboardModifiers) -> view.zoomBy(delta.y, change.position.x)
                 view.zoom > 1f -> view.scrollBy(if (abs(delta.x) > abs(delta.y)) delta.x else delta.y)
                 else -> continue
             }
