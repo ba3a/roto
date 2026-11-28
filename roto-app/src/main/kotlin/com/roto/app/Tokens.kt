@@ -25,4 +25,19 @@ internal object Space {
 internal object Size {
     /** Width of a screen's side panel: 280 dp. */
     val sidePanel: Dp = 280.dp
+
+    /** Width of the home window's profile list: 300 dp. */
+    val profileList: Dp = 300.dp
+
+    /** Width of a model preview card: 152 dp. */
+    val modelCard: Dp = 152.dp
+
+    /** Minimum width of the settings window's content: 560 dp. */
+    val settings: Dp = 560.dp
+
+    /** Width of a row label in the settings window: 72 dp. */
+    val settingsLabel: Dp = 72.dp
+
+    /** Width of a duration field: 120 dp. */
+    val durationField: Dp = 120.dp
 }

@@ -15,16 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val GRIP_WIDTH = 8.dp
 private const val PREVIEW_DELAY_MS = 80L
 private val OUTSIDE_RANGE = Color.Black.copy(alpha = 0.6f)
-
 
 /** Trims one video: a preview of the frame under the playhead, the filmstrip below it, and where the clip goes. */
 @Composable
@@ -75,7 +72,7 @@ private fun TrimStrip(model: TrimModel) {
         val endX = position(state.range.endMs)
         drawRect(OUTSIDE_RANGE, Offset.Zero, Size(startX, size.height))
         drawRect(OUTSIDE_RANGE, Offset(endX, 0f), Size(size.width - endX, size.height))
-        val grip = GRIP_WIDTH.toPx()
+        val grip = Space.s.toPx()
         drawRect(HANDLE, Offset(startX, 0f), Size(grip, size.height))
         drawRect(HANDLE, Offset(endX - grip, 0f), Size(grip, size.height))
         drawTick(Color.White, position(state.playheadMs), 2f)

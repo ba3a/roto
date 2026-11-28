@@ -17,14 +17,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import com.roto.core.model.ModelSourceKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-private val DURATION_WIDTH = 120.dp
 private const val DIGITS_MAX = 7
 
 /** Imports finished animations as models: pick a source, check what it holds, file each row, import. */
@@ -79,7 +77,7 @@ private fun SourceBar(model: ModelImportModel, pickers: Pickers, scope: Coroutin
                 OutlinedTextField(
                     value = state.durationMs.toString(),
                     onValueChange = { text -> text.toIntOrNull()?.let { scope.launch { model.setDuration(it) } } },
-                    modifier = Modifier.width(DURATION_WIDTH),
+                    modifier = Modifier.width(Size.durationField),
                     singleLine = true,
                     label = { Text("Frame ms") },
                 )
@@ -141,7 +139,7 @@ private fun RowEditor(model: ModelImportModel, index: Int, row: ModelImportRow) 
                 OutlinedTextField(
                     value = row.durationMs?.toString().orEmpty(),
                     onValueChange = { model.setRowDuration(index, it.take(DIGITS_MAX).toIntOrNull()) },
-                    modifier = Modifier.width(DURATION_WIDTH),
+                    modifier = Modifier.width(Size.durationField),
                     singleLine = true,
                     label = { Text("Frame ms") },
                     placeholder = { Text("source") },

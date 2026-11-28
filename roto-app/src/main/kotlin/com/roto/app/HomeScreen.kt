@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import com.roto.core.settings.Appearance
@@ -53,11 +52,6 @@ import com.roto.core.profile.Clip
 import com.roto.core.profile.Profile
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-private val PANE_PADDING = 16.dp
-private val LIST_WIDTH = 300.dp
-private val MODEL_CARD_WIDTH = 152.dp
-private val SETTINGS_WIDTH = 560.dp
 
 /** What can be done to the selected profile's models. */
 private class ModelActions(val onImport: () -> Unit, val onRemove: (String) -> Unit)
@@ -106,7 +100,7 @@ fun HomeScreen(model: HomeModel, pickers: Pickers) {
         state.message?.let { MessageBar(it, model::dismissMessage) }
         ScreenFrame(state.project?.config?.id ?: "Roto", exitLabel = null, onExit = null) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                ProfilePane(state, model, Modifier.width(LIST_WIDTH))
+                ProfilePane(state, model, Modifier.width(Size.profileList))
                 VerticalDivider(Modifier.fillMaxHeight())
                 ProfileDetail(
                     state,
@@ -145,7 +139,7 @@ fun HomeScreen(model: HomeModel, pickers: Pickers) {
 @Composable
 private fun MessageBar(message: String, onDismiss: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = PANE_PADDING),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = Space.l),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SelectableMessage(message, Modifier.weight(1f), MaterialTheme.colorScheme.onErrorContainer)
@@ -158,7 +152,7 @@ private fun MessageBar(message: String, onDismiss: () -> Unit) {
 private fun ProfilePane(state: HomeState, model: HomeModel, modifier: Modifier) {
     Column(modifier) {
         Text("Profiles", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.s))
         val hint = when {
             state.project == null -> "Open the project folder that holds roto.json."
             state.profiles.isEmpty() && !state.profilesFolderFound ->
@@ -193,7 +187,7 @@ private fun ProfileRow(entry: ProfileEntry, selected: Boolean, onClick: () -> Un
     val background = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
     Column(
         Modifier.fillMaxWidth().background(background).clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = Space.s),
     ) {
         Text(entry.id, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         val summary = entry.profile?.let { clipCount(it.clips.size) } ?: "Cannot be read"
@@ -221,7 +215,7 @@ private fun NewProfile(model: HomeModel) {
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Space.s))
         Helped(HelpControl.CREATE_PROFILE) {
             OutlinedAction(
                 "Create",
@@ -235,7 +229,7 @@ private fun NewProfile(model: HomeModel) {
 /** The selected profile: its ramps, scale and clips, or why it cannot be read. */
 @Composable
 private fun ProfileDetail(state: HomeState, actions: ProfileActions, modifier: Modifier) {
-    Column(modifier.padding(start = PANE_PADDING)) { DetailContent(state, actions) }
+    Column(modifier.padding(start = Space.l)) { DetailContent(state, actions) }
 }
 
 /** The selected profile's summary, a hint when none is selected, or why it cannot be read. */
@@ -251,7 +245,7 @@ private fun DetailContent(state: HomeState, actions: ProfileActions) {
         )
         entry.profile == null -> Column {
             Text(entry.id, style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.s))
             SelectableMessage(entry.problem.orEmpty())
         }
         else -> ProfileSummary(entry.id, entry.profile, state.models, actions)
@@ -260,12 +254,12 @@ private fun DetailContent(state: HomeState, actions: ProfileActions) {
 
 @Composable
 private fun ProfileSummary(id: String, profile: Profile, models: List<ModelEntry>, actions: ProfileActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Text(id, style = MaterialTheme.typography.titleLarge)
         Text("Ramps: ${profile.ramps.ifEmpty { listOf("none chosen") }.joinToString()}")
         Text(profile.scale?.let { "Scale: ${it.bodyHeight} px tall" } ?: "Scale: not marked")
         actions.overview?.let { OverviewScreen(it) }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.s))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 clipCount(profile.clips.size),
@@ -275,11 +269,11 @@ private fun ProfileSummary(id: String, profile: Profile, models: List<ModelEntry
             Helped(HelpControl.IMPORT_VIDEO) {
                 OutlinedButton(onClick = actions.onImportVideo) { Text("Import video…") }
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Space.s))
             Helped(HelpControl.IMPORT_PHOTO) {
                 OutlinedButton(onClick = actions.onImportPhoto) { Text("Import photo…") }
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Space.s))
             Helped(HelpControl.HAND_OFF) {
                 Button(onClick = actions.onHandOff, enabled = profile.clips.isNotEmpty()) {
                     Text("Handoff and publish")
@@ -320,12 +314,15 @@ private fun ClipSummary(clip: Clip, modifier: Modifier) {
 @Composable
 private fun ModelList(models: List<ModelEntry>, actions: ProfileActions) {
     var removing by remember { mutableStateOf<String?>(null) }
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Space.s))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Models: ${models.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Helped(HelpControl.IMPORT_MODEL) { OutlinedButton(onClick = actions.models.onImport) { Text("Import model") } }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Space.s),
+        verticalArrangement = Arrangement.spacedBy(Space.s),
+    ) {
         models.forEach { entry -> ModelCard(entry, onRemove = { removing = entry.key }) }
     }
     removing?.let { key ->
@@ -351,8 +348,8 @@ private fun ModelList(models: List<ModelEntry>, actions: ProfileActions) {
 /** One model: its first frame, playing while the pointer rests on it, its key, and the button that removes it. */
 @Composable
 private fun ModelCard(entry: ModelEntry, onRemove: () -> Unit) {
-    OutlinedCard(Modifier.width(MODEL_CARD_WIDTH)) {
-        Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    OutlinedCard(Modifier.width(Size.modelCard)) {
+        Column(Modifier.padding(Space.s), horizontalAlignment = Alignment.CenterHorizontally) {
             val clip = entry.clip
             val square = Modifier.fillMaxWidth().aspectRatio(1f)
             Helped(HelpControl.MODEL_PREVIEW) {
@@ -365,7 +362,7 @@ private fun ModelCard(entry: ModelEntry, onRemove: () -> Unit) {
                     }
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Space.xs))
             Text(entry.key, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             entry.problem?.let {
                 Text(
@@ -411,7 +408,7 @@ private fun SettingsDialog(state: HomeState, actions: SettingsActions) {
         onDismissRequest = actions.onClose,
         title = { Text("Settings") },
         text = {
-            Column(Modifier.widthIn(min = SETTINGS_WIDTH), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.widthIn(min = Size.settings), verticalArrangement = Arrangement.spacedBy(Space.m)) {
                 Setting("Project", state.project?.let { "${it.config.id} — ${it.root}" } ?: "None open")
                 val library = state.library?.let { if (state.settings.library == null) "$it (default)" else "$it" }
                 Setting("Library", library.orEmpty()) {
@@ -448,7 +445,7 @@ private fun SettingsDialog(state: HomeState, actions: SettingsActions) {
 @Composable
 private fun Setting(label: String, value: String, problem: Boolean = false, action: @Composable () -> Unit = {}) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.width(72.dp), style = MaterialTheme.typography.labelLarge)
+        Text(label, Modifier.width(Size.settingsLabel), style = MaterialTheme.typography.labelLarge)
         SelectionContainer(Modifier.weight(1f)) {
             Text(
                 value,
@@ -456,7 +453,7 @@ private fun Setting(label: String, value: String, problem: Boolean = false, acti
                 color = if (problem) MaterialTheme.colorScheme.error else Color.Unspecified,
             )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Space.s))
         action()
     }
 }
