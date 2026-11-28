@@ -16,7 +16,7 @@ This screen imports finished animations into the profile as model clips. A model
 
 | Control | What it does |
 |---|---|
-| Close | Leaves the screen. It is off while Roto imports. |
+| Cancel | Leaves the screen and imports nothing. It is off while Roto imports. |
 | Choose file… | Picks an `.ase`, `.aseprite` or `.atlas` file and reads the animations in it. |
 | Choose folder… | Picks a folder of PNG frames. A `clip.json` beside the frames gives the durations and the loop flag. |
 | Atlas name pattern | Sets how Roto reads an atlas region name as an action, a facing and a frame number. Regions that match no pattern are listed and skipped. |

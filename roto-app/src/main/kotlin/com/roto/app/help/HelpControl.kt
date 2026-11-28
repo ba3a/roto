@@ -26,18 +26,18 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     DISMISS(HelpPage.HOME, "Dismiss"),
     NEW_PROFILE(HelpPage.HOME, "New profile"),
     CREATE_PROFILE(HelpPage.HOME, "Create"),
-    NEW_VARIANT(HelpPage.HOME, "New variant of…"),
+    NEW_VARIANT(HelpPage.HOME, "New variant"),
     IMPORT_VIDEO(HelpPage.HOME, "Import video…"),
     IMPORT_PHOTO(HelpPage.HOME, "Import photo…"),
-    IMPORT_MODEL(HelpPage.HOME, "Import model…"),
+    IMPORT_MODEL(HelpPage.HOME, "Import model"),
     MODEL_PREVIEW(HelpPage.HOME, "Model preview"),
     REMOVE_MODEL(HelpPage.HOME, "Remove model…"),
     REMOVE_MODEL_CONFIRM(HelpPage.HOME, "Remove"),
     REMOVE_MODEL_KEEP(HelpPage.HOME, "Keep"),
-    HAND_OFF(HelpPage.HOME, "Handoff and publish…"),
-    CLIP_TRIM(HelpPage.HOME, "Trim…"),
-    CLIP_SET_UP(HelpPage.HOME, "Set up…"),
-    CLIP_DRAW(HelpPage.HOME, "Draw…"),
+    HAND_OFF(HelpPage.HOME, "Handoff and publish"),
+    CLIP_TRIM(HelpPage.HOME, "Trim"),
+    CLIP_SET_UP(HelpPage.HOME, "Set up"),
+    CLIP_DRAW(HelpPage.HOME, "Draw"),
 
     // Overview
     OVERVIEW_CELL(HelpPage.OVERVIEW, "Cell"),
@@ -69,7 +69,7 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     VARIANT_CREATE(HelpPage.VARIANT, "Create variant"),
 
     // Import models
-    MODEL_CLOSE(HelpPage.MODEL_IMPORT, "Close"),
+    MODEL_CLOSE(HelpPage.MODEL_IMPORT, "Cancel"),
     MODEL_CHOOSE_FILE(HelpPage.MODEL_IMPORT, "Choose file…"),
     MODEL_CHOOSE_FOLDER(HelpPage.MODEL_IMPORT, "Choose folder…"),
     MODEL_PATTERN(HelpPage.MODEL_IMPORT, "Atlas name pattern"),

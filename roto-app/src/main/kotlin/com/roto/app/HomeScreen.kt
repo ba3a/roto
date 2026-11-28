@@ -181,7 +181,7 @@ private fun ProfilePane(state: HomeState, model: HomeModel, modifier: Modifier) 
             NewProfile(model)
             Helped(HelpControl.NEW_VARIANT) {
                 OutlinedButton(onClick = model::startVariant) {
-                    Text("New variant of…")
+                    Text("New variant")
                 }
             }
         }
@@ -223,10 +223,11 @@ private fun NewProfile(model: HomeModel) {
         }
         Spacer(Modifier.width(8.dp))
         Helped(HelpControl.CREATE_PROFILE) {
-            Button(
+            OutlinedAction(
+                "Create",
                 onClick = { if (model.createProfile(name)) name = "" },
                 enabled = name.isNotBlank(),
-            ) { Text("Create") }
+            )
         }
     }
 }
@@ -281,7 +282,7 @@ private fun ProfileSummary(id: String, profile: Profile, models: List<ModelEntry
             Spacer(Modifier.width(8.dp))
             Helped(HelpControl.HAND_OFF) {
                 Button(onClick = actions.onHandOff, enabled = profile.clips.isNotEmpty()) {
-                    Text("Handoff and publish…")
+                    Text("Handoff and publish")
                 }
             }
         }
@@ -295,10 +296,10 @@ private fun ClipRow(clip: Clip, actions: ProfileActions) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         ClipSummary(clip, Modifier.weight(1f))
         if (!clip.isStill) {
-            Helped(HelpControl.CLIP_TRIM) { TextButton(onClick = { actions.clips.onTrim(clip) }) { Text("Trim…") } }
+            Helped(HelpControl.CLIP_TRIM) { TextButton(onClick = { actions.clips.onTrim(clip) }) { Text("Trim") } }
         }
-        Helped(HelpControl.CLIP_SET_UP) { TextButton(onClick = { actions.clips.onSetUp(clip) }) { Text("Set up…") } }
-        Helped(HelpControl.CLIP_DRAW) { TextButton(onClick = { actions.clips.onDraw(clip) }) { Text("Draw…") } }
+        Helped(HelpControl.CLIP_SET_UP) { TextButton(onClick = { actions.clips.onSetUp(clip) }) { Text("Set up") } }
+        Helped(HelpControl.CLIP_DRAW) { TextButton(onClick = { actions.clips.onDraw(clip) }) { Text("Draw") } }
     }
 }
 
@@ -322,7 +323,7 @@ private fun ModelList(models: List<ModelEntry>, actions: ProfileActions) {
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Models: ${models.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Helped(HelpControl.IMPORT_MODEL) { OutlinedButton(onClick = actions.models.onImport) { Text("Import model…") } }
+        Helped(HelpControl.IMPORT_MODEL) { OutlinedButton(onClick = actions.models.onImport) { Text("Import model") } }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         models.forEach { entry -> ModelCard(entry, onRemove = { removing = entry.key }) }

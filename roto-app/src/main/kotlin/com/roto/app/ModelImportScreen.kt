@@ -34,7 +34,7 @@ fun ModelImportScreen(model: ModelImportModel, pickers: Pickers, onClose: () -> 
     val scope = rememberCoroutineScope()
     ScreenFrame(
         "Import models",
-        exitLabel = "Close",
+        exitLabel = "Cancel",
         onExit = onClose,
         exitEnabled = !state.importing,
         exitHelp = HelpControl.MODEL_CLOSE,
