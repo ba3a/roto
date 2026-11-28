@@ -24,7 +24,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Size as PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -55,7 +55,7 @@ private val SEAM_COLOUR = Argb.of(255, 0, 255)
 private val MARK_COLOUR = Color(0xFFFF00FF)
 private const val MARK_RADIUS = 3
 private const val MARK_STROKE = 2f
-private val VIEWPORT_HEIGHT = 360.dp
+private val VIEWPORT_HEIGHT = Size.viewport
 
 /**
  * The player of one clip's handoff: the frame at the zoom the artist chose, a status line saying which
@@ -76,7 +76,7 @@ internal fun FlipbookPane(
     LaunchedEffect(model) {
         while (true) withFrameMillis { model.tick(it) }
     }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             if (onClose != null) {
@@ -97,7 +97,7 @@ internal fun FlipbookPane(
 
 @Composable
 private fun FlipbookControls(model: FlipbookModel, rampColours: List<Int>, mirrorChoice: (@Composable () -> Unit)?) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         Helped(HelpControl.FLIPBOOK_PLAY) {
             OutlinedButton(onClick = { if (model.playing) model.pause() else model.play() }) {
                 Text(if (model.playing) "Pause" else "Play")
@@ -133,7 +133,7 @@ private fun FlipbookControls(model: FlipbookModel, rampColours: List<Int>, mirro
             )
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         Toggle(HelpControl.FLIPBOOK_ONION, "Onion skin", model.onionOn, true) { model.toggleOnion() }
         Toggle(HelpControl.FLIPBOOK_SEAM, "Loop seam", model.seamOn, true) { model.toggleSeam() }
         Toggle(HelpControl.FLIPBOOK_GHOST, "Model ghost", model.ghostOn, model.hasModel) { model.toggleGhost() }
@@ -206,7 +206,7 @@ private fun DrawScope.drawMark(at: LintFinding.Pixel, zoom: Int) {
     drawRect(
         MARK_COLOUR,
         Offset((at.x - MARK_RADIUS) * zoom.toFloat(), (at.y - MARK_RADIUS) * zoom.toFloat()),
-        Size(side, side),
+        PixelSize(side, side),
         style = Stroke(MARK_STROKE),
     )
 }
@@ -226,7 +226,7 @@ private fun DrawScope.drawChecker() {
         for (column in 0 until columns) {
             val colour = if ((row + column) % 2 == 0) CHECKER_LIGHT else CHECKER_DARK
             val corner = Offset(column * CHECKER_SQUARE, row * CHECKER_SQUARE)
-            drawRect(colour, corner, Size(CHECKER_SQUARE, CHECKER_SQUARE))
+            drawRect(colour, corner, PixelSize(CHECKER_SQUARE, CHECKER_SQUARE))
         }
     }
 }

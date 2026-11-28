@@ -36,24 +36,23 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Size as PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-private val STRIP_HEIGHT = 96.dp
-private val MIN_STRIP_HEIGHT = 64.dp
-private val MAX_STRIP_HEIGHT = 480.dp
-private val GRIP_HEIGHT = 12.dp
-private val GRIP_REACH = 12.dp
+private val STRIP_HEIGHT = Size.strip
+private val MIN_STRIP_HEIGHT = Size.stripMin
+private val MAX_STRIP_HEIGHT = Size.stripMax
+private val GRIP_HEIGHT = Size.grip
+private val GRIP_REACH = Size.grip
 private const val MAX_ZOOM = 32f
 private const val ZOOM_STEP = 1.25f
 private const val SCROLL_PX = 60f
@@ -120,7 +119,7 @@ internal fun Filmstrip(
         if (view.zoom > 1f) {
             Box(
                 Modifier.align(Alignment.BottomStart).offset(maxWidth * (view.scroll / (view.viewport * view.zoom)))
-                    .width(maxWidth / view.zoom).height(3.dp).background(MaterialTheme.colorScheme.outline),
+                    .width(maxWidth / view.zoom).height(Size.thin).background(MaterialTheme.colorScheme.outline),
             )
         }
     }
@@ -186,11 +185,14 @@ private fun ResizeGrip(onResize: (Dp) -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.width(48.dp).height(4.dp).background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)))
+        Box(
+            Modifier.width(Size.gripBar).height(Space.xs)
+                .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(Size.gripRadius)),
+        )
     }
 }
 
 /** A thin upright line across the strip at [x], centred on it. */
 internal fun DrawScope.drawTick(colour: Color, x: Float, width: Float) {
-    drawRect(colour, Offset(x - width / 2, 0f), Size(width, size.height))
+    drawRect(colour, Offset(x - width / 2, 0f), PixelSize(width, size.height))
 }

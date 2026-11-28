@@ -27,7 +27,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import com.roto.core.mask.BrushMode
@@ -38,8 +37,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-private val MARKER_WIDTH = 3.dp
-private val SELECTED_MARKER_WIDTH = 6.dp
+private val MARKER_WIDTH = Size.thin
+private val SELECTED_MARKER_WIDTH = Size.thick
 private val END_MARKER = Color(0xFF80DEEA)
 private const val PREVIEW_DELAY_MS = 60L
 private const val SAVE_DELAY_MS = 300L

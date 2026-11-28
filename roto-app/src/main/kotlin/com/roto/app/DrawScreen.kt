@@ -33,11 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Size as PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import com.roto.core.draft.MAX_HOLD
@@ -46,7 +45,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val DRAFT_WIDTH = 240.dp
+private val DRAFT_WIDTH = Size.draftPreview
 private val DRAFT_BACKGROUND = Color(0xFF3A3A3A)
 private val FRAME_BOX = Color(0xFF80DEEA)
 private val MARK = Color(0xFFFFC107)
@@ -107,7 +106,7 @@ fun DrawScreen(model: DrawModel, onClose: () -> Unit) {
 private fun DrawScope.drawMarks(state: DrawState, fit: Fit) {
     val line = { y: Int, colour: Color ->
         val at = fit.screenY(y.toDouble())
-        drawRect(colour, Offset(fit.left, at), Size(fit.width.toFloat(), 2f))
+        drawRect(colour, Offset(fit.left, at), PixelSize(fit.width.toFloat(), 2f))
     }
     state.head?.let { line(it, MARK) }
     state.feet?.let { line(it + 1, MARK) }
@@ -117,7 +116,7 @@ private fun DrawScope.drawMarks(state: DrawState, fit: Fit) {
         val right = fit.screenX(boxes.frameX(frame, boxes.canvas.width.toDouble()))
         val top = fit.screenY(boxes.frameY(frame, 0.0))
         val bottom = fit.screenY(boxes.frameY(frame, boxes.canvas.height.toDouble()))
-        drawRect(FRAME_BOX, Offset(left, top), Size(right - left, bottom - top), style = Stroke(2f))
+        drawRect(FRAME_BOX, Offset(left, top), PixelSize(right - left, bottom - top), style = Stroke(2f))
     }
     state.clip.zoning.zones.flatMap { it.samples }.filter { it.frame == state.frame }.forEach { sample ->
         val centre = Offset(fit.screenX(sample.x + 0.5), fit.screenY(sample.y + 0.5))
@@ -138,7 +137,7 @@ private fun FrameStrip(model: DrawModel) {
     val position = "Frame ${state.frame + 1} of ${state.frameCount}"
     Text(if (state.onKeyFrame) "$position · key frame" else position, style = MaterialTheme.typography.bodyMedium)
     Filmstrip(thumbnails, state.frameCount.toLong(), model.strip) { position ->
-        state.keyFrames?.frames?.forEach { frame -> drawTick(HANDLE, position(frame.toLong()), 3.dp.toPx()) }
+        state.keyFrames?.frames?.forEach { frame -> drawTick(HANDLE, position(frame.toLong()), Size.thin.toPx()) }
         drawTick(Color.White, position(state.frame.toLong()), 2f)
     }
 }
@@ -154,7 +153,7 @@ private fun DraftPreview(state: DrawState, modifier: Modifier) {
                 val fit = Fit.of(size.width.toInt(), size.height.toInt(), image.width, image.height)
                 drawPixels(image, fit)
                 state.groundRow?.let {
-                    drawRect(GROUND_LINE, Offset(fit.left, fit.screenY(it + 1.0)), Size(fit.width.toFloat(), 2f))
+                    drawRect(GROUND_LINE, Offset(fit.left, fit.screenY(it + 1.0)), PixelSize(fit.width.toFloat(), 2f))
                 }
             }
             if (bitmap == null) {

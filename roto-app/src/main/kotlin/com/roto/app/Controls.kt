@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import kotlin.math.roundToInt
@@ -36,7 +35,7 @@ internal fun SelectableMessage(
 /** A titled group of settings in a side panel. */
 @Composable
 internal fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         content()
     }
@@ -99,7 +98,7 @@ internal fun Choice(
                         open = false
                         onChoose(option)
                     },
-                    modifier = Modifier.width(160.dp),
+                    modifier = Modifier.width(Size.choice),
                 )
             }
         }

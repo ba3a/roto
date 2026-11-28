@@ -40,4 +40,37 @@ internal object Size {
 
     /** Width of a duration field: 120 dp. */
     val durationField: Dp = 120.dp
+
+    /** Thin line or tick: 3 dp. */
+    val thin: Dp = 3.dp
+
+    /** Thick marker: 6 dp. */
+    val thick: Dp = 6.dp
+
+    /** Width of the draft picture beside the controls: 240 dp. */
+    val draftPreview: Dp = 240.dp
+
+    /** Height of the filmstrip at rest: 96 dp. */
+    val strip: Dp = 96.dp
+
+    /** Smallest height the filmstrip can be dragged to: 64 dp. */
+    val stripMin: Dp = 64.dp
+
+    /** Largest height the filmstrip can be dragged to: 480 dp. */
+    val stripMax: Dp = 480.dp
+
+    /** Height and reach of the filmstrip's resize grip: 12 dp. */
+    val grip: Dp = 12.dp
+
+    /** Width of the grip's bar: 48 dp. */
+    val gripBar: Dp = 48.dp
+
+    /** Corner radius of the grip's bar: 2 dp. */
+    val gripRadius: Dp = 2.dp
+
+    /** Height of the flipbook's viewport: 360 dp. */
+    val viewport: Dp = 360.dp
+
+    /** Width of a choice field: 160 dp. */
+    val choice: Dp = 160.dp
 }
