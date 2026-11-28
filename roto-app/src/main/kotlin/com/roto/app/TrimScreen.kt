@@ -93,25 +93,27 @@ private fun TrimActions(model: TrimModel, onClose: () -> Unit) {
             "Action",
             state.action,
             model.actions,
-            enabled = !fixed,
+            enabled = model.choiceLocked == null,
             help = HelpControl.TRIM_ACTION,
+            disabledReason = model.choiceLocked,
             onChoose = model::chooseAction,
         )
         Choice(
             "Facing",
             state.facing,
             model.facings,
-            enabled = !fixed,
+            enabled = model.choiceLocked == null,
             help = HelpControl.TRIM_FACING,
+            disabledReason = model.choiceLocked,
             onChoose = model::chooseFacing,
         )
         Spacer(Modifier.weight(1f))
         if (state.saving) Text("Extracting frames…", style = MaterialTheme.typography.bodyMedium)
-        Helped(if (fixed) HelpControl.TRIM_SAVE else HelpControl.TRIM_ADD_CLIP) {
+        Helped(if (fixed) HelpControl.TRIM_SAVE else HelpControl.TRIM_ADD_CLIP, state.saveBlocked) {
             PrimaryButton(
                 if (fixed) "Save trim" else "Add clip",
                 onClick = { scope.launch { if (model.save()) onClose() } },
-                enabled = !state.saving,
+                enabled = state.saveBlocked == null,
             )
         }
     }

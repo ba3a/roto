@@ -70,7 +70,10 @@ data class TrimState(
     val preview: Raster? = null,
     val saving: Boolean = false,
     val message: String? = null,
-)
+) {
+    /** Why saving must wait, or null when it need not: the frames are still being extracted. */
+    val saveBlocked: String? get() = if (saving) "Wait for the frames to be extracted" else null
+}
 
 /**
  * The trim screen's state and what can be done to it. A trim is either of a new video, which starts
@@ -93,6 +96,9 @@ class TrimModel(
     /** What the screen shows. */
     var state by mutableStateOf(initialState())
         private set
+
+    /** Why the action and facing cannot change, or null for a new clip: a saved clip keeps both. */
+    val choiceLocked: String? get() = if (editing != null) "A saved clip keeps its action and facing" else null
 
     /** The project's actions to file the clip under. */
     val actions: List<String> get() = config.actions

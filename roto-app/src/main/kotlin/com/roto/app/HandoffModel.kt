@@ -28,7 +28,10 @@ import com.roto.core.review.LintReport
  * @property art how far its handoff has been painted
  * @property mirrorsInto the facing it may be mirrored into, or null
  */
-data class HandoffClip(val clip: Clip, val art: ArtProgress, val mirrorsInto: String?)
+data class HandoffClip(val clip: Clip, val art: ArtProgress, val mirrorsInto: String?) {
+    /** Why the flipbook and the editor cannot open, or null when they can: the clip has no handoff yet. */
+    val notRendered: String? get() = if (art == ArtProgress.NoHandoff) "Render the clip first" else null
+}
 
 /**
  * What the handoff panel shows: the profile's [clips], what is [running], if anything, a [report] on
@@ -47,6 +50,13 @@ data class HandoffState(
 ) {
     /** The clips a publish takes: those with art on every frame. */
     val finished: List<Clip> get() = clips.filter { it.art.finished }.map { it.clip }
+
+    /** Why a render, an edit or a mirror change must wait, or null when none must: a job is running. */
+    val busy: String? get() = if (running != null) "Wait for the running job to finish" else null
+
+    /** Why the publish must wait, or null when it need not: a job runs, or no clip is finished. */
+    val publishBlocked: String?
+        get() = busy ?: if (finished.isEmpty()) "Paint every frame of a clip first" else null
 }
 
 /**

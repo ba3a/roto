@@ -82,12 +82,13 @@ internal fun Choice(
     options: List<String>,
     enabled: Boolean = true,
     help: HelpControl? = null,
+    disabledReason: String? = null,
     marked: Set<String> = emptySet(),
     onChoose: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Helped(help) {
+        Helped(help, disabledReason) {
             OutlinedButton(onClick = { open = true }, enabled = enabled) { Text("$label: $value") }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

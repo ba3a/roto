@@ -361,8 +361,11 @@ class WizardModel(private val library: PresetLibrary) {
         }
     }
 
+    /** What is wrong with the current step, so the next cannot open, or null when it may. */
+    val nextBlocked: String? get() = problem(state)
+
     /** Whether the current step is valid, so the next may open. */
-    val canNext: Boolean get() = problem(state) == null
+    val canNext: Boolean get() = nextBlocked == null
 
     /** Goes to the next step when the current one is valid; otherwise says what to fix. */
     fun next() {

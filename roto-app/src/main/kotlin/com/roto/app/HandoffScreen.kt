@@ -49,7 +49,6 @@ fun HandoffScreen(model: HandoffModel, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val focused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(model, focused) { model.refresh() }
-    val idle = state.running == null
     ScreenFrame(
         model.profileId,
         exitLabel = "Done",
@@ -60,11 +59,13 @@ fun HandoffScreen(model: HandoffModel, onClose: () -> Unit) {
         state.message?.let { SelectableMessage(it) }
         (state.running ?: state.report)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Helped(HelpControl.RENDER_ALL) {
-                OutlinedButton(onClick = { scope.launch { model.render() } }, enabled = idle) { Text("Render all") }
+            Helped(HelpControl.RENDER_ALL, state.busy) {
+                OutlinedButton(onClick = { scope.launch { model.render() } }, enabled = state.busy == null) {
+                    Text("Render all")
+                }
             }
-            Helped(HelpControl.PUBLISH) {
-                Button(onClick = { scope.launch { model.publish() } }, enabled = idle && state.finished.isNotEmpty()) {
+            Helped(HelpControl.PUBLISH, state.publishBlocked) {
+                Button(onClick = { scope.launch { model.publish() } }, enabled = state.publishBlocked == null) {
                     Text("Publish ${state.finished.size} of ${clipCount(state.clips.size)}")
                 }
             }
@@ -81,7 +82,7 @@ fun HandoffScreen(model: HandoffModel, onClose: () -> Unit) {
             onWatch = { clip -> scope.launch { model.watch(clip) } },
         )
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BETWEEN)) {
-            items(state.clips, key = { it.clip.id }) { row -> ClipRow(row, idle, actions) }
+            items(state.clips, key = { it.clip.id }) { row -> ClipRow(row, state.busy, actions) }
         }
     }
 }
@@ -118,22 +119,24 @@ private fun WatchedClip(model: HandoffModel) {
 }
 
 @Composable
-private fun ClipRow(row: HandoffClip, idle: Boolean, actions: HandoffActions) {
+private fun ClipRow(row: HandoffClip, busy: String?, actions: HandoffActions) {
     val clip = row.clip
     val rendered = row.art != ArtProgress.NoHandoff
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ClipProgress(row, Modifier.weight(1f))
-            Helped(if (rendered) HelpControl.RENDER_AGAIN else HelpControl.RENDER) {
-                TextButton(onClick = { actions.onRender(clip) }, enabled = idle) {
+            Helped(if (rendered) HelpControl.RENDER_AGAIN else HelpControl.RENDER, busy) {
+                TextButton(onClick = { actions.onRender(clip) }, enabled = busy == null) {
                     Text(if (rendered) "Render again" else "Render")
                 }
             }
-            Helped(HelpControl.FLIPBOOK_WATCH) {
-                OutlinedButton(onClick = { actions.onWatch(clip) }, enabled = rendered) { Text("Flipbook") }
+            Helped(HelpControl.FLIPBOOK_WATCH, row.notRendered) {
+                OutlinedButton(onClick = { actions.onWatch(clip) }, enabled = row.notRendered == null) {
+                    Text("Flipbook")
+                }
             }
-            Helped(HelpControl.OPEN_IN_EDITOR) {
-                OutlinedButton(onClick = { actions.onPaint(clip) }, enabled = idle && rendered) {
+            Helped(HelpControl.OPEN_IN_EDITOR, busy ?: row.notRendered) {
+                OutlinedButton(onClick = { actions.onPaint(clip) }, enabled = busy == null && row.notRendered == null) {
                     Text("Open in editor")
                 }
             }
@@ -141,8 +144,12 @@ private fun ClipRow(row: HandoffClip, idle: Boolean, actions: HandoffActions) {
         // A clip already opted in keeps its box even once its pair is filmed, so it can be turned off.
         if (clip.mirror || row.mirrorsInto != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Helped(HelpControl.PUBLISH_MIRRORED) {
-                    Checkbox(checked = clip.mirror, onCheckedChange = { actions.onMirror(clip, it) }, enabled = idle)
+                Helped(HelpControl.PUBLISH_MIRRORED, busy) {
+                    Checkbox(
+                        checked = clip.mirror,
+                        onCheckedChange = { actions.onMirror(clip, it) },
+                        enabled = busy == null,
+                    )
                 }
                 Text(
                     row.mirrorsInto?.let { "Also publish mirrored as $it" } ?: "Publish mirrored",

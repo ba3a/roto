@@ -131,6 +131,15 @@ class TrimModelTest {
     }
 
     @Test
+    fun `saving is blocked with a reason while the frames are extracted`() {
+        val trim = opened()
+
+        assertNull(trim.state.saveBlocked)
+        assertNull(trim.choiceLocked)
+        assertEquals("Wait for the frames to be extracted", trim.state.copy(saving = true).saveBlocked)
+    }
+
+    @Test
     fun `saving files the clip where it was chosen, and home lists it`() {
         val trim = opened()
         trim.chooseAction("walk")
@@ -181,6 +190,7 @@ class TrimModelTest {
 
         assertEquals(clip.trim, trim.state.range)
         assertNull(trim.warning)
+        assertEquals("A saved clip keeps its action and facing", trim.choiceLocked)
         trim.chooseAction("idle")
         assertEquals("walk", trim.state.action)
         trim.press(1_000, reach = 100)

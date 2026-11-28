@@ -70,6 +70,19 @@ class HandoffModelTest {
     }
 
     @Test
+    fun `a disabled control names its reason`() {
+        val row = panel.state.clips.single()
+        assertEquals("Render the clip first", row.notRendered)
+        assertEquals("Paint every frame of a clip first", panel.state.publishBlocked)
+        assertNull(panel.state.busy)
+
+        val running = panel.state.copy(running = "Rendering 1 of 1")
+        assertEquals("Wait for the running job to finish", running.busy)
+        assertEquals("Wait for the running job to finish", running.publishBlocked)
+        assertNull(row.copy(art = ArtProgress.Painted(1, 2)).notRendered)
+    }
+
+    @Test
     fun `a render writes the handoff, and what is painted shows on the next read`() {
         render()
 

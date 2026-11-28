@@ -25,11 +25,15 @@ val LocalHelp = compositionLocalOf { HelpLibrary.bundled() }
 /**
  * [content] with the help for [control] as its tooltip (none when [control] is null), shown when the
  * pointer rests on it. The text is the first sentence of the control's row in its page, so the page is the one place it is written.
+ * A [disabledReason], given only while the control is disabled, is a second line saying why. The model
+ * writes it beside the rule that disables the control.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Helped(control: HelpControl?, content: @Composable () -> Unit) {
-    val text = control?.let(LocalHelp.current::tooltip)
+fun Helped(control: HelpControl?, disabledReason: String? = null, content: @Composable () -> Unit) {
+    val text = listOfNotNull(control?.let(LocalHelp.current::tooltip), disabledReason)
+        .joinToString("\n")
+        .ifEmpty { null }
     if (text == null) {
         content()
         return

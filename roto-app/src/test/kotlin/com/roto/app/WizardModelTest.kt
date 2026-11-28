@@ -44,11 +44,13 @@ class WizardModelTest {
     @Test
     fun nextWaitsForAPreset() {
         assertFalse(model.canNext)
+        assertEquals("Choose a preset to start from", model.nextBlocked)
         model.next()
         assertEquals(WizardStep.Preset, model.state.step)
         assertNotNull(model.state.message)
         model.choosePreset(model.presets.first())
         assertTrue(model.canNext)
+        assertNull(model.nextBlocked)
         assertNull(model.state.message)
         model.next()
         assertEquals(WizardStep.Name, model.state.step)

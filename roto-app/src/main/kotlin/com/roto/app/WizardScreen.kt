@@ -80,7 +80,7 @@ fun WizardScreen(model: WizardModel, pickers: Pickers, onCancel: () -> Unit, onC
                     PrimaryButton("Create", onClick = { scope.launch { model.create()?.let(onCreated) } })
                 }
             } else {
-                Helped(HelpControl.WIZARD_NEXT) {
+                Helped(HelpControl.WIZARD_NEXT, model.nextBlocked) {
                     PrimaryButton("Next", onClick = model::next, enabled = model.canNext)
                 }
             }
