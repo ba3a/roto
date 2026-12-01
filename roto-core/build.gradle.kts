@@ -8,3 +8,11 @@ dependencies {
     implementation(libs.kotlinxSerializationJson)
     testImplementation(kotlin("test"))
 }
+
+// LandingPageTest reads the landing page and its link targets under site/ at run time. Without this
+// input, Gradle reports the task up to date, or reuses a cached result, after a change there.
+tasks.test {
+    inputs.dir(rootProject.file("site"))
+        .withPropertyName("site")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
