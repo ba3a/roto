@@ -1,8 +1,13 @@
 package com.roto.app
 
+import com.roto.core.export.SheetLayout
 import com.roto.core.preset.BuiltInPresets
+import com.roto.core.preset.LibraryPreset
+import com.roto.core.preset.OutputLayout
 import com.roto.core.preset.PresetLibrary
+import com.roto.core.project.OutputFormat
 import com.roto.core.project.ProjectConfigCodec
+import com.roto.core.template.PathTemplate
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
@@ -263,7 +268,7 @@ class WizardModelTest {
     fun layoutRebuildsBothTemplatesFromTheFolder() {
         toOutputStep()
         model.editOutputFolder("art/out")
-        model.chooseLayout(com.roto.core.preset.OutputLayout.ONE_FOLDER_PER_PROFILE)
+        model.chooseLayout(OutputLayout.ONE_FOLDER_PER_PROFILE)
         assertEquals("art/out/{profile}/{action}_{facing}_{frame}.png", model.state.output)
         assertEquals("art/out/{profile}/{action}_{facing}.json", model.state.manifest)
         assertTrue(model.canNext)
@@ -286,7 +291,7 @@ class WizardModelTest {
         model.editOutputTemplate("out/{profile}/{frame}.png")
         assertFalse(model.canNext)
         assertContains(model.state.message.orEmpty(), "must use every one of")
-        model.chooseLayout(com.roto.core.preset.OutputLayout.ONE_FOLDER_PER_CLIP)
+        model.chooseLayout(OutputLayout.ONE_FOLDER_PER_CLIP)
         assertTrue(model.canNext)
         model.editAfterPublish("tool {action}")
         assertContains(model.state.message.orEmpty(), "may only use {profile}")
@@ -294,6 +299,91 @@ class WizardModelTest {
         assertTrue(model.canNext)
         model.editOutputFolder("../up")
         assertFalse(model.canNext)
+    }
+
+    @Test
+    fun theSheetBoxAddsTheDefaultEntryAndRemovesSheetEntries() {
+        toOutputStep()
+        model.editOutputFolder("art")
+        assertFalse(model.writesSheet)
+        assertEquals(emptyList(), model.alsoWritten)
+        model.setSheet(true)
+        model.setSheet(true)
+        assertTrue(model.writesSheet)
+        assertEquals(listOf(OutputLayout.defaultSheet("art")), model.state.formats)
+        assertEquals(listOf("Sprite sheet with JSON"), model.alsoWritten)
+        assertTrue(model.canNext)
+        model.setSheet(false)
+        assertFalse(model.writesSheet)
+        assertEquals(emptyList(), model.state.formats)
+    }
+
+    @Test
+    fun theDefaultSheetFollowsTheFolderAndTheLayout() {
+        toOutputStep()
+        model.setSheet(true)
+        model.editOutputFolder("art/")
+        model.editOutputFolder("art/out")
+        assertEquals(listOf(OutputLayout.defaultSheet("art/out")), model.state.formats)
+        model.chooseLayout(OutputLayout.ONE_FOLDER_PER_PROFILE)
+        assertEquals(listOf(OutputLayout.defaultSheet("art/out")), model.state.formats)
+    }
+
+    @Test
+    fun aSheetCheckedWhileTheFolderIsInvalidFollowsTheNextValidOne() {
+        toOutputStep()
+        model.editOutputFolder("../up")
+        model.setSheet(true)
+        model.editOutputFolder("art")
+        assertEquals(listOf(OutputLayout.defaultSheet("art")), model.state.formats)
+    }
+
+    @Test
+    fun aPresetsCustomSheetIsLoadedAndKept() {
+        val custom = OutputFormat.Sheet(PathTemplate("atlas/{profile}"), SheetLayout.HASH)
+        val preset = presetWith(custom)
+        model.choosePreset(preset)
+        assertEquals(listOf<OutputFormat>(custom), model.state.formats)
+        assertTrue(model.writesSheet)
+        model.editOutputFolder("art")
+        model.chooseLayout(OutputLayout.ONE_FOLDER_PER_PROFILE)
+        assertEquals(listOf<OutputFormat>(custom), model.state.formats)
+    }
+
+    @Test
+    fun aPresetsDefaultSheetFollowsTheFolder() {
+        val folder = model.presets.first().preset.outputFolder
+        model.choosePreset(presetWith(OutputLayout.defaultSheet(folder)))
+        model.editOutputFolder("art")
+        assertEquals(listOf(OutputLayout.defaultSheet("art")), model.state.formats)
+    }
+
+    @Test
+    fun aPresetSwitchKeepsTheFormatsOnceTheOutputWasEdited() {
+        model.choosePreset(model.presets.first())
+        model.setSheet(true)
+        val chosen = model.state.formats
+        model.choosePreset(presetWith())
+        assertEquals(chosen, model.state.formats)
+    }
+
+    @Test
+    fun createWritesTheSheetFormat() {
+        val folder = reviewReady()
+        model.back()
+        model.setSheet(true)
+        model.next()
+        assertNotNull(runBlocking { model.create() }, model.state.message)
+        assertEquals(
+            listOf<OutputFormat>(OutputLayout.defaultSheet(model.state.outputFolder)),
+            ProjectConfigCodec.read(folder.resolve("roto.json")).formats,
+        )
+    }
+
+    /** The first built-in preset, asking for [formats]. */
+    private fun presetWith(vararg formats: OutputFormat): LibraryPreset {
+        val first = model.presets.first()
+        return first.copy(preset = first.preset.copy(formats = formats.toList()))
     }
 
     private fun chooseGameFolder(): Path = root.resolve("game").also {

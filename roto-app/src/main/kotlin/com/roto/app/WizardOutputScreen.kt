@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -62,6 +64,14 @@ internal fun OutputStep(model: WizardModel, pickers: Pickers) {
                             label = { Text(layoutLabel(layout)) },
                         )
                     }
+                }
+            }
+        }
+        Section("Also write") {
+            Helped(HelpControl.SPRITE_SHEET) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = model.writesSheet, onCheckedChange = model::setSheet)
+                    Text("Sprite sheet with JSON", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -125,6 +135,7 @@ internal fun ReviewStep(model: WizardModel) {
         Text("Ramps: ${s.ramps.joinToString { it.name }}")
         Text("Outline: ${s.outline?.let(HexColor::format) ?: "each ramp's darkest colour"}")
         Text("Published frames: ${s.outputFolder} (${layoutLabel(s.layout)})")
+        Text("Also written on publish: ${model.alsoWritten.joinToString().ifEmpty { "nothing else" }}")
         Text("Output: ${s.output}")
         Text("Manifest: ${s.manifest}")
         Text("After publish: ${s.afterPublish.ifEmpty { "none" }}")

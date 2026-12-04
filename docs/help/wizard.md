@@ -11,7 +11,7 @@ The wizard sets up a project from a preset. It has seven steps: Preset, Name and
 3. Animation: edit the facings, the mirror pairs and the actions.
 4. Canvas: set the width, the height and the ground row.
 5. Colours: import a palette, build the ramps and choose the outline colour.
-6. Output: choose where published frames go and how they are laid out.
+6. Output: choose where published frames go, how they are laid out and what else is written.
 7. Review: check the summary and press Create.
 
 ## Controls
@@ -51,6 +51,7 @@ The wizard sets up a project from a preset. It has seven steps: Preset, Name and
 | Choose folder… (output) | Chooses the folder for published frames, inside the project. |
 | Folder inside the project | The folder for published frames, as a path inside the project. |
 | Layout | Chooses one folder for each clip, or one folder for each profile. |
+| Sprite sheet with JSON | Also writes a sprite sheet with its JSON on every publish. Each clip gets its own sheet in the profile's folder under the output folder. A preset may place its sheets elsewhere, and unchecking drops them. |
 | Show advanced | Shows or hides the template fields. |
 | Output template | The path of each published frame. It may use the `{variable}` placeholders. |
 | Manifest template | The path of each clip's manifest. It may use the `{variable}` placeholders. |

@@ -74,7 +74,7 @@ Roto works with any game engine. It saves your frames as plain PNG files, with a
 - Change the speed of a finished clip, or the number of frames, without repainting.
 - Mirror a finished direction to make its opposite, such as left from right.
 - Make a recolour, such as a second outfit or a team colour, from finished art. No new filming.
-- Get sprite sheets on every publish, if your project asks for them: one per clip, per character or for everything, with the JSON that Aseprite writes. A developer turns this on in the project's settings file.
+- Get sprite sheets on every publish, with the JSON that Aseprite writes. Tick one box in the setup wizard to get one sheet per clip. A developer can ask for one per character or for everything in the project's settings file.
 - Save a clip as an animated GIF, APNG or WebP to share it, up to 16 times larger with sharp pixels, on a transparent or one-colour background. One button beside the player does it. No screen recording. WebP uses ffmpeg, so its bytes are the same only with the same ffmpeg version.
 
 **Always the same result**

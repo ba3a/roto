@@ -1,6 +1,8 @@
 package com.roto.core.preset
 
+import com.roto.core.export.SheetLayout
 import com.roto.core.project.Canvas
+import com.roto.core.project.OutputFormat
 import com.roto.core.project.ProjectConfig
 import com.roto.core.template.PathTemplate
 import kotlin.test.Test
@@ -45,6 +47,14 @@ class OutputLayoutTest {
     }
 
     @Test
+    fun `the default sheet goes beside the clips under the folder`() {
+        assertEquals(
+            OutputFormat.Sheet(PathTemplate("raw-art/{profile}/{action}_{facing}_sheet"), SheetLayout.ARRAY, 2048),
+            OutputLayout.defaultSheet("raw-art"),
+        )
+    }
+
+    @Test
     fun `custom templates are not recognised`() {
         val custom = PathTemplate("art/{profile}_{action}_{facing}_{frame:000}.png")
         val manifest = PathTemplate("art/{profile}_{action}_{facing}.json")
@@ -70,6 +80,7 @@ class OutputLayoutTest {
         for (layout in OutputLayout.entries) {
             for (folder in listOf("..", "a/../b", "a\\b", "/abs", "art/", "")) {
                 assertFailsWith<IllegalArgumentException>(folder) { layout.templates(folder) }
+                assertFailsWith<IllegalArgumentException>(folder) { OutputLayout.defaultSheet(folder) }
             }
         }
     }

@@ -18,6 +18,7 @@ import com.roto.core.preset.ProjectPreset
 import com.roto.core.preset.ProjectScaffolder
 import com.roto.core.project.Canvas
 import com.roto.core.project.MirrorPair
+import com.roto.core.project.OutputFormat
 import com.roto.core.project.Project
 import com.roto.core.project.ProjectConfig
 import com.roto.core.project.ProjectConfigCodec
@@ -69,7 +70,7 @@ enum class WizardGroup {
     /** The palette, the ramps and the outline colour. */
     Colours,
 
-    /** The output folder, layout, templates and `afterPublish` command. */
+    /** The output folder, layout, templates, formats and `afterPublish` command. */
     Output,
 }
 
@@ -77,7 +78,8 @@ enum class WizardGroup {
  * What the wizard shows: the current [step], the [preset] chosen, the project [id] and [folder], the
  * [edited] groups, the [facings], [mirrorPairs], [actions] and canvas size ([width], [height],
  * [groundRow]), the [palette], [ramps] and [outline], the output [outputFolder], [layout], raw
- * [output] and [manifest] templates and [afterPublish] command, the [existingProject] folder when [folder] already holds a project, and a [message].
+ * [output] and [manifest] templates and [afterPublish] command, the [formats] written beside the
+ * published frames, the [existingProject] folder when [folder] already holds a project, and a [message].
  *
  * @property step the current step
  * @property preset the preset chosen, if any
@@ -98,6 +100,8 @@ enum class WizardGroup {
  * @property output the `output` template, as the layout built it or the artist edited it
  * @property manifest the `manifest` template, as the layout built it or the artist edited it
  * @property afterPublish the command run after a publish, one argument per word; empty for none
+ * @property formats the files written beside the published frames
+ * @property formatsFolder the last valid output folder, which the default entries in [formats] are under
  * @property existingProject the folder when it already holds a `roto.json`
  * @property message what to fix to go on, if anything
  */
@@ -121,6 +125,8 @@ data class WizardState(
     val output: String = "",
     val manifest: String = "",
     val afterPublish: String = "",
+    val formats: List<OutputFormat> = emptyList(),
+    val formatsFolder: String = "",
     val existingProject: Path? = null,
     val message: String? = null,
 )
@@ -147,26 +153,19 @@ class WizardModel(private val library: PresetLibrary) {
         val actions = WizardGroup.Actions !in s.edited
         val canvas = WizardGroup.Canvas !in s.edited
         val colours = WizardGroup.Colours !in s.edited
-        val outputs = WizardGroup.Output !in s.edited
-        val templates = p.layout.templates(p.outputFolder)
-        state = check(
-            s.copy(
-                preset = preset,
-                facings = if (facings) p.facings else s.facings,
-                mirrorPairs = if (facings) p.mirrorPairs else s.mirrorPairs,
-                actions = if (actions) p.actions else s.actions,
-                width = if (canvas) p.canvas.width else s.width,
-                height = if (canvas) p.canvas.height else s.height,
-                groundRow = if (canvas) p.canvas.groundRow else s.groundRow,
-                palette = if (colours) p.palette else s.palette,
-                ramps = if (colours) p.ramps.ramps else s.ramps,
-                outline = if (colours) p.ramps.outline else s.outline,
-                outputFolder = if (outputs) p.outputFolder else s.outputFolder,
-                layout = if (outputs) p.layout else s.layout,
-                output = if (outputs) templates.output.source else s.output,
-                manifest = if (outputs) templates.manifest.source else s.manifest,
-            ),
+        val chosen = s.copy(
+            preset = preset,
+            facings = if (facings) p.facings else s.facings,
+            mirrorPairs = if (facings) p.mirrorPairs else s.mirrorPairs,
+            actions = if (actions) p.actions else s.actions,
+            width = if (canvas) p.canvas.width else s.width,
+            height = if (canvas) p.canvas.height else s.height,
+            groundRow = if (canvas) p.canvas.groundRow else s.groundRow,
+            palette = if (colours) p.palette else s.palette,
+            ramps = if (colours) p.ramps.ramps else s.ramps,
+            outline = if (colours) p.ramps.outline else s.outline,
         )
+        state = check(if (WizardGroup.Output in s.edited) chosen else chosen.withOutputOf(p))
     }
 
     /** Chooses [folder]; the id follows its name until the artist edits the id. */
@@ -329,6 +328,22 @@ class WizardModel(private val library: PresetLibrary) {
     /** Sets the command run after a publish to [command], one argument per word; empty for none. */
     fun editAfterPublish(command: String) = edit(WizardGroup.Output) { it.copy(afterPublish = command.trim()) }
 
+    /** Whether each publish also writes a sprite sheet. */
+    val writesSheet: Boolean get() = state.formats.any { it is OutputFormat.Sheet }
+
+    /** What each publish writes beside the frames and manifests, in plain words. */
+    val alsoWritten: List<String> get() = state.formats.map(::formatName).distinct()
+
+    /** Asks for the default sprite sheet when [wanted] and there is none; otherwise drops every sheet. */
+    fun setSheet(wanted: Boolean) =
+        edit(WizardGroup.Output) { s ->
+            when {
+                !wanted -> s.copy(formats = s.formats.filterNot { it is OutputFormat.Sheet })
+                writesSheet -> s
+                else -> s.copy(formats = s.formats + OutputLayout.defaultSheet(s.formatsFolder))
+            }
+        }
+
     /** The files [create] writes, in the order it writes them; empty until a folder is chosen. */
     val files: List<Path>
         get() = state.folder?.let { ProjectScaffolder.files(it, config(state)) }.orEmpty()
@@ -356,6 +371,7 @@ class WizardModel(private val library: PresetLibrary) {
                 outputFolder = s.outputFolder,
                 palette = requireNotNull(s.palette) { "Import a palette" },
                 ramps = RampSet(s.outline, s.ramps),
+                formats = s.formats,
             )
             ProjectScaffolder.scaffold(preset, config(s), folder)
         }
@@ -396,9 +412,20 @@ class WizardModel(private val library: PresetLibrary) {
             if (templates == null) {
                 changed
             } else {
-                changed.copy(output = templates.output.source, manifest = templates.manifest.source)
+                changed.copy(
+                    output = templates.output.source,
+                    manifest = templates.manifest.source,
+                    formats = movedDefaults(changed.formats, changed.formatsFolder, changed.outputFolder),
+                    formatsFolder = changed.outputFolder,
+                )
             }
         }
+
+    /** [formats] with each entry that is still the default under [from] replaced by the default under [to]. */
+    private fun movedDefaults(formats: List<OutputFormat>, from: String, to: String): List<OutputFormat> {
+        val old = OutputLayout.defaultSheet(from)
+        return formats.map { if (it == old) OutputLayout.defaultSheet(to) else it }
+    }
 
     private fun buildRamp(name: String, picked: List<Int>, replacing: String?): Ramp? {
         val palette = state.palette
@@ -458,6 +485,7 @@ class WizardModel(private val library: PresetLibrary) {
             output = PathTemplate(s.output),
             manifest = PathTemplate(s.manifest),
             afterPublish = s.afterPublish.split(WHITESPACE).filter { it.isNotEmpty() }.map(::Template),
+            formats = s.formats,
         )
 
     private fun nameProblem(s: WizardState): String? {
@@ -493,6 +521,24 @@ class WizardModel(private val library: PresetLibrary) {
 
     private fun holdsProject(folder: Path): Boolean = Files.exists(folder.resolve(ProjectConfigCodec.fileName))
 }
+
+/** The state with the output group taken from [preset]. */
+private fun WizardState.withOutputOf(preset: ProjectPreset): WizardState {
+    val templates = preset.layout.templates(preset.outputFolder)
+    return copy(
+        outputFolder = preset.outputFolder,
+        layout = preset.layout,
+        output = templates.output.source,
+        manifest = templates.manifest.source,
+        formats = preset.formats,
+        formatsFolder = preset.outputFolder,
+    )
+}
+
+private fun formatName(format: OutputFormat): String =
+    when (format) {
+        is OutputFormat.Sheet -> "Sprite sheet with JSON"
+    }
 
 private fun safeName(raw: String): String =
     raw.trim().replace(Regex("[^A-Za-z0-9_-]+"), "-").trimStart('-', '_').trimEnd('-')

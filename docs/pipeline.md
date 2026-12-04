@@ -106,7 +106,8 @@ file, belongs there.
 ## Engine files
 
 `formats` in `roto.json` asks for files beside the published frames. Without it, publish writes frames and
-manifests only. The one type is `sheet`: a sprite sheet with Aseprite-style JSON.
+manifests only. The one type is `sheet`: a sprite sheet with Aseprite-style JSON. The wizard's
+**Sprite sheet with JSON** box adds the entry below, under the chosen output folder.
 
 ```json
 "formats": [

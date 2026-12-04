@@ -3,6 +3,7 @@ package com.roto.core.publish
 import com.roto.core.export.SheetLayout
 import com.roto.core.image.PngCodec
 import com.roto.core.image.Raster
+import com.roto.core.preset.OutputLayout
 import com.roto.core.process.FakeProcessRunner
 import com.roto.core.process.ProcessRunner
 import com.roto.core.profile.Clip
@@ -82,6 +83,25 @@ class SheetPublishTest {
         assertEquals(emptyList(), report.unpublished)
         assertEquals("walk_west.png", meta(project, "art/worker/walk_west.json")["image"]?.jsonPrimitive?.content)
         assertEquals(listOf("walk_WEST"), tags(project, "art/worker/walk_west.json"))
+    }
+
+    @Test
+    fun `the default sheet publishes beside the frames and manifests of every layout`() {
+        for (layout in OutputLayout.entries) {
+            val folder = "art/${layout.key}"
+            val templates = layout.templates(folder)
+            val config = sampleConfig().copy(
+                output = templates.output,
+                manifest = templates.manifest,
+                formats = listOf(OutputLayout.defaultSheet(folder)),
+            )
+
+            val report = publish(Project(root, config))
+
+            assertEquals(report.files.distinct(), report.files)
+            assertTrue(root.resolve("$folder/worker/walk_WEST_sheet.png").exists())
+            assertTrue(root.resolve("$folder/worker/walk_WEST_sheet.json").exists())
+        }
     }
 
     @Test

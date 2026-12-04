@@ -1,5 +1,6 @@
 package com.roto.core.preset
 
+import com.roto.core.project.OutputFormat
 import com.roto.core.template.PathTemplate
 import com.roto.core.template.RelativePath
 
@@ -53,8 +54,18 @@ enum class OutputLayout(val key: String, private val outputSuffix: String, priva
         return OutputTemplates(PathTemplate(folder + outputSuffix), PathTemplate(folder + manifestSuffix))
     }
 
-    /** Layouts found in templates. */
+    /** What every layout shares: finding one in templates, and the default format entries. */
     companion object {
+        /**
+         * The sheet entry a project gets when it asks for sprite sheets without naming a path: one sheet
+         * per clip under `<folder>/{profile}/`, with a name no layout's frames or manifests take. Throws
+         * [IllegalArgumentException] for a [folder] that [templates] would refuse.
+         */
+        fun defaultSheet(folder: String): OutputFormat.Sheet {
+            RelativePath.validate(folder, "Output folder")
+            return OutputFormat.Sheet(PathTemplate("$folder/{profile}/{action}_{facing}_sheet"))
+        }
+
         /** The layout named [key] in `preset.json`; throws [IllegalArgumentException] for an unknown key. */
         fun fromKey(key: String): OutputLayout =
             requireNotNull(entries.firstOrNull { it.key == key }) {
