@@ -39,12 +39,14 @@ data class PublishedFacing(val profile: String, val action: String, val facing: 
  * @property of the facing it is
  * @property loop whether it repeats
  * @property frames its published frames in play order
+ * @property chosenSpeed the artist's [godotSpeed][Clip.godotSpeed] of the filmed clip it is published from
  */
 class PublishedAnimation(
     val name: String,
     val of: PublishedFacing,
     val loop: Boolean,
     val frames: List<ManifestFrame>,
+    val chosenSpeed: Int? = null,
 ) {
     /** Where its published frames are in [project]. */
     fun files(project: Project): List<Path> =
@@ -190,7 +192,8 @@ class PublishedAnimations(
         if (!Files.exists(file)) return null
         val manifest = ClipManifestCodec.read(file)
         val prefix = if (spans) "${of.profile}_" else ""
-        return PublishedAnimation("$prefix${of.action}_${of.facing}", of, manifest.loop, manifest.frames)
+        val name = "$prefix${of.action}_${of.facing}"
+        return PublishedAnimation(name, of, manifest.loop, manifest.frames, candidate.clip.godotSpeed)
     }
 
     private fun manifestFile(of: PublishedFacing): Path = project.manifestFile(of.profile, of.action, of.facing)

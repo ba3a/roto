@@ -538,6 +538,7 @@ private fun WizardState.withOutputOf(preset: ProjectPreset): WizardState {
 private fun formatName(format: OutputFormat): String =
     when (format) {
         is OutputFormat.Sheet -> "Sprite sheet with JSON"
+        is OutputFormat.GodotFrames -> "Godot frames"
     }
 
 private fun safeName(raw: String): String =

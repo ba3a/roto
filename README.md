@@ -37,8 +37,8 @@ teammate picks with **Import a preset bundle**. A bundle never carries an `after
 5. The overview shows what is left to film, paint or publish; a flipbook plays the handoff and a lint
    lists mistakes in your art before you publish.
 6. Publish writes your `art` frames wherever your project's config says, plus a small manifest and, if
-   the config asks, [sprite sheets with Aseprite-style JSON](docs/pipeline.md#engine-files), then runs
-   your own post-publish hook.
+   the config asks, [sprite sheets with Aseprite-style JSON or Godot `SpriteFrames`
+   resources](docs/pipeline.md#engine-files), then runs your own post-publish hook.
 7. To share or review a clip, **Export animation…** beside the app's flipbook, or `roto animate`,
    saves it as an animated GIF, APNG or WebP: scaled up by a whole factor, transparent or on one
    colour. No screen recording. WebP is written through `ffmpeg`, so its bytes are the same only with
@@ -124,9 +124,9 @@ with unpainted frames gets `_draft` in its file name and a note with the painted
 handoff yet is skipped; the command exits 1 when it exports nothing.
 
 `render` writes every clip's handoff `.ase`, keeping whatever you have painted in it; `publish` writes
-your `art` frames and manifests where `roto.json` says, rebuilds the sprite sheets its `formats` ask for
-(warning about finished clips that were never published and so are missing from them), then runs its
-`afterPublish` hook. The project
+your `art` frames and manifests where `roto.json` says, rebuilds the sprite sheets and Godot `.tres` files
+its `formats` ask for (warning about finished clips that were never published and so are missing from
+them), then runs its `afterPublish` hook. The project
 is the folder holding `roto.json` (the current folder by default); the library is the folder holding
 your profiles (`ROTO_LIBRARY` by default, otherwise the one you chose in the app). From a checkout,
 run it through Gradle:

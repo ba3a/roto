@@ -81,6 +81,6 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 - GIF and APNG give the same bytes on every machine. WebP is written through `ffmpeg`, so it gives the same bytes only with the same `ffmpeg` version.
 - A clip with unpainted frames is not published. Its progress line shows how many frames are left.
 - Re-rendering never touches your painting. If Roto cannot keep it safe, Roto refuses and leaves the file as it is.
-- Publishing writes the frames and a manifest by the project's templates, and the sprite sheets if the project asks for them. Then it runs the project's after-publish command, if there is one.
-- Engine files are the extra files a project asks for, such as sprite sheets. A shared sheet misses a finished clip that was never published. The line beside Publish names it as `profile/action_facing`. Publish that profile to add it.
+- Publishing writes the frames and a manifest by the project's templates, and the engine files if the project asks for them. Then it runs the project's after-publish command, if there is one.
+- Engine files are the extra files a project asks for, such as sprite sheets or Godot `SpriteFrames` files. A shared file misses a finished clip that was never published. The line beside Publish names it as `profile/action_facing`. Publish that profile to add it.
 - The editor is set on the [home screen](home.md). Without a choice, the system's default program opens the file.

@@ -53,6 +53,15 @@ class PresetCodecTest {
     }
 
     @Test
+    fun `godot frames round trip`() {
+        val godot = OutputFormat.GodotFrames(PathTemplate("art/{profile}/{profile}"), "art")
+        val bytes = encode(preset.copy(formats = listOf(sheet, godot)).info)
+
+        assertContains(bytes.toString(Charsets.UTF_8), "godot-frames")
+        assertEquals(listOf(sheet, godot), PresetCodec.read(ByteArrayInputStream(bytes)).formats)
+    }
+
+    @Test
     fun `an absent formats field reads as empty`() {
         val text = encode(preset.info).toString(Charsets.UTF_8)
         val without = text.replace(Regex(",\\s*\"formats\": \\[]"), "")

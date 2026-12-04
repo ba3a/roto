@@ -94,6 +94,20 @@ class ProjectConfigCodecTest {
     }
 
     @Test
+    fun `godot frames round trip, their resRoot empty unless given`() {
+        val plain = read(withFormat("""{ "type": "godot-frames", "path": "art/{profile}" }"""))
+        assertEquals(listOf(OutputFormat.GodotFrames(PathTemplate("art/{profile}"), "")), plain.formats)
+
+        val godot = OutputFormat.GodotFrames(PathTemplate("art/all"), "game/art")
+        val config = sampleConfig().copy(formats = listOf(godot))
+        val text = encode(config)
+
+        assertContains(text.replace(Regex("\\s"), ""), "\"formats\":[{\"type\":\"godot-frames\",")
+        assertContains(text, "\"resRoot\": \"game/art\"")
+        assertEquals(config, read(text))
+    }
+
+    @Test
     fun `a format of an unknown type, with a bad path or width, is a config error`() {
         listOf(
             """{ "type": "atlas", "path": "art/all" }""" to "atlas",
@@ -105,6 +119,10 @@ class ProjectConfigCodecTest {
             """{ "type": "sheet", "path": "art/all", "maxWidth": 0 }""" to "maxWidth",
             """{ "type": "sheet", "path": "art/all", "maxWidth": -1 }""" to "maxWidth",
             """{ "type": "sheet", "path": "art/all", "layout": "grid" }""" to "grid",
+            """{ "type": "godot-frames", "path": "../art/all" }""" to "..",
+            """{ "type": "godot-frames", "path": "art/{action}_{frame}" }""" to "{frame}",
+            """{ "type": "godot-frames", "path": "art/all", "resRoot": "../game" }""" to "resRoot",
+            """{ "type": "godot-frames", "path": "art/all", "resRoot": "/game" }""" to "resRoot",
         ).forEach { (format, reason) ->
             val error = assertFailsWith<ProjectConfigException>(format) { read(withFormat(format)) }
             assertContains(error.message.orEmpty(), reason)

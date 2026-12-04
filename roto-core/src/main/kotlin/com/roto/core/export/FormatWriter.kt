@@ -55,6 +55,7 @@ class EngineFiles(private val project: Project, private val animations: Publishe
     private fun job(format: OutputFormat, group: AnimationGroup): Job {
         val writer = when (format) {
             is OutputFormat.Sheet -> SheetWriter(project, format)
+            is OutputFormat.GodotFrames -> GodotWriter(format)
         }
         val of = group.member
         val files = writer.extensions.map { project.formatFile(format, of.profile, of.action, of.facing, it) }
