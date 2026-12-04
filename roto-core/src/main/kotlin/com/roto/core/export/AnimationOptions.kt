@@ -3,7 +3,8 @@ package com.roto.core.export
 import com.roto.core.image.Argb
 import com.roto.core.image.NearestScale
 
-private const val DEFAULT_SCALE = 4
+/** The scale of an animated export until another is chosen. */
+const val DEFAULT_EXPORT_SCALE: Int = 4
 
 /**
  * The choices of one animated export. Whether it loops is not among them: that is the clip's own.
@@ -14,7 +15,7 @@ private const val DEFAULT_SCALE = 4
  */
 data class AnimationOptions(
     val format: AnimationFormat = AnimationFormat.GIF,
-    val scale: Int = DEFAULT_SCALE,
+    val scale: Int = DEFAULT_EXPORT_SCALE,
     val background: Int? = null,
 ) {
     init {

@@ -1,5 +1,7 @@
 package com.roto.core.settings
 
+import com.roto.core.export.DEFAULT_EXPORT_SCALE
+import com.roto.core.image.NearestScale
 import kotlinx.serialization.Serializable
 import java.nio.file.Path
 
@@ -59,8 +61,8 @@ data class WindowSettings(
 /**
  * The artist's own Roto settings on this machine: the [library] folder that holds every profile,
  * the [project] folder last opened, the [editor] program handoffs open in, if they chose one over the
- * system's default, the [folders] each kind of file chooser last used, the [recent] projects and the
- * [appearance] of the app and the [window] it was left in.
+ * system's default, the [folders] each kind of file chooser last used, the [recent] projects, the
+ * [appearance] of the app, the [window] it was left in and the [exportScale] last chosen.
  * All paths are absolute paths: they describe this machine, not any consuming project, so the rule that
  * project paths are relative does not apply.
  *
@@ -71,6 +73,8 @@ data class WindowSettings(
  * @property recent the projects opened before, newest first, at most [MAX_RECENT_PROJECTS]
  * @property appearance the colour scheme the app shows; the system's by default
  * @property window the window's last size and position, or null on a first run
+ * @property exportScale the scale of the last animated export, [NearestScale.MIN_FACTOR] to
+ * [NearestScale.MAX_FACTOR]; [DEFAULT_EXPORT_SCALE] until one is chosen
  */
 @Serializable
 data class Settings(
@@ -81,6 +85,7 @@ data class Settings(
     val recent: List<RecentProject> = emptyList(),
     val appearance: Appearance = Appearance.System,
     val window: WindowSettings? = null,
+    val exportScale: Int = DEFAULT_EXPORT_SCALE,
 ) {
     init {
         library?.let { requireAbsolute(it, "library") }
@@ -89,6 +94,9 @@ data class Settings(
         folders.forEach { (kind, path) -> requireAbsolute(path, "folder of $kind") }
         require(recent.size <= MAX_RECENT_PROJECTS) { "at most $MAX_RECENT_PROJECTS recent projects" }
         require(recent.map { it.project }.toSet().size == recent.size) { "a project is listed once in recent" }
+        require(exportScale in NearestScale.MIN_FACTOR..NearestScale.MAX_FACTOR) {
+            "export scale must be ${NearestScale.MIN_FACTOR} to ${NearestScale.MAX_FACTOR}, got $exportScale"
+        }
     }
 
     /** The library folder, or null until one is chosen. */
@@ -134,6 +142,9 @@ data class Settings(
 
     /** These settings with the colour scheme [chosen]. */
     fun withAppearance(chosen: Appearance): Settings = copy(appearance = chosen)
+
+    /** These settings with [scale] remembered as the last export scale chosen. */
+    fun withExportScale(scale: Int): Settings = copy(exportScale = scale)
 
     /** These settings with the window left as [state]. */
     fun withWindow(state: WindowSettings): Settings = copy(window = state)

@@ -91,6 +91,29 @@ class SettingsTest {
     }
 
     @Test
+    fun `the export scale defaults to 4 and a chosen one reads back`() {
+        assertEquals(4, Settings().exportScale)
+        assertEquals(4, store.load().exportScale)
+
+        store.save(Settings().withExportScale(9))
+
+        assertEquals(9, store.load().exportScale)
+        assertContains(store.file.readText(), "\"exportScale\": 9")
+    }
+
+    @Test
+    fun `an export scale outside 1 to 16 is rejected`() {
+        assertFailsWith<IllegalArgumentException> { Settings().withExportScale(0) }
+        assertFailsWith<IllegalArgumentException> { Settings(exportScale = 17) }
+        assertEquals(1, Settings(exportScale = 1).exportScale)
+        assertEquals(16, Settings(exportScale = 16).exportScale)
+
+        Files.createDirectories(store.file.parent)
+        store.file.writeText("{ \"exportScale\": 17 }")
+        assertFailsWith<SettingsException> { store.load() }
+    }
+
+    @Test
     fun `a window of no size is rejected`() {
         assertFailsWith<IllegalArgumentException> { WindowSettings(width = 0, height = 800, x = 0, y = 0) }
         assertFailsWith<IllegalArgumentException> { WindowSettings(width = 800, height = -1, x = 0, y = 0) }

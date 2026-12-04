@@ -49,7 +49,7 @@ object PaletteCodec {
      * [AtomicFile]. Any other extension is a [PaletteFormatException].
      */
     fun write(palette: Palette, path: Path) {
-        if (extension(path) != "hex") throw PaletteFormatException("$path: a palette is written as a .hex file")
+        if (!canWrite(path)) throw PaletteFormatException("$path: a palette is written as a .hex file")
         AtomicFile.write(path) { writeHex(palette, it) }
     }
 
@@ -58,6 +58,9 @@ object PaletteCodec {
         val text = palette.colors.joinToString("") { HexColor.format(it) + "\n" }
         output.write(text.toByteArray(Charsets.UTF_8))
     }
+
+    /** Whether [write] takes [path]: only a `.hex` file. */
+    internal fun canWrite(path: Path): Boolean = extension(path) == "hex"
 
     private fun extension(path: Path): String = path.fileName.toString().substringAfterLast('.', "").lowercase()
 
