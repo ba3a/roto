@@ -24,9 +24,12 @@ class LandingPageTest {
 
     private val marker = Regex("""<div\s+class="section-marker"\s+id="([^"]*)"\s*>\s*</div>""")
 
-    /** HTML comments and fenced code blocks: what looks like a link inside one is not a link. */
+    /**
+     * HTML comments and fenced code blocks: what looks like a link inside one is not a link. A backtick
+     * fence has no further backtick on its line; with one, the line starts an inline code span.
+     */
     private val hidden = Regex(
-        """<!--[\s\S]*?-->|^[ \t]*(`{3,}|~{3,})[\s\S]*?(?:^[ \t]*\1[`~]*[ \t]*$|\z)""",
+        """<!--[\s\S]*?-->|^[ \t]*(`{3,}(?=[^`\n]*$)|~{3,})[\s\S]*?(?:^[ \t]*\1[`~]*[ \t]*$|\z)""",
         RegexOption.MULTILINE,
     )
 
@@ -136,6 +139,16 @@ class LandingPageTest {
             "img/loop.gif", "faq.html?lang=en", "notes.md",
         )
         assertEquals(targets.map { target -> "broken link: '$target'" }, problems(it))
+    }
+
+    @Test
+    fun `an inline triple backtick span at the start of a line does not open a fence`() = site(
+        """
+        ```roto``` renders a profile.
+        ![shot](missing.png)
+        """.trimIndent(),
+    ) {
+        assertEquals(listOf("broken link: 'missing.png'"), problems(it))
     }
 
     @Test
