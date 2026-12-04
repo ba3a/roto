@@ -67,10 +67,9 @@ class RetimeModel(private val target: ClipTarget, clip: Clip, private val base: 
 
     /** Stores the edited retime in the profile and returns the clip as stored; a failure goes to [onProblem], and the result is null. */
     suspend fun save(onProblem: (String?) -> Unit): Clip? {
-        val saved = clip.copy(retime = retime)
-        offUiThread(onProblem) {
-            val repository = target.repository
-            repository.save(target.profileId, repository.load(target.profileId).withClip(saved))
+        val edited = retime
+        val saved = offUiThread(onProblem) {
+            target.repository.updateClip(target.profileId, clip.id) { it.copy(retime = edited) }
         } ?: return null
         clip = saved
         return saved

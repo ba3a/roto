@@ -17,7 +17,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -34,6 +38,7 @@ private class HandoffActions(
     val onPaint: (Clip) -> Unit,
     val onMirror: (Clip, Boolean) -> Unit,
     val onWatch: (Clip) -> Unit,
+    val onSpeed: (Clip, String) -> Unit,
 )
 
 /**
@@ -91,9 +96,13 @@ fun HandoffScreen(model: HandoffModel, onClose: () -> Unit) {
             onPaint = { clip -> scope.launch { model.paint(clip) } },
             onMirror = { clip, mirror -> scope.launch { model.setMirror(clip, mirror) } },
             onWatch = { clip -> scope.launch { model.watch(clip) } },
+            onSpeed = { clip, text -> scope.launch { model.saveGodotSpeed(clip, text) } },
         )
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-            items(state.clips, key = { it.clip.id }) { row -> ClipRow(row, state.busy, actions) }
+            items(state.clips, key = { it.clip.id }) { row ->
+                val refused = state.refusedSpeed?.takeIf { it.clipId == row.clip.id }?.message
+                ClipRow(row, state.busy, refused, actions)
+            }
         }
     }
 }
@@ -132,7 +141,7 @@ private fun WatchedClip(model: HandoffModel) {
 }
 
 @Composable
-private fun ClipRow(row: HandoffClip, busy: String?, actions: HandoffActions) {
+private fun ClipRow(row: HandoffClip, busy: String?, refusedSpeed: String?, actions: HandoffActions) {
     val clip = row.clip
     val rendered = row.art != ArtProgress.NoHandoff
     Column(Modifier.fillMaxWidth()) {
@@ -154,6 +163,9 @@ private fun ClipRow(row: HandoffClip, busy: String?, actions: HandoffActions) {
                 }
             }
         }
+        row.godotSpeed?.let { speed ->
+            GodotSpeedRow(speed, busy, refusedSpeed) { actions.onSpeed(clip, it) }
+        }
         // A clip already opted in keeps its box even once its pair is filmed, so it can be turned off.
         if (clip.mirror || row.mirrorsInto != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -169,6 +181,27 @@ private fun ClipRow(row: HandoffClip, busy: String?, actions: HandoffActions) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+        }
+    }
+}
+
+/** The speed a Godot animation of the clip plays at, to change and save; shown only when Roto has to ask. */
+@Composable
+private fun GodotSpeedRow(speed: Int, busy: String?, refused: String?, onSave: (String) -> Unit) {
+    var text by remember(speed) { mutableStateOf(speed.toString()) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        NumberField(
+            "Godot speed",
+            text,
+            onChange = { text = it },
+            onEnter = { onSave(text) },
+            enabled = busy == null,
+            help = HelpControl.GODOT_SPEED,
+            disabledReason = busy,
+            problem = refused,
+        )
+        Helped(HelpControl.GODOT_SPEED_SAVE, busy) {
+            OutlinedButton(onClick = { onSave(text) }, enabled = busy == null) { Text("Save speed") }
         }
     }
 }

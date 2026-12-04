@@ -9,6 +9,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import com.roto.app.help.HelpControl
 import com.roto.app.help.Helped
 import kotlin.math.roundToInt
@@ -70,6 +72,41 @@ internal fun Radius(
 ) {
     Setting("$label: $value", value.toFloat(), minimum.toFloat()..maximum.toFloat(), help) {
         onChange(it.roundToInt())
+    }
+}
+
+/**
+ * A short field for a number the artist types, kept as [text] until they act on it; Enter runs [onEnter].
+ * A [problem] marks the field as wrong and shows under it.
+ */
+@Composable
+internal fun NumberField(
+    label: String,
+    text: String,
+    onChange: (String) -> Unit,
+    onEnter: () -> Unit,
+    enabled: Boolean = true,
+    help: HelpControl? = null,
+    disabledReason: String? = null,
+    problem: String? = null,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Helped(help, disabledReason) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = onChange,
+                modifier = Modifier.width(Size.numberField).onPreviewKeyEvent { event ->
+                    val confirm = KeyTable.action(event) == KeyAction.Confirm
+                    if (confirm) onEnter()
+                    confirm
+                },
+                enabled = enabled,
+                singleLine = true,
+                isError = problem != null,
+                label = { Text(label) },
+            )
+        }
+        problem?.let { SelectableMessage(it) }
     }
 }
 

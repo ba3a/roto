@@ -432,6 +432,96 @@ class HandoffModelTest {
         assertIs<FlipbookLoad.Disabled>(panel.flipbook!!.load)
     }
 
+    @Test
+    fun `a speed that is not whole is asked for, prefilled with the rounded value`() {
+        render()
+        retimeHandoff(33)
+
+        openGodot()
+
+        assertEquals(30, panel.state.clips.single().godotSpeed)
+    }
+
+    @Test
+    fun `no speed is asked for without godot frames, without a handoff or when it is whole`() {
+        openGodot()
+        assertNull(panel.state.clips.single().godotSpeed)
+
+        render()
+        retimeHandoff(100)
+        refresh()
+        assertNull(panel.state.clips.single().godotSpeed)
+
+        retimeHandoff(33)
+        open(Profile(listOf("skin"), scale, listOf(zoned)))
+        assertNull(panel.state.clips.single().godotSpeed)
+    }
+
+    @Test
+    fun `a saved speed is stored in the profile, shown again and kept by a later retime`() {
+        render()
+        retimeHandoff(33)
+        openGodot()
+        watch(zoned)
+
+        saveSpeed("24")
+
+        assertEquals(24, bench.storedClip().godotSpeed)
+        assertEquals(24, panel.state.clips.single().godotSpeed)
+        openGodot()
+        assertEquals(24, panel.state.clips.single().godotSpeed)
+
+        watch(zoned)
+        saveSpeed("25")
+        assertNotNull(panel.retiming).setSpeed(150)
+        runBlocking { panel.saveRetime() }
+        assertEquals(25, bench.storedClip().godotSpeed)
+        assertEquals(Retime(150), bench.storedClip().retime)
+    }
+
+    @Test
+    fun `a speed below 1 or not a number is refused and not saved`() {
+        render()
+        retimeHandoff(33)
+        openGodot()
+
+        listOf("0", "fast").forEach { text ->
+            saveSpeed(text)
+
+            val refused = assertNotNull(panel.state.refusedSpeed)
+            assertEquals(zoned.id, refused.clipId)
+            assertContains(refused.message, "at least 1")
+            assertNull(bench.storedClip().godotSpeed)
+        }
+
+        saveSpeed("12")
+        assertNull(panel.state.refusedSpeed)
+        assertEquals(12, bench.storedClip().godotSpeed)
+    }
+
+    private fun saveSpeed(text: String) = runBlocking { panel.saveGodotSpeed(panel.state.clips.single().clip, text) }
+
+    /** A panel on the same profile, for a project that also writes Godot frames. */
+    private fun openGodot() {
+        val project = checkNotNull(bench.home.state.project)
+        val formats = listOf(OutputFormat.GodotFrames(PathTemplate("art/{profile}/{profile}")))
+        panel = HandoffModel(
+            ClipTarget(Ffmpeg(bench.runner), bench.repository, "hero"),
+            Project(project.root, project.config.copy(formats = formats)),
+            Editor { },
+            bench.runner,
+            bench.home,
+        )
+        refresh()
+    }
+
+    /** Gives every frame of the handoff the duration [durationMs]. */
+    private fun retimeHandoff(durationMs: Int) {
+        val handoff = bench.repository.folder("hero").handoffFile(zoned)
+        val sprite = AseCodec.read(handoff)
+        AseCodec.write(sprite.copy(frames = sprite.frames.map { it.copy(durationMs = durationMs) }), handoff)
+    }
+
     private fun watch(clip: Clip, mirrored: Boolean = false) = runBlocking { panel.watch(clip, mirrored) }
 
     private fun open(profile: Profile) {

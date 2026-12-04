@@ -148,6 +148,8 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     RENDER_AGAIN(HelpPage.HANDOFF, "Render again"),
     OPEN_IN_EDITOR(HelpPage.HANDOFF, "Open in editor"),
     PUBLISH_MIRRORED(HelpPage.HANDOFF, "Publish mirrored"),
+    GODOT_SPEED(HelpPage.HANDOFF, "Godot speed"),
+    GODOT_SPEED_SAVE(HelpPage.HANDOFF, "Save speed"),
     FLIPBOOK_WATCH(HelpPage.HANDOFF, "Show flipbook"),
     FLIPBOOK_CLOSE(HelpPage.HANDOFF, "Close"),
     FLIPBOOK_PLAY(HelpPage.HANDOFF, "Play"),

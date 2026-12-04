@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.roto.core.ase.AseCodec
 import com.roto.core.export.AnimationExporter
 import com.roto.core.export.ExportSource
+import com.roto.core.export.GodotSpeed
 import com.roto.core.model.ModelClip
 import com.roto.core.model.ModelException
 import com.roto.core.model.ModelRepository
@@ -23,6 +24,7 @@ import com.roto.core.review.ArtLint
 import com.roto.core.review.Flipbook
 import com.roto.core.review.LintContexts
 import com.roto.core.review.LintReport
+import java.io.IOException
 import java.nio.file.Path
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -31,16 +33,26 @@ import kotlin.time.TimeSource
 internal const val RENDER_FIRST = "Render the clip first"
 
 /**
- * One clip on the panel: how far its [art] has come, and the facing it [mirrorsInto], if it may be mirrored.
+ * One clip on the panel: how far its [art] has come, the facing it [mirrorsInto], if it may be mirrored,
+ * and the [godotSpeed] to ask the artist for, if the project needs one.
  *
  * @property clip the clip
  * @property art how far its handoff has been painted
  * @property mirrorsInto the facing it may be mirrored into, or null
+ * @property godotSpeed the stored or suggested Godot speed, or null when there is nothing to ask
  */
-data class HandoffClip(val clip: Clip, val art: ArtProgress, val mirrorsInto: String?) {
+data class HandoffClip(val clip: Clip, val art: ArtProgress, val mirrorsInto: String?, val godotSpeed: Int? = null) {
     /** Why the flipbook and the editor cannot open, or null when they can: the clip has no handoff yet. */
     val notRendered: String? get() = if (art == ArtProgress.NoHandoff) RENDER_FIRST else null
 }
+
+/**
+ * A Godot speed that was not saved.
+ *
+ * @property clipId the id of the clip it was typed for
+ * @property message why it was refused
+ */
+data class RefusedSpeed(val clipId: String, val message: String)
 
 /**
  * What the handoff panel shows: the profile's [clips], what is [running], if anything, a [report] on
@@ -53,6 +65,7 @@ data class HandoffClip(val clip: Clip, val art: ArtProgress, val mirrorsInto: St
  * @property report a report on the last thing done
  * @property message the last thing that went wrong
  * @property publishedFolder the folder the last publish wrote into, or null
+ * @property refusedSpeed the last typed Godot speed, if it was refused
  */
 data class HandoffState(
     val clips: List<HandoffClip> = emptyList(),
@@ -61,6 +74,7 @@ data class HandoffState(
     val report: String? = null,
     val message: String? = null,
     val publishedFolder: Path? = null,
+    val refusedSpeed: RefusedSpeed? = null,
 ) {
     /** The clips a publish takes: those with art on every frame. */
     val finished: List<Clip> get() = clips.filter { it.art.finished }.map { it.clip }
@@ -214,10 +228,37 @@ class HandoffModel(
             val profile = load()
             profile.clips.map { clip ->
                 val art = ArtProgress.of(folder.handoffFile(clip), clip.id)
-                HandoffClip(clip, art, Mirror.target(project.config, profile, clip))
+                HandoffClip(clip, art, Mirror.target(project.config, profile, clip), godotSpeedOf(clip, art))
             }
         }
         if (clips != null) state = state.copy(clips = clips)
+    }
+
+    /** The Godot speed to ask for; a clip whose handoff or retime a publish would refuse has none. */
+    private fun godotSpeedOf(clip: Clip, art: ArtProgress): Int? {
+        if (art !is ArtProgress.Painted) return null
+        return try {
+            GodotSpeed.ask(project.config.formats, clip, folder.handoffFile(clip))
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    /**
+     * Stores [text] as the Godot speed of [clip], so the next publish uses it. A text that is no speed is
+     * not saved, and [HandoffState.refusedSpeed] says why.
+     */
+    suspend fun saveGodotSpeed(clip: Clip, text: String) {
+        if (state.running != null) return
+        state = state.copy(message = null, refusedSpeed = null)
+        val speed = try {
+            GodotSpeed.parse(text)
+        } catch (e: IllegalArgumentException) {
+            state = state.copy(refusedSpeed = RefusedSpeed(clip.id, e.message.orEmpty()))
+            return
+        }
+        working { target.repository.updateClip(target.profileId, clip.id) { it.copy(godotSpeed = speed) } }
+        refresh()
     }
 
     /**
@@ -273,7 +314,7 @@ class HandoffModel(
 
     /** Opts [clip] in to or out of being published mirrored as well. */
     suspend fun setMirror(clip: Clip, mirror: Boolean) {
-        working { target.repository.save(target.profileId, load().withClip(clip.copy(mirror = mirror))) }
+        working { target.repository.updateClip(target.profileId, clip.id) { it.copy(mirror = mirror) } }
         refresh()
     }
 

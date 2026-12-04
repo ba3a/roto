@@ -38,8 +38,8 @@ internal object Size {
     /** Width of a row label in the settings window: 72 dp. */
     val settingsLabel: Dp = 72.dp
 
-    /** Width of a duration field: 120 dp. */
-    val durationField: Dp = 120.dp
+    /** Width of a number field: 120 dp. */
+    val numberField: Dp = 120.dp
 
     /** Thin line or tick: 3 dp. */
     val thin: Dp = 3.dp

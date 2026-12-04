@@ -37,15 +37,18 @@ data class Retime(
         maxOf(1L, (durationMs.toLong() * FULL_SPEED + speedPercent / 2) / speedPercent).toInt()
 
     /** [frames], the art of [clip], picked by [keep] and with durations scaled by the speed. */
-    fun apply(frames: List<ArtFrame>, clip: String): List<ArtFrame> {
-        val picked = keep?.map { index ->
-            if (index !in frames.indices) {
-                throw PublishException("Clip $clip keeps frame $index, but its handoff has ${frames.size} frames")
-            }
-            frames[index]
-        } ?: frames
-        return picked.map { ArtFrame(it.image, duration(it.durationMs)) }
-    }
+    fun apply(frames: List<ArtFrame>, clip: String): List<ArtFrame> =
+        pick(frames, clip).map { ArtFrame(it.image, duration(it.durationMs)) }
+
+    /** The published durations of [clip], whose handoff frames last [paintedMs]: picked and scaled as [apply] does. */
+    fun durations(paintedMs: List<Int>, clip: String): List<Int> = pick(paintedMs, clip).map(::duration)
+
+    private fun <T> pick(frames: List<T>, clip: String): List<T> = keep?.map { index ->
+        if (index !in frames.indices) {
+            throw PublishException("Clip $clip keeps frame $index, but its handoff has ${frames.size} frames")
+        }
+        frames[index]
+    } ?: frames
 }
 
 /** Picks of frames for a [Retime]'s `keep`. */

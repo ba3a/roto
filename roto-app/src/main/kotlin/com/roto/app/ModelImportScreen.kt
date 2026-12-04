@@ -81,7 +81,7 @@ private fun SourceBar(model: ModelImportModel, pickers: Pickers, scope: Coroutin
                 OutlinedTextField(
                     value = state.durationMs.toString(),
                     onValueChange = { text -> text.toIntOrNull()?.let { scope.launch { model.setDuration(it) } } },
-                    modifier = Modifier.width(Size.durationField),
+                    modifier = Modifier.width(Size.numberField),
                     singleLine = true,
                     label = { Text("Frame ms") },
                 )
@@ -143,7 +143,7 @@ private fun RowEditor(model: ModelImportModel, index: Int, row: ModelImportRow) 
                 OutlinedTextField(
                     value = row.durationMs?.toString().orEmpty(),
                     onValueChange = { model.setRowDuration(index, it.take(DIGITS_MAX).toIntOrNull()) },
-                    modifier = Modifier.width(Size.durationField),
+                    modifier = Modifier.width(Size.numberField),
                     singleLine = true,
                     label = { Text("Frame ms") },
                     placeholder = { Text("source") },

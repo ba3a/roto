@@ -55,6 +55,19 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun `a clip is changed as the profile stores it now`() {
+        repository.create("worker_float_tech")
+        repository.save("worker_float_tech", sampleProfile())
+
+        repository.updateClip("worker_float_tech", "idle_SOUTH") { it.copy(godotSpeed = 24) }
+        val changed = repository.updateClip("worker_float_tech", "idle_SOUTH") { it.copy(loop = !it.loop) }
+
+        assertEquals(24, changed.godotSpeed)
+        assertEquals(changed, repository.load("worker_float_tech").clip("idle", "SOUTH"))
+        assertFailsWith<IllegalArgumentException> { repository.updateClip("worker_float_tech", "run_SOUTH") { it } }
+    }
+
+    @Test
     fun `create makes an empty profile with its folders`() {
         val profile = repository.create("worker_float_tech")
 

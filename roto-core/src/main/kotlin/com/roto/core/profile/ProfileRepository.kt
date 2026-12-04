@@ -80,4 +80,19 @@ class ProfileRepository(library: Path, projectId: String) {
     fun save(id: String, profile: Profile) {
         ProfileCodec.write(profile, folder(id).profileFile)
     }
+
+    /**
+     * Applies [change] to the clip [clipId] of profile [id] as `profile.json` holds it now, so nothing
+     * saved since the caller read the clip is lost; returns the clip as saved. A clip the profile no
+     * longer has is an [IllegalArgumentException].
+     */
+    fun updateClip(id: String, clipId: String, change: (Clip) -> Clip): Clip {
+        val profile = load(id)
+        val stored = requireNotNull(profile.clips.firstOrNull { it.id == clipId }) {
+            "$clipId is no longer in the profile"
+        }
+        val changed = change(stored)
+        save(id, profile.withClip(changed))
+        return changed
+    }
 }

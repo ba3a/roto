@@ -16,8 +16,9 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
    The Retimed player shows the result. Press Save retime to keep it.
 7. Optional: to share a clip, press Export animation… beside the flipbook title. Choose the format,
    the scale and the background, then press Export. Show in Explorer, or your system's name for it, shows the file.
-8. Press Publish when every clip you want is ready.
-9. Press Done.
+8. If a clip shows Godot speed, keep the suggested number or type your own, then press Save speed.
+9. Press Publish when every clip you want is ready.
+10. Press Done.
 
 ## Controls
 
@@ -31,6 +32,8 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 | Render again | Renders the handoff file again after a change in setup or draw. It rewrites the `reference` and `draft` layers only. |
 | Open in editor | Opens the clip's handoff file in your editor. It is off until the clip is rendered. |
 | Publish mirrored | Also publishes this clip, flipped, as the facing it mirrors. It never replaces a facing that you filmed. |
+| Godot speed | Sets the frames per second of this clip's Godot animation. It shows only when the project writes Godot frames and the clip's durations, after its retime, give no whole number. It starts at your saved number, else at the exact value rounded half up, at least 1. Your frame timing stays exact at any speed. |
+| Save speed | Stores the typed speed in the profile, so the next publish uses it. Enter in the field does the same. A number below 1, or text that is no whole number, is refused and not saved. |
 | Show flipbook | Plays this clip at its real frame durations. Each frame shows your art where you painted, else the draft, else the reference. |
 | Close | Closes the flipbook. |
 | Play | Plays or pauses the clip with Space. A clip that loops starts again after its last frame. |
@@ -67,7 +70,7 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 |---|---|
 | Space | Plays or pauses the flipbook. |
 | Left, Right | Steps the flipbook to the previous or next frame. |
-| Enter | Exports, in the export dialog. |
+| Enter | Exports, in the export dialog. In the Godot speed field, saves the speed. |
 | Esc | Closes the export dialog. |
 
 ## Tips and problems

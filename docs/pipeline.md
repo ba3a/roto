@@ -129,10 +129,10 @@ trimmed, rotated or padded. A side over 16384 px is refused. `layout` is `array`
 A `SpriteFrames` resource references the published PNGs, so it needs no sheet. A `res://` path is the
 frame's path from the project root. When the Godot project is a subfolder, `resRoot` names it and is
 removed from the start of each path; a frame outside it is refused. An animation's `speed` is 1000 divided
-by the greatest common divisor of its durations. When that is not a whole number, the speed is the clip's
-`godotSpeed` from `profile.json`, else the value rounded half up and at least 1. Each frame's duration keeps
-the timing exact. A mirrored facing uses the filmed clip's speed, a variant its base's. The file has no
-`uid`.
+by the greatest common divisor of its durations. When that is not a whole number, the app's handoff screen
+asks for the speed; the speed is the clip's `godotSpeed` from `profile.json`, else the value rounded half
+up and at least 1. Each frame's duration keeps the timing exact. A mirrored facing uses the filmed clip's
+speed, a variant its base's. The file has no `uid`.
 
 A publish rebuilds the engine files that hold a clip it published. Each is built from the published frames
 and manifests of every current clip and opted-in mirrored facing that shares it, so publishing one clip
