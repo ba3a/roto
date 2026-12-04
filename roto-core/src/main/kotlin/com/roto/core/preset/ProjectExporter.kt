@@ -20,7 +20,7 @@ object ProjectExporter {
         return try {
             ProjectPreset(
                 name, description, config.facings, config.mirrorPairs, config.actions, config.canvas,
-                recognised.layout, recognised.folder, colours.palette, colours.ramps,
+                recognised.layout, recognised.folder, colours.palette, colours.ramps, config.formats,
             )
         } catch (e: IllegalArgumentException) {
             throw PresetException(e.message ?: "Invalid preset", e)

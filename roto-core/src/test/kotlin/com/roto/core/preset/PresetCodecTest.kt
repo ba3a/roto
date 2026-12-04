@@ -1,16 +1,20 @@
 package com.roto.core.preset
 
+import com.roto.core.export.SheetLayout
 import com.roto.core.palette.Palette
 import com.roto.core.palette.Ramp
 import com.roto.core.palette.RampSet
 import com.roto.core.project.Canvas
 import com.roto.core.project.MirrorPair
+import com.roto.core.project.OutputFormat
+import com.roto.core.template.PathTemplate
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 
 class PresetCodecTest {
     private val dark = 0xFF202020.toInt()
@@ -37,6 +41,32 @@ class PresetCodecTest {
     @Test
     fun `the layout is written by its lowercase key`() {
         assertContains(encode(preset.info).toString(Charsets.UTF_8), "\"layout\": \"one-folder-per-profile\"")
+    }
+
+    private val sheet = OutputFormat.Sheet(PathTemplate("art/{profile}_sheet"), SheetLayout.HASH, 512)
+
+    @Test
+    fun `formats round trip`() {
+        val info = preset.copy(formats = listOf(sheet)).info
+
+        assertEquals(listOf(sheet), PresetCodec.read(ByteArrayInputStream(encode(info))).formats)
+    }
+
+    @Test
+    fun `an absent formats field reads as empty`() {
+        val text = encode(preset.info).toString(Charsets.UTF_8)
+        val without = text.replace(Regex(",\\s*\"formats\": \\[]"), "")
+
+        assertFalse("formats" in without)
+        assertEquals(emptyList(), read(without).formats)
+    }
+
+    @Test
+    fun `an unknown format type or a path outside the project is refused`() {
+        val text = encode(preset.copy(formats = listOf(sheet)).info).toString(Charsets.UTF_8)
+
+        assertFailsWith<PresetException> { read(text.replace("\"sheet\"", "\"nope\"")) }
+        assertFailsWith<PresetException> { read(text.replace("art/{profile}_sheet", "../{profile}_sheet")) }
     }
 
     @Test

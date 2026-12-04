@@ -5,6 +5,8 @@ import com.roto.core.palette.Ramp
 import com.roto.core.palette.RampSet
 import com.roto.core.project.Canvas
 import com.roto.core.project.MirrorPair
+import com.roto.core.project.OutputFormat
+import com.roto.core.template.PathTemplate
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry
@@ -101,6 +103,19 @@ class PresetBundleTest {
         val file = folder.resolve("a.rotopreset")
         PresetBundle.write(preset, file)
         assertEquals(preset, PresetBundle.read(file))
+    }
+
+    @Test
+    fun `formats travel inside the three entries with identical bytes`() {
+        val withSheet = preset.copy(formats = listOf(OutputFormat.Sheet(PathTemplate("art/{profile}_sheet"))))
+        val a = folder.resolve("a.rotopreset")
+        val b = folder.resolve("b.rotopreset")
+        PresetBundle.write(withSheet, a)
+        PresetBundle.write(withSheet, b)
+
+        assertContentEquals(Files.readAllBytes(a), Files.readAllBytes(b))
+        ZipFile(a.toFile()).use { assertEquals(3, it.size()) }
+        assertEquals(withSheet, PresetBundle.read(a))
     }
 
     @Test

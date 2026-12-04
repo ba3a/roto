@@ -3,6 +3,7 @@ package com.roto.core.preset
 import com.roto.core.json.SourceStringSerializer
 import com.roto.core.project.Canvas
 import com.roto.core.project.MirrorPair
+import com.roto.core.project.OutputFormat
 import com.roto.core.project.ProjectConfig
 import kotlinx.serialization.Serializable
 
@@ -23,6 +24,7 @@ private const val PROBE_ID = "preset"
  * @property canvas the canvas every published frame is drawn on
  * @property layout the named layout of published frames, written by its [OutputLayout.key]
  * @property outputFolder the folder inside the project the layout is built under
+ * @property formats the files wanted beside the published frames
  */
 @Serializable
 data class PresetInfo(
@@ -34,6 +36,7 @@ data class PresetInfo(
     val canvas: Canvas,
     val layout: @Serializable(with = OutputLayoutSerializer::class) OutputLayout,
     val outputFolder: String,
+    val formats: List<OutputFormat> = emptyList(),
 ) {
     init {
         require(name.isNotBlank()) { "A preset needs a name" }
@@ -53,6 +56,7 @@ data class PresetInfo(
             canvas = canvas,
             output = templates.output,
             manifest = templates.manifest,
+            formats = formats,
         )
     }
 }

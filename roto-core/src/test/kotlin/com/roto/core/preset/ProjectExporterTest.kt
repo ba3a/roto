@@ -5,6 +5,7 @@ import com.roto.core.palette.Ramp
 import com.roto.core.palette.RampSet
 import com.roto.core.project.Canvas
 import com.roto.core.project.MirrorPair
+import com.roto.core.project.OutputFormat
 import com.roto.core.project.Project
 import com.roto.core.project.ProjectConfigCodec
 import com.roto.core.template.PathTemplate
@@ -33,6 +34,19 @@ class ProjectExporterTest {
 
             assertEquals(preset, ProjectExporter.export(project, preset.name, preset.description))
         }
+    }
+
+    @Test
+    fun `export then scaffold keeps the formats`() {
+        val formats = listOf(OutputFormat.Sheet(PathTemplate("sheets/{profile}"), maxWidth = 512))
+        val preset = preset(OutputLayout.ONE_FOLDER_PER_CLIP, "art").copy(formats = formats)
+        val source = ProjectScaffolder.scaffold(preset, "game", Files.createTempDirectory("export"))
+
+        val exported = ProjectExporter.export(source, preset.name, preset.description)
+        val copy = ProjectScaffolder.scaffold(exported, "copy", Files.createTempDirectory("export"))
+
+        assertEquals(formats, source.config.formats)
+        assertEquals(formats, copy.config.formats)
     }
 
     @Test

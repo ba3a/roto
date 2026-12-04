@@ -5,6 +5,7 @@ import com.roto.core.palette.Palette
 import com.roto.core.palette.RampSet
 import com.roto.core.project.Canvas
 import com.roto.core.project.MirrorPair
+import com.roto.core.project.OutputFormat
 import com.roto.core.project.ProjectConfig
 
 /** Where a scaffolded project keeps its palette, relative to the project root. */
@@ -15,7 +16,7 @@ internal const val PRESET_RAMPS_PATH = "roto/ramps.json"
 
 /**
  * Everything in a project setup that is not the project's identity: facings, mirror pairs, actions,
- * canvas, output layout, palette and ramps. It holds no id, no project folder and no `afterPublish`,
+ * canvas, output layout, output formats, palette and ramps. It holds no id, no project folder and no `afterPublish`,
  * so sharing one never makes Roto run a command. Validated on construction by building the
  * [ProjectConfig] it would give, and by checking that every ramp colour and the outline are in the
  * palette. Throws [IllegalArgumentException] naming the problem.
@@ -30,6 +31,7 @@ internal const val PRESET_RAMPS_PATH = "roto/ramps.json"
  * @property outputFolder the folder inside the project the layout is built under
  * @property palette the project's palette
  * @property ramps the project's ramps, every colour one of [palette]'s
+ * @property formats the files wanted beside the published frames
  */
 data class ProjectPreset(
     val name: String,
@@ -42,6 +44,7 @@ data class ProjectPreset(
     val outputFolder: String,
     val palette: Palette,
     val ramps: RampSet,
+    val formats: List<OutputFormat> = emptyList(),
 ) {
     init {
         info
@@ -59,7 +62,9 @@ data class ProjectPreset(
 
     /** The preset without its palette and ramps: what `preset.json` holds. */
     val info: PresetInfo
-        get() = PresetInfo(name, description, facings, mirrorPairs, actions, canvas, layout, outputFolder)
+        get() = PresetInfo(
+            name, description, facings, mirrorPairs, actions, canvas, layout, outputFolder, formats,
+        )
 
     /** The [ProjectConfig] for a project called [id]: this preset's setup, no `afterPublish`. */
     fun toConfig(id: String): ProjectConfig = info.toConfig(id)
@@ -70,7 +75,7 @@ data class ProjectPreset(
         fun of(info: PresetInfo, palette: Palette, ramps: RampSet): ProjectPreset =
             ProjectPreset(
                 info.name, info.description, info.facings, info.mirrorPairs, info.actions, info.canvas,
-                info.layout, info.outputFolder, palette, ramps,
+                info.layout, info.outputFolder, palette, ramps, info.formats,
             )
     }
 }

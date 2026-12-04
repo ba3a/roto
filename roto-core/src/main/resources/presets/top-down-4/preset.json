@@ -10,5 +10,6 @@
     "groundRow": 14
   },
   "layout": "one-folder-per-clip",
-  "outputFolder": "frames"
+  "outputFolder": "frames",
+  "formats": []
 }

@@ -6,6 +6,8 @@ import com.roto.core.palette.Ramp
 import com.roto.core.palette.RampSet
 import com.roto.core.project.Canvas
 import com.roto.core.project.MirrorPair
+import com.roto.core.project.OutputFormat
+import com.roto.core.template.PathTemplate
 import com.roto.core.template.Template
 import java.io.IOException
 import java.nio.file.Files
@@ -38,6 +40,15 @@ class ProjectScaffolderTest {
         assertEquals("game", project.config.id)
         assertEquals(preset.palette, ProjectPalette.load(project).palette)
         assertEquals(preset.ramps, ProjectPalette.load(project).ramps)
+    }
+
+    @Test
+    fun `the preset's formats are written into roto json`() {
+        val formats = listOf(OutputFormat.Sheet(PathTemplate("art/{profile}_sheet")))
+
+        val project = ProjectScaffolder.scaffold(preset.copy(formats = formats), "game", folder())
+
+        assertEquals(formats, project.config.formats)
     }
 
     @Test
