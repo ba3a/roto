@@ -48,6 +48,7 @@ internal fun sampleProfile() = Profile(
             ),
             mirror = true,
             retime = Retime(speedPercent = 150, keep = listOf(0, 2, 2, 5)),
+            godotSpeed = 24,
         ),
         Clip(action = "walk", facing = "NORTH", source = "IMG_0413.MOV", trim = TimeRange(0, 3_000)),
         Clip(

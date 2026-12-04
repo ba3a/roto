@@ -104,6 +104,8 @@ data class Profile(
  * @property mirror whether the clip is also published mirrored, as the facing paired with it
  * @property model the key of the profile's model clip this clip follows, or null for none
  * @property retime how the finished art is sped up, slowed or thinned when published
+ * @property godotSpeed the frames per second the artist chose for a Godot animation whose own speed is not
+ * whole, or null for the rounded suggestion
  */
 @Serializable
 data class Clip(
@@ -125,6 +127,7 @@ data class Clip(
     val mirror: Boolean = false,
     val model: String? = null,
     val retime: Retime = Retime(),
+    val godotSpeed: Int? = null,
 ) {
     /** `<action>_<facing>`: names the clip's handoff file and its published manifest's source clip. */
     val id: String get() = "${action}_$facing"
@@ -139,6 +142,7 @@ data class Clip(
         require(!isStill || plate is PlateSource.Photo) { "The still $id needs a photo of the empty wall as its plate" }
         model?.let { SafeName.validate(it, "model") }
         markers?.let { KeyFrames(it) }
+        require(godotSpeed == null || godotSpeed >= 1) { "Clip $id has a Godot speed of $godotSpeed, below 1" }
         require(retime.negativeKeep == null) {
             "Clip $id keeps frame ${retime.negativeKeep}, which is before the first"
         }

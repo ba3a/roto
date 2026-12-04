@@ -63,7 +63,7 @@ class ProfileCodecTest {
             .plus(listOf("markers", "zoning", "zones", "name", "ramp", "samples", "x", "y"))
             .plus(listOf("shading", "lowPercentile", "highPercentile", "draft", "dither", "hold"))
             .plus(listOf("loop", "mirror", "model"))
-            .plus(listOf("retime", "speedPercent", "keep"))
+            .plus(listOf("retime", "speedPercent", "keep", "godotSpeed"))
             .forEach { assertContains(text, "\"$it\"") }
         assertContains(text, "\"type\": \"emptyRange\"")
         assertContains(text, "\"type\": \"clipMedian\"")
@@ -98,6 +98,7 @@ class ProfileCodecTest {
         assertEquals(ShadeSettings(), profile.clips.single().shading)
         assertEquals(DraftSettings(), profile.clips.single().draft)
         assertEquals(Retime(), profile.clips.single().retime)
+        assertEquals(null, profile.clips.single().godotSpeed)
         assertEquals(Profile(), read("{}"))
     }
 
@@ -119,6 +120,7 @@ class ProfileCodecTest {
         assertFailsWith<ProfileException> { read(valid.replace("\"hold\": 2", "\"hold\": 9")) }
         assertFailsWith<ProfileException> { read(valid.replace("\"hold\": 2", "\"hold\": -1")) }
         assertFailsWith<ProfileException> { read(valid.replace("\"hold\"", "\"holds\"")) }
+        assertFailsWith<ProfileException> { read(valid.replace("\"godotSpeed\": 24", "\"godotSpeed\": 0")) }
         val negative = assertFailsWith<ProfileException> { read(valid.replace("\"keep\": [", "\"keep\": [-3,")) }
         assertContains(negative.message.orEmpty(), "walk_EAST")
         assertContains(negative.message.orEmpty(), "-3")
