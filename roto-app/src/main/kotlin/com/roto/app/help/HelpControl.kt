@@ -212,6 +212,7 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     OUTPUT_FOLDER(HelpPage.WIZARD, "Folder inside the project"),
     LAYOUT(HelpPage.WIZARD, "Layout"),
     SPRITE_SHEET(HelpPage.WIZARD, "Sprite sheet with JSON"),
+    GODOT_FRAMES(HelpPage.WIZARD, "Godot frames"),
     ADVANCED(HelpPage.WIZARD, "Show advanced"),
     OUTPUT_TEMPLATE(HelpPage.WIZARD, "Output template"),
     MANIFEST_TEMPLATE(HelpPage.WIZARD, "Manifest template"),

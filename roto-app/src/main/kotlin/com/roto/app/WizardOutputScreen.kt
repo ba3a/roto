@@ -68,17 +68,23 @@ internal fun OutputStep(model: WizardModel, pickers: Pickers) {
             }
         }
         Section("Also write") {
-            Helped(HelpControl.SPRITE_SHEET) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = model.writesSheet, onCheckedChange = model::setSheet)
-                    Text("Sprite sheet with JSON", style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            FormatCheckbox(HelpControl.SPRITE_SHEET, "Sprite sheet with JSON", model.writesSheet, model::setSheet)
+            FormatCheckbox(HelpControl.GODOT_FRAMES, "Godot frames", model.writesGodotFrames, model::setGodotFrames)
         }
         Helped(HelpControl.ADVANCED) {
             TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "Hide advanced" else "Show advanced") }
         }
         if (advanced) AdvancedFields(model)
+    }
+}
+
+@Composable
+private fun FormatCheckbox(help: HelpControl, label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Helped(help) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = checked, onCheckedChange = onChange)
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 

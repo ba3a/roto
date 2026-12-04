@@ -56,14 +56,14 @@ class SheetPublishTest : EnginePublishTest() {
     }
 
     @Test
-    fun `the default sheet publishes beside the frames and manifests of every layout`() {
+    fun `the default format entries publish beside the frames and manifests of every layout`() {
         for (layout in OutputLayout.entries) {
             val folder = "art/${layout.key}"
             val templates = layout.templates(folder)
             val config = sampleConfig().copy(
                 output = templates.output,
                 manifest = templates.manifest,
-                formats = listOf(OutputLayout.defaultSheet(folder)),
+                formats = listOf(OutputLayout.defaultSheet(folder), OutputLayout.defaultGodotFrames(folder)),
             )
 
             val report = publish(Project(root, config))
@@ -71,6 +71,7 @@ class SheetPublishTest : EnginePublishTest() {
             assertEquals(report.files.distinct(), report.files)
             assertTrue(root.resolve("$folder/worker/walk_WEST_sheet.png").exists())
             assertTrue(root.resolve("$folder/worker/walk_WEST_sheet.json").exists())
+            assertTrue(root.resolve("$folder/worker/worker.tres").exists())
         }
     }
 

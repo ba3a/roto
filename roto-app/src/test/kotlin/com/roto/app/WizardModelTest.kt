@@ -380,6 +380,71 @@ class WizardModelTest {
         )
     }
 
+    @Test
+    fun theGodotBoxAddsTheDefaultEntryAndRemovesGodotEntries() {
+        toOutputStep()
+        model.editOutputFolder("art")
+        assertFalse(model.writesGodotFrames)
+        model.setGodotFrames(true)
+        model.setGodotFrames(true)
+        assertTrue(model.writesGodotFrames)
+        assertFalse(model.writesSheet)
+        assertEquals(listOf<OutputFormat>(OutputLayout.defaultGodotFrames("art")), model.state.formats)
+        assertEquals(listOf("Godot frames"), model.alsoWritten)
+        assertTrue(model.canNext)
+        model.setGodotFrames(false)
+        assertFalse(model.writesGodotFrames)
+        assertEquals(emptyList(), model.state.formats)
+    }
+
+    @Test
+    fun bothBoxesFollowTheFolderAndTheLayoutAndUncheckAlone() {
+        toOutputStep()
+        model.setSheet(true)
+        model.setGodotFrames(true)
+        model.editOutputFolder("../up")
+        model.editOutputFolder("art/out")
+        model.chooseLayout(OutputLayout.ONE_FOLDER_PER_PROFILE)
+        assertEquals(
+            listOf(OutputLayout.defaultSheet("art/out"), OutputLayout.defaultGodotFrames("art/out")),
+            model.state.formats,
+        )
+        assertEquals(listOf("Sprite sheet with JSON", "Godot frames"), model.alsoWritten)
+        assertTrue(model.canNext)
+        model.setSheet(false)
+        assertEquals(listOf<OutputFormat>(OutputLayout.defaultGodotFrames("art/out")), model.state.formats)
+    }
+
+    @Test
+    fun aPresetsCustomGodotFramesAreLoadedAndKept() {
+        val custom = OutputFormat.GodotFrames(PathTemplate("godot/{profile}"), "godot")
+        model.choosePreset(presetWith(custom))
+        assertTrue(model.writesGodotFrames)
+        model.editOutputFolder("art")
+        assertEquals(listOf<OutputFormat>(custom), model.state.formats)
+    }
+
+    @Test
+    fun aPresetsDefaultGodotFramesFollowTheFolder() {
+        val folder = model.presets.first().preset.outputFolder
+        model.choosePreset(presetWith(OutputLayout.defaultGodotFrames(folder)))
+        model.editOutputFolder("art")
+        assertEquals(listOf<OutputFormat>(OutputLayout.defaultGodotFrames("art")), model.state.formats)
+    }
+
+    @Test
+    fun createWritesTheGodotFramesFormat() {
+        val folder = reviewReady()
+        model.back()
+        model.setGodotFrames(true)
+        model.next()
+        assertNotNull(runBlocking { model.create() }, model.state.message)
+        assertEquals(
+            listOf<OutputFormat>(OutputLayout.defaultGodotFrames(model.state.outputFolder)),
+            ProjectConfigCodec.read(folder.resolve("roto.json")).formats,
+        )
+    }
+
     /** The first built-in preset, asking for [formats]. */
     private fun presetWith(vararg formats: OutputFormat): LibraryPreset {
         val first = model.presets.first()

@@ -66,6 +66,16 @@ enum class OutputLayout(val key: String, private val outputSuffix: String, priva
             return OutputFormat.Sheet(PathTemplate("$folder/{profile}/{action}_{facing}_sheet"))
         }
 
+        /**
+         * The Godot frames entry a project gets when it asks for them without naming a path: one resource
+         * per profile, `<folder>/{profile}/{profile}`, with `res://` at the project root. Throws
+         * [IllegalArgumentException] for a [folder] that [templates] would refuse.
+         */
+        fun defaultGodotFrames(folder: String): OutputFormat.GodotFrames {
+            RelativePath.validate(folder, "Output folder")
+            return OutputFormat.GodotFrames(PathTemplate("$folder/{profile}/{profile}"))
+        }
+
         /** The layout named [key] in `preset.json`; throws [IllegalArgumentException] for an unknown key. */
         fun fromKey(key: String): OutputLayout =
             requireNotNull(entries.firstOrNull { it.key == key }) {

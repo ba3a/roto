@@ -75,7 +75,7 @@ Roto works with any game engine. It saves your frames as plain PNG files, with a
 - Mirror a finished direction to make its opposite, such as left from right.
 - Make a recolour, such as a second outfit or a team colour, from finished art. No new filming.
 - Get sprite sheets on every publish, with the JSON that Aseprite writes. Tick one box in the setup wizard to get one sheet per clip. A developer can ask for one per character or for everything in the project's settings file.
-- Use Godot? A developer can ask in the same file for a `SpriteFrames` resource, rebuilt on every publish with one animation for each published clip and your frame timing.
+- Use Godot? Tick one box in the setup wizard to get a `SpriteFrames` resource for each character, rebuilt on every publish with one animation for each published clip and your frame timing.
 - Save a clip as an animated GIF, APNG or WebP to share it, up to 16 times larger with sharp pixels, on a transparent or one-colour background. One button beside the player does it. No screen recording. WebP uses ffmpeg, so its bytes are the same only with the same ffmpeg version.
 
 **Always the same result**
@@ -100,7 +100,7 @@ No. Your painting lives on its own layer. Roto never changes it.
 No. The app has buttons and a built-in help (press F1). A command-line tool exists for people who want to automate things. You can ignore it.
 
 **Which game engine does it work with?**
-Any. Roto saves PNG frames and a small data file into a folder you choose. A developer can have it also write sprite sheets with Aseprite-style JSON, which many engines and libraries read, or a `SpriteFrames` file for Godot. If your project needs an extra step after saving, a developer can add one command that runs after each publish.
+Any. Roto saves PNG frames and a small data file into a folder you choose. It can also write sprite sheets with Aseprite-style JSON, which many engines and libraries read, or a `SpriteFrames` file for Godot. The setup wizard has a box for each. If your project needs an extra step after saving, a developer can add one command that runs after each publish.
 
 **Which painting program do I need?**
 Aseprite or LibreSprite. Roto saves its drafts as `.ase` files, which both open.

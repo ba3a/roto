@@ -52,6 +52,7 @@ The wizard sets up a project from a preset. It has seven steps: Preset, Name and
 | Folder inside the project | The folder for published frames, as a path inside the project. |
 | Layout | Chooses one folder for each clip, or one folder for each profile. |
 | Sprite sheet with JSON | Also writes a sprite sheet with its JSON on every publish. Each clip gets its own sheet in the profile's folder under the output folder. A preset may place its sheets elsewhere, and unchecking drops them. |
+| Godot frames | Also writes a Godot `SpriteFrames` file on every publish. Each profile gets one file in its folder under the output folder, and `res://` starts at the project folder. A preset may set other paths, and unchecking drops them. |
 | Show advanced | Shows or hides the template fields. |
 | Output template | The path of each published frame. It may use the `{variable}` placeholders. |
 | Manifest template | The path of each clip's manifest. It may use the `{variable}` placeholders. |

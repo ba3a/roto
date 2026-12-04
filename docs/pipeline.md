@@ -107,8 +107,8 @@ file, belongs there.
 
 `formats` in `roto.json` asks for files beside the published frames. Without it, publish writes frames and
 manifests only. The types are `sheet`, a sprite sheet with Aseprite-style JSON, and `godot-frames`, a
-Godot `SpriteFrames` resource. The wizard's **Sprite sheet with JSON** box adds the `sheet` entry below,
-under the chosen output folder.
+Godot `SpriteFrames` resource. The wizard's **Sprite sheet with JSON** and **Godot frames** boxes add the
+entries below, under the chosen output folder.
 
 ```json
 "formats": [

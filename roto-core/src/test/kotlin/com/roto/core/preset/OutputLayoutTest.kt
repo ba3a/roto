@@ -55,6 +55,14 @@ class OutputLayoutTest {
     }
 
     @Test
+    fun `the default Godot frames are one file per profile in its folder`() {
+        assertEquals(
+            OutputFormat.GodotFrames(PathTemplate("raw-art/{profile}/{profile}"), ""),
+            OutputLayout.defaultGodotFrames("raw-art"),
+        )
+    }
+
+    @Test
     fun `custom templates are not recognised`() {
         val custom = PathTemplate("art/{profile}_{action}_{facing}_{frame:000}.png")
         val manifest = PathTemplate("art/{profile}_{action}_{facing}.json")
@@ -81,6 +89,7 @@ class OutputLayoutTest {
             for (folder in listOf("..", "a/../b", "a\\b", "/abs", "art/", "")) {
                 assertFailsWith<IllegalArgumentException>(folder) { layout.templates(folder) }
                 assertFailsWith<IllegalArgumentException>(folder) { OutputLayout.defaultSheet(folder) }
+                assertFailsWith<IllegalArgumentException>(folder) { OutputLayout.defaultGodotFrames(folder) }
             }
         }
     }

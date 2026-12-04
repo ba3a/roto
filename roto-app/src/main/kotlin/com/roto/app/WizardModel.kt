@@ -331,18 +331,18 @@ class WizardModel(private val library: PresetLibrary) {
     /** Whether each publish also writes a sprite sheet. */
     val writesSheet: Boolean get() = state.formats.any { it is OutputFormat.Sheet }
 
+    /** Whether each publish also writes Godot frames. */
+    val writesGodotFrames: Boolean get() = state.formats.any { it is OutputFormat.GodotFrames }
+
     /** What each publish writes beside the frames and manifests, in plain words. */
     val alsoWritten: List<String> get() = state.formats.map(::formatName).distinct()
 
     /** Asks for the default sprite sheet when [wanted] and there is none; otherwise drops every sheet. */
-    fun setSheet(wanted: Boolean) =
-        edit(WizardGroup.Output) { s ->
-            when {
-                !wanted -> s.copy(formats = s.formats.filterNot { it is OutputFormat.Sheet })
-                writesSheet -> s
-                else -> s.copy(formats = s.formats + OutputLayout.defaultSheet(s.formatsFolder))
-            }
-        }
+    fun setSheet(wanted: Boolean) = setFormat<OutputFormat.Sheet>(wanted, OutputLayout::defaultSheet)
+
+    /** Asks for the default Godot frames when [wanted] and there are none; otherwise drops every such entry. */
+    fun setGodotFrames(wanted: Boolean) =
+        setFormat<OutputFormat.GodotFrames>(wanted, OutputLayout::defaultGodotFrames)
 
     /** The files [create] writes, in the order it writes them; empty until a folder is chosen. */
     val files: List<Path>
@@ -405,6 +405,15 @@ class WizardModel(private val library: PresetLibrary) {
         state = check(changed.copy(edited = changed.edited + group), notice)
     }
 
+    private inline fun <reified T : OutputFormat> setFormat(wanted: Boolean, crossinline default: (String) -> T) =
+        edit(WizardGroup.Output) { s ->
+            when {
+                !wanted -> s.copy(formats = s.formats.filterNot { it is T })
+                s.formats.any { it is T } -> s
+                else -> s.copy(formats = s.formats + default(s.formatsFolder))
+            }
+        }
+
     private fun editOutput(change: (WizardState) -> WizardState) =
         edit(WizardGroup.Output) { s ->
             val changed = change(s)
@@ -423,8 +432,11 @@ class WizardModel(private val library: PresetLibrary) {
 
     /** [formats] with each entry that is still the default under [from] replaced by the default under [to]. */
     private fun movedDefaults(formats: List<OutputFormat>, from: String, to: String): List<OutputFormat> {
-        val old = OutputLayout.defaultSheet(from)
-        return formats.map { if (it == old) OutputLayout.defaultSheet(to) else it }
+        val moved = mapOf<OutputFormat, OutputFormat>(
+            OutputLayout.defaultSheet(from) to OutputLayout.defaultSheet(to),
+            OutputLayout.defaultGodotFrames(from) to OutputLayout.defaultGodotFrames(to),
+        )
+        return formats.map { moved[it] ?: it }
     }
 
     private fun buildRamp(name: String, picked: List<Int>, replacing: String?): Ramp? {

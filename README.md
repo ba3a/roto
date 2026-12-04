@@ -17,8 +17,9 @@ output.
 
 1. Start the desktop app (`./gradlew :roto-app:run`) and choose **Start from a preset**.
 2. Click through the wizard: pick a preset, name the project and its folder, set facings, actions,
-   canvas, colours, where published frames go and whether sprite sheets go with them. Roto writes `roto.json`, `roto/palette.hex` and
-   `roto/ramps.json` for you; you never edit them by hand.
+   canvas, colours, where published frames go and whether sprite sheets or Godot frames go with them.
+   Roto writes `roto.json`, `roto/palette.hex` and `roto/ramps.json` for you; you never edit them by
+   hand.
 3. Import a clip, set it up, draw, then hand off and publish (see below).
 
 Already have a project folder with a `roto.json`? Choose **Open a project folder**. To share your
