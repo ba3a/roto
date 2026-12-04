@@ -1,5 +1,6 @@
 package com.roto.core.project
 
+import com.roto.core.template.PathTemplate
 import java.nio.file.Path
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -48,6 +49,32 @@ class ProjectTest {
         assertEquals(clip.resolve("000.png"), project.frameFile("worker_float_tech", "walk", "EAST", 0))
         assertEquals(clip.resolve("011.png"), project.frameFile("worker_float_tech", "walk", "EAST", 11))
         assertEquals(clip.resolve("clip.json"), project.manifestFile("worker_float_tech", "walk", "EAST"))
+    }
+
+    @Test
+    fun `format files resolve by the format's path plus the extension`() {
+        val project = Project(root, sampleConfig())
+        val perClip = OutputFormat.Sheet(PathTemplate("art/{profile}/{action}_{facing:lower}"))
+        val shared = OutputFormat.Sheet(PathTemplate("art/all"))
+
+        assertEquals(
+            project.root.resolve("art").resolve("worker").resolve("walk_east.png"),
+            project.formatFile(perClip, "worker", "walk", "EAST", "png"),
+        )
+        assertEquals(
+            project.root.resolve("art").resolve("all.json"),
+            project.formatFile(shared, "worker", "walk", "EAST", "json"),
+        )
+    }
+
+    @Test
+    fun `a format file cannot leave its place through a value or the extension`() {
+        val project = Project(root, sampleConfig())
+        val format = OutputFormat.Sheet(PathTemplate("art/{profile}"))
+
+        assertFailsWith<IllegalArgumentException> { project.formatFile(format, "a/b", "walk", "EAST", "png") }
+        assertFailsWith<IllegalArgumentException> { project.formatFile(format, "worker", "walk", "EAST", "/png") }
+        assertFailsWith<IllegalArgumentException> { project.formatFile(format, "worker", "run", "EAST", "png") }
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.roto.core.project
 
+import com.roto.core.template.PathTemplate
 import com.roto.core.template.RelativePath
 import com.roto.core.template.TemplateValues
 import java.nio.file.Path
@@ -31,6 +32,18 @@ class Project(root: Path, val config: ProjectConfig) {
     fun manifestFile(profile: String, action: String, facing: String): Path {
         requireKnown(action, facing)
         return config.manifest.resolve(root, TemplateValues(profile, action, facing))
+    }
+
+    /**
+     * The [extension] file of [format] that holds [profile]'s [action] clip facing [facing]. The
+     * extension is letters and digits, without a dot.
+     */
+    fun formatFile(format: OutputFormat, profile: String, action: String, facing: String, extension: String): Path {
+        requireKnown(action, facing)
+        require(extension.isNotEmpty() && extension.all(Char::isLetterOrDigit)) {
+            "A file extension is letters and digits, was '$extension'"
+        }
+        return PathTemplate("${format.path}.$extension").resolve(root, TemplateValues(profile, action, facing))
     }
 
     /** The `afterPublish` command for [profile], arguments expanded; empty when none is configured. */

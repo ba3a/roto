@@ -8,5 +8,8 @@
   "canvas": { "width": 40, "height": 60, "groundRow": 59 },
   "output": "raw-art/{profile}/{action}_{facing:lower}/{frame:000}.png",
   "manifest": "raw-art/{profile}/{action}_{facing:lower}/clip.json",
-  "afterPublish": ["./gradlew.bat", ":editor:syncSkin", "--args={profile}"]
+  "afterPublish": ["./gradlew.bat", ":editor:syncSkin", "--args={profile}"],
+  "formats": [
+    { "type": "sheet", "path": "art/{profile}/{action}_{facing:lower}", "layout": "hash", "maxWidth": 1024 }
+  ]
 }

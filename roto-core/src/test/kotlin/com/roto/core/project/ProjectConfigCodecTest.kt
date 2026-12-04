@@ -1,5 +1,7 @@
 package com.roto.core.project
 
+import com.roto.core.export.SheetLayout
+import com.roto.core.template.PathTemplate
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -57,15 +59,17 @@ class ProjectConfigCodecTest {
         assertEquals('\n', text.last())
         listOf(
             "\"id\"", "\"palette\"", "\"ramps\"", "\"facings\"", "\"mirrorPairs\"", "\"actions\"", "\"canvas\"",
-            "\"groundRow\"", "\"output\"", "\"manifest\"", "\"afterPublish\"",
+            "\"groundRow\"", "\"output\"", "\"manifest\"", "\"afterPublish\"", "\"formats\"", "\"layout\"",
+            "\"maxWidth\"",
         ).forEach { assertContains(text, it) }
         assertContains(text, "\"raw-art/{profile}/{action}_{facing:lower}/{frame:000}.png\"")
+        assertContains(text.replace(Regex("\\s"), ""), "\"formats\":[{\"type\":\"sheet\",")
         // A mirror pair is a two-element array, not an object.
         assertContains(text.replace(Regex("\\s"), ""), "\"mirrorPairs\":[[\"EAST\",\"WEST\"]]")
     }
 
     @Test
-    fun `mirrorPairs and afterPublish may be left out`() {
+    fun `mirrorPairs, afterPublish and formats may be left out`() {
         val config = read(
             """
             {
@@ -79,6 +83,32 @@ class ProjectConfigCodecTest {
 
         assertEquals(emptyList(), config.mirrorPairs)
         assertEquals(emptyList(), config.afterPublish)
+        assertEquals(emptyList(), config.formats)
+    }
+
+    @Test
+    fun `a sheet needs only its path`() {
+        val config = read(withFormat("""{ "type": "sheet", "path": "art/all" }"""))
+
+        assertEquals(listOf(OutputFormat.Sheet(PathTemplate("art/all"), SheetLayout.ARRAY, 2048)), config.formats)
+    }
+
+    @Test
+    fun `a format of an unknown type, with a bad path or width, is a config error`() {
+        listOf(
+            """{ "type": "atlas", "path": "art/all" }""" to "atlas",
+            """{ "path": "art/all" }""" to "discriminator",
+            """{ "type": "sheet", "path": "../art/all" }""" to "..",
+            """{ "type": "sheet", "path": "/art/all" }""" to "relative",
+            """{ "type": "sheet", "path": "C:/art/all" }""" to "':'",
+            """{ "type": "sheet", "path": "art/{action}_{frame}" }""" to "{frame}",
+            """{ "type": "sheet", "path": "art/all", "maxWidth": 0 }""" to "maxWidth",
+            """{ "type": "sheet", "path": "art/all", "maxWidth": -1 }""" to "maxWidth",
+            """{ "type": "sheet", "path": "art/all", "layout": "grid" }""" to "grid",
+        ).forEach { (format, reason) ->
+            val error = assertFailsWith<ProjectConfigException>(format) { read(withFormat(format)) }
+            assertContains(error.message.orEmpty(), reason)
+        }
     }
 
     @Test
@@ -132,6 +162,9 @@ class ProjectConfigCodecTest {
         val error = assertFailsWith<ProjectConfigException> { ProjectConfigCodec.read(file) }
         assertContains(error.message.orEmpty(), file.toString())
     }
+
+    private fun withFormat(format: String): String =
+        encode(sampleConfig().copy(formats = emptyList())).replace("\"formats\": []", "\"formats\": [$format]")
 
     private fun read(text: String): ProjectConfig =
         ProjectConfigCodec.read(ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)))

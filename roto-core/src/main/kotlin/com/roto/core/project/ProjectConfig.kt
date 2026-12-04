@@ -18,7 +18,7 @@ import kotlinx.serialization.Serializable
  * from the project root. [output] names each published frame and must use every [TemplateVariable],
  * so no two frames of any clip land on the same file; [manifest] names each clip's manifest and uses
  * all of them but `{frame}`. [afterPublish] is a command run in the project root after a publish; its
- * arguments may use `{profile}`.
+ * arguments may use `{profile}`. [formats] are the files wanted beside the published frames.
  *
  * @property id the project's name in the library folder
  * @property palette the palette file, relative to the project root
@@ -30,6 +30,7 @@ import kotlinx.serialization.Serializable
  * @property output where each published frame goes
  * @property manifest where each clip's manifest goes
  * @property afterPublish the command run in the project root after a publish, one template per argument
+ * @property formats the files wanted beside the published frames
  */
 @Serializable
 data class ProjectConfig(
@@ -43,6 +44,7 @@ data class ProjectConfig(
     val output: @Serializable(with = PathTemplateSerializer::class) PathTemplate,
     val manifest: @Serializable(with = PathTemplateSerializer::class) PathTemplate,
     val afterPublish: List<@Serializable(with = TemplateSerializer::class) Template> = emptyList(),
+    val formats: List<OutputFormat> = emptyList(),
 ) {
     init {
         SafeName.validate(id, "id")

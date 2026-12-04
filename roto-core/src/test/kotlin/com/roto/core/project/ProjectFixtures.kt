@@ -1,5 +1,6 @@
 package com.roto.core.project
 
+import com.roto.core.export.SheetLayout
 import com.roto.core.template.PathTemplate
 import com.roto.core.template.Template
 
@@ -15,4 +16,7 @@ internal fun sampleConfig() = ProjectConfig(
     output = PathTemplate("raw-art/{profile}/{action}_{facing:lower}/{frame:000}.png"),
     manifest = PathTemplate("raw-art/{profile}/{action}_{facing:lower}/clip.json"),
     afterPublish = listOf(Template("./gradlew.bat"), Template(":editor:syncSkin"), Template("--args={profile}")),
+    formats = listOf(
+        OutputFormat.Sheet(PathTemplate("art/{profile}/{action}_{facing:lower}"), SheetLayout.HASH, maxWidth = 1024),
+    ),
 )
