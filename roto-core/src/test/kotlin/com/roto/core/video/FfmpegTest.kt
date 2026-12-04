@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class FfmpegTest {
 
@@ -167,6 +168,37 @@ class FfmpegTest {
         val error = assertFailsWith<VideoToolException> { Ffmpeg(runner).probe(source) }
 
         assertContains(error.message.orEmpty(), "PATH")
+    }
+
+    @Test
+    fun `an ffmpeg with libwebp_anim can write WebP, and is asked once`() {
+        val runner = FakeProcessRunner {
+            FakeProcessRunner.success(" V....D libwebp_anim         libwebp WebP image (codec webp)\n")
+        }
+        val ffmpeg = Ffmpeg(runner)
+
+        assertNull(ffmpeg.webpUnavailable)
+        assertNull(ffmpeg.webpUnavailable)
+        assertEquals(listOf(listOf("ffmpeg", "-hide_banner", "-encoders")), runner.commands)
+    }
+
+    @Test
+    fun `plain libwebp is not enough for WebP`() {
+        val runner = FakeProcessRunner {
+            FakeProcessRunner.success(" V....D libwebp              libwebp WebP image (codec webp)\n")
+        }
+
+        assertContains(Ffmpeg(runner).webpUnavailable.orEmpty(), "libwebp_anim")
+    }
+
+    @Test
+    fun `a missing ffmpeg is the reason WebP is unavailable, found once`() {
+        val runner = FakeProcessRunner { throw IOException("Cannot run program \"ffmpeg\"") }
+        val ffmpeg = Ffmpeg(runner)
+
+        assertContains(ffmpeg.webpUnavailable.orEmpty(), "PATH")
+        assertContains(ffmpeg.webpUnavailable.orEmpty(), "PATH")
+        assertEquals(1, runner.commands.size)
     }
 
     @Test

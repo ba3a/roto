@@ -12,6 +12,14 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 
+private const val MS_PER_SECOND = 1000L
+private const val MS_DIGITS = 3
+private const val ANIMATED_WEBP = "libwebp_anim"
+
+/** [ms] as the decimal seconds `ffmpeg` takes, written without the locale or a float. */
+internal fun ffmpegSeconds(ms: Long): String =
+    "${ms / MS_PER_SECOND}.${(ms % MS_PER_SECOND).toString().padStart(MS_DIGITS, '0')}"
+
 /**
  * Drives the `ffmpeg` and `ffprobe` programs on `PATH`: Roto never decodes video itself.
  *
@@ -32,6 +40,21 @@ class Ffmpeg(
      */
     val version: String by lazy {
         run(ffmpeg, listOf("-version")).stdout.toString(Charsets.UTF_8).lineSequence().first().trim()
+    }
+
+    /**
+     * Why this `ffmpeg` cannot write animated WebP, or `null` when it can. Asked for once. Only the
+     * `libwebp_anim` encoder will do: plain `libwebp` blends frames, so transparent pixels ghost.
+     */
+    val webpUnavailable: String? by lazy {
+        try {
+            val encoders = run(ffmpeg, listOf("-hide_banner", "-encoders")).stdout.toString(Charsets.UTF_8)
+            // Each line is the capability flags, the encoder's name, then its description.
+            val found = encoders.lineSequence().any { it.trim().split(' ').getOrNull(1) == ANIMATED_WEBP }
+            if (found) null else "This ffmpeg has no $ANIMATED_WEBP encoder, which WebP needs."
+        } catch (e: VideoToolException) {
+            e.message
+        }
     }
 
     /** Size, duration, frame rate and rotation of [source]'s first video stream. */
@@ -58,8 +81,8 @@ class Ffmpeg(
         require('%' !in folder.toString()) { "ffmpeg cannot write frames under a path containing '%': $folder" }
         run(
             ffmpeg,
-            listOf("-v", "error", "-nostdin", "-y", "-ss", seconds(range.startMs), "-i", source.toString()) +
-                listOf("-t", seconds(range.durationMs), "-an", "-sn", "-dn") +
+            listOf("-v", "error", "-nostdin", "-y", "-ss", ffmpegSeconds(range.startMs), "-i", source.toString()) +
+                listOf("-t", ffmpegSeconds(range.durationMs), "-an", "-sn", "-dn") +
                 listOf("-vf", "fps=$frameRate,${scale(height)}", "-start_number", "0") +
                 folder.resolve(RasterSequenceCacheCodec.PRINTF_PATTERN).toString(),
         )
@@ -71,7 +94,7 @@ class Ffmpeg(
     /** The frame of [source] shown at [timeMs], scaled to [height] pixels; for filmstrips and pickers. */
     fun thumbnail(source: Path, timeMs: Long, height: Int): Raster {
         require(timeMs >= 0) { "Thumbnail time must not be negative, got $timeMs" }
-        return onePicture(source, height, listOf("-ss", seconds(timeMs)), "at $timeMs ms")
+        return onePicture(source, height, listOf("-ss", ffmpegSeconds(timeMs)), "at $timeMs ms")
     }
 
     /**
@@ -79,6 +102,21 @@ class Ffmpeg(
      * a real photo, and `ffmpeg` exits happy with nothing to show.
      */
     fun photo(source: Path, height: Int): Raster = onePicture(source, height, seek = emptyList(), "in the photo")
+
+    /**
+     * Writes the pictures of the concat list [list] to [target] as a lossless animated WebP, which repeats
+     * forever when [loop] is set and otherwise plays once. Timestamps pass through in milliseconds.
+     */
+    fun encodeAnimatedWebp(list: Path, loop: Boolean, target: Path) {
+        run(
+            ffmpeg,
+            listOf("-v", "error", "-nostdin", "-y", "-f", "concat", "-safe", "0", "-i", list.toString()) +
+                listOf("-fps_mode", "passthrough", "-enc_time_base", "1/1000") +
+                listOf("-c:v", ANIMATED_WEBP, "-lossless", "1", "-loop", if (loop) "0" else "1") +
+                listOf("-f", "webp", target.toString()),
+        )
+        if (!Files.isRegularFile(target)) throw VideoToolException("ffmpeg wrote no WebP to $target")
+    }
 
     private fun onePicture(source: Path, height: Int, seek: List<String>, where: String): Raster {
         require(height > 0) { "Picture height must be positive, got $height" }
@@ -107,15 +145,9 @@ class Ffmpeg(
 
     private companion object {
         const val ERROR_LINES = 5
-        const val MS_PER_SECOND = 1000L
-        const val MS_DIGITS = 3
         const val SCALE_FLAGS = "area+accurate_rnd+full_chroma_int+bitexact"
 
         /** Scales to [height], keeping the aspect ratio, and converts to 8-bit RGB in the same exact pass. */
         fun scale(height: Int): String = "scale=-1:$height:flags=$SCALE_FLAGS,format=rgb24"
-
-        /** [ms] as the decimal seconds `ffmpeg` takes, written without the locale or a float. */
-        fun seconds(ms: Long): String =
-            "${ms / MS_PER_SECOND}.${(ms % MS_PER_SECOND).toString().padStart(MS_DIGITS, '0')}"
     }
 }

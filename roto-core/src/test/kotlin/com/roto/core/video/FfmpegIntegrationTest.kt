@@ -2,6 +2,13 @@ package com.roto.core.video
 
 import com.roto.core.cache.RasterSequenceCacheCodec
 import com.roto.core.cache.StageCache
+import com.roto.core.export.AnimationOptions
+import com.roto.core.export.ExportFrame
+import com.roto.core.export.ExportFrames
+import com.roto.core.export.WebpEncoder
+import com.roto.core.export.WebpLayout
+import com.roto.core.image.Argb
+import com.roto.core.image.Raster
 import com.roto.core.process.SystemProcessRunner
 import com.roto.core.profile.ProfileRepository
 import com.roto.core.profile.TimeRange
@@ -142,6 +149,38 @@ class FfmpegIntegrationTest {
         assertEquals(1, frames.size)
         assertEquals(FrameExtractor.WORKING_HEIGHT, frames.single().height)
         assertNotNull(repository.load("worker").clip("idle", "EAST"))
+    }
+
+    @Test
+    fun `a WebP keeps every duration, the last included, and the loop count`() {
+        assumeTrue(ffmpeg.webpUnavailable == null, ffmpeg.webpUnavailable.orEmpty())
+        val encoder = WebpEncoder(SystemProcessRunner)
+        // A block that moves over transparency, so every frame differs from its neighbour.
+        val durations = listOf(33, 500, 7, 150)
+        val frames = durations.mapIndexed { i, ms -> ExportFrame(block(at = i), ms) }
+
+        val looping = encoder.encode(ExportFrames("walk_down", loop = true, frames), AnimationOptions(scale = 2))
+        val once = encoder.encode(ExportFrames("walk_down", loop = false, frames), AnimationOptions(scale = 2))
+
+        assertEquals(durations, WebpLayout.durations(looping))
+        assertEquals(durations, WebpLayout.durations(once))
+        assertEquals(0, WebpLayout.loopCount(looping))
+        assertEquals(1, WebpLayout.loopCount(once))
+    }
+
+    @Test
+    fun `identical frames merge into one that lasts as long as both`() {
+        assumeTrue(ffmpeg.webpUnavailable == null, ffmpeg.webpUnavailable.orEmpty())
+        val frames = listOf(0 to 100, 1 to 60, 1 to 90).map { (at, ms) -> ExportFrame(block(at), ms) }
+
+        val bytes = WebpEncoder(SystemProcessRunner)
+            .encode(ExportFrames("walk_down", loop = true, frames), AnimationOptions(scale = 1))
+
+        assertEquals(listOf(100, 150), WebpLayout.durations(bytes))
+    }
+
+    private fun block(at: Int): Raster = Raster.of(16, 8) { x, _ ->
+        if (x / 4 == at) Argb.of(200, 40, 40) else Argb.TRANSPARENT
     }
 
     private fun ffmpegRun(vararg arguments: String) {
