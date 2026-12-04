@@ -60,6 +60,7 @@ private val VIEWPORT_HEIGHT = Size.viewport
  * tick comes from the window's frame clock, so the picture follows [model] alone.
  * [onClose] closes the player; without one the pane has no Close button.
  * [onShowFolder] opens the folder of the handoff; without one the pane has no folder button.
+ * [export] exports the clip from the header; without one the pane has no export button.
  */
 @Composable
 internal fun FlipbookPane(
@@ -70,13 +71,15 @@ internal fun FlipbookPane(
     onClose: (() -> Unit)?,
     mirrorChoice: (@Composable () -> Unit)? = null,
     onShowFolder: (() -> Unit)? = null,
+    export: ExportModel? = null,
 ) {
     LaunchedEffect(model) {
         while (true) withFrameMillis { model.tick(it) }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            export?.let { ExportAction(it) }
             if (onClose != null) {
                 Helped(HelpControl.FLIPBOOK_CLOSE) { TextButton(onClick = onClose) { Text("Close") } }
             }

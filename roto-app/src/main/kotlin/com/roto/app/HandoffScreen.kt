@@ -112,6 +112,7 @@ private fun WatchedClip(model: HandoffModel) {
         model.rampColours,
         onClose = model::stopWatching,
         onShowFolder = { scope.launch { model.showHandoffFolder() } },
+        export = model.exporting,
         mirrorChoice = if (watched.mirror) {
             {
                 Helped(HelpControl.FLIPBOOK_MIRRORED) {

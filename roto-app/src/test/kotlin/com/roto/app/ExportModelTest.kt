@@ -59,6 +59,7 @@ class ExportModelTest {
         val model = watch()
 
         assertEquals("Render the clip first", model.blocked)
+        assertEquals(model.blocked, model.exportBlocked)
         runBlocking { model.export() }
 
         assertNull(model.result)
@@ -221,6 +222,61 @@ class ExportModelTest {
         runBlocking { model.chooseBackground(null) }
         assertNull(model.offer)
         assertNull(model.background)
+    }
+
+    @Test
+    fun `a typed colour becomes the background, and a malformed one blocks the export with the reason`() {
+        render()
+        val model = watch()
+
+        runBlocking { model.typeBackground("#FA0A0A") }
+
+        assertEquals("#FA0A0A", model.colourText)
+        assertEquals(offPalette, model.background)
+        assertNotNull(model.offer)
+        assertNull(model.exportBlocked)
+
+        runBlocking { model.typeBackground("#fa0") }
+
+        assertEquals("Colour '#fa0' is not #rrggbb", model.colourProblem)
+        assertEquals(model.colourProblem, model.exportBlocked)
+        assertNull(model.blocked)
+        runBlocking { model.export() }
+        assertNull(model.result)
+
+        runBlocking { model.typeBackground("") }
+
+        assertNull(model.colourProblem)
+        assertNull(model.background)
+        assertNull(model.offer)
+    }
+
+    @Test
+    fun `a picked colour shows as typed, and transparency empties the field`() {
+        render()
+        val model = watch()
+        runBlocking { model.typeBackground("nonsense") }
+
+        runBlocking { model.chooseBackground(offPalette) }
+
+        assertEquals("#fa0a0a", model.colourText)
+        assertNull(model.colourProblem)
+        runBlocking { model.chooseBackground(null) }
+        assertEquals("", model.colourText)
+    }
+
+    @Test
+    fun `the palette to pick from follows an added colour`() {
+        useHexPalette()
+        render()
+        val model = watch()
+        assertEquals(palette().colors, model.paletteColours)
+
+        runBlocking { model.chooseBackground(offPalette) }
+        runBlocking { model.addToPalette() }
+
+        assertEquals(palette().colors, model.paletteColours)
+        assertContains(model.paletteColours, offPalette)
     }
 
     @Test

@@ -104,6 +104,9 @@ internal object Size {
     /** Distance of a tooltip below the cursor: 20 dp. */
     val tooltipOffset: Dp = 20.dp
 
+    /** Width of the export dialog's content: 420 dp. */
+    val exportDialog: Dp = 420.dp
+
     /** Width of the help pane: 420 dp. */
     val helpPane: Dp = 420.dp
 

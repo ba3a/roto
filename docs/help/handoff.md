@@ -14,8 +14,10 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
    The art lint under the player lists what looks wrong in your painting. Press a finding to see it.
 6. Optional: under the player, set Retime speed or Use frames to publish a clip faster, slower or with fewer frames.
    The Retimed player shows the result. Press Save retime to keep it.
-7. Press Publish when every clip you want is ready.
-8. Press Done.
+7. Optional: to share a clip, press Export animation… beside the flipbook title. Choose the format,
+   the scale and the background, then press Export. Show in Explorer, or your system's name for it, shows the file.
+8. Press Publish when every clip you want is ready.
+9. Press Done.
 
 ## Controls
 
@@ -49,6 +51,15 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 | Use frames | Publishes only this many frames, spread evenly over the clip with the first and last kept. Roto picks existing frames and never blends them. |
 | Reset retime | Goes back to the painted speed and every frame. It does not save. |
 | Save retime | Stores the retime in the profile, so the next publish uses it. A published clip then shows as out of date until you publish it again. |
+| Export animation… | Opens the dialog that saves the watched clip as an animated file to share. The file shows what the flipbook shows, mirrored and retimed with the saved retime. |
+| Export format | Sets the file format: GIF or APNG. An APNG file has the extension `.png`. |
+| Export scale | Enlarges every pixel by a whole number from 1 to 16, with sharp edges. It starts at 4, then at your last choice. A side over 4096 px is refused. |
+| Export background | Sets what lies behind the figure in the file: transparency or a colour of your palette. |
+| Background colour | Takes any background colour typed as #rrggbb. Leave it empty for transparency. A colour outside your palette is exported as the nearest palette colour. |
+| Add to palette | Adds the typed colour to the project palette, so the export uses it exactly. It shows only for a colour outside the palette. It is off when the palette cannot take the colour. |
+| Export | Writes the file into the `exports` folder of the profile. It replaces an earlier export of the same name. |
+| Show exported file | Shows the file that was just written in your system's file manager. Its label names that file manager, and it shows after an export. |
+| Close export dialog | Closes the export dialog. It has the label Close. |
 
 ## Gestures
 
@@ -56,12 +67,17 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 |---|---|
 | Space | Plays or pauses the flipbook. |
 | Left, Right | Steps the flipbook to the previous or next frame. |
+| Enter | Exports, in the export dialog. |
+| Esc | Closes the export dialog. |
 
 ## Tips and problems
 
 - Roto reads the handoff files again when you return to its window. You do not need a refresh button.
 - The flipbook reads the handoff file each time you open it. Open it again after you save in your editor.
 - The lint checks the frames you painted and lists the others as not checked. It is off when the handoff cannot be read.
+- An export works with unpainted frames. The dialog says how many are painted, the rest show the draft, and the file name ends in `_draft`.
+- You never name an exported file. It is `<action>_<facing>` in the profile's `exports` folder.
+- Most browsers play a GIF frame shorter than 20 ms as 100 ms. The dialog warns; use APNG to keep short frames.
 - A clip with unpainted frames is not published. Its progress line shows how many frames are left.
 - Re-rendering never touches your painting. If Roto cannot keep it safe, Roto refuses and leaves the file as it is.
 - Publishing writes the frames and a manifest by the project's templates. Then it runs the project's after-publish command, if there is one.

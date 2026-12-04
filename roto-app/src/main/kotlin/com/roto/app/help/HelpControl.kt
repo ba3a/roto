@@ -167,6 +167,15 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     RETIME_FRAMES(HelpPage.HANDOFF, "Use frames"),
     RETIME_RESET(HelpPage.HANDOFF, "Reset retime"),
     RETIME_SAVE(HelpPage.HANDOFF, "Save retime"),
+    EXPORT_OPEN(HelpPage.HANDOFF, "Export animation…"),
+    EXPORT_FORMAT(HelpPage.HANDOFF, "Export format"),
+    EXPORT_SCALE(HelpPage.HANDOFF, "Export scale"),
+    EXPORT_BACKGROUND(HelpPage.HANDOFF, "Export background"),
+    EXPORT_COLOUR(HelpPage.HANDOFF, "Background colour"),
+    EXPORT_ADD_COLOUR(HelpPage.HANDOFF, "Add to palette"),
+    EXPORT_RUN(HelpPage.HANDOFF, "Export"),
+    EXPORT_SHOW(HelpPage.HANDOFF, "Show exported file"),
+    EXPORT_CLOSE(HelpPage.HANDOFF, "Close export dialog"),
 
     // Wizard
     WIZARD_CANCEL(HelpPage.WIZARD, "Cancel"),

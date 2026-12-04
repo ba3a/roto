@@ -11,7 +11,7 @@ output.
 > **Status:** early development. The pipeline runs end to end from the command line and from the
 > desktop app, which creates projects with a wizard, manages profiles, imports and trims video, imports photos, sets
 > up plates, masks and key frames, draws live drafts, opens handoffs in your editor, and publishes the
-> finished art. The command line also exports clips as animated GIF or APNG files.
+> finished art. The app and the command line export clips as animated GIF or APNG files.
 
 ## Quick start
 
@@ -38,8 +38,9 @@ teammate picks with **Import a preset bundle**. A bundle never carries an `after
    lists mistakes in your art before you publish.
 6. Publish writes your `art` frames wherever your project's config says, plus a small manifest, and
    runs your own post-publish hook.
-7. To share or review a clip, `roto animate` saves it as an animated GIF or APNG: scaled up by a whole
-   factor, transparent or on one colour. No screen recording.
+7. To share or review a clip, **Export animation…** beside the app's flipbook, or `roto animate`,
+   saves it as an animated GIF or APNG: scaled up by a whole factor, transparent or on one colour. No
+   screen recording.
 
 Everything game-specific — action names, facings, canvas size, output paths — lives in a `roto.json`
 in the consuming project, never in Roto itself. The wizard writes that file for you.

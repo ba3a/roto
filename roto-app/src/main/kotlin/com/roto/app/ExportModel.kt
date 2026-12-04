@@ -10,7 +10,9 @@ import com.roto.core.export.BackgroundMapping
 import com.roto.core.export.ExportSource
 import com.roto.core.export.GifEncoder
 import com.roto.core.image.NearestScale
+import com.roto.core.palette.HexColor
 import com.roto.core.palette.PaletteAddition
+import com.roto.core.palette.PaletteCodec
 import com.roto.core.project.Project
 import java.nio.file.Path
 
@@ -63,6 +65,19 @@ class ExportModel(
     var background: Int? by mutableStateOf(null)
         private set
 
+    /** The [background] as the artist typed or picked it, `#rrggbb`; empty for transparency. */
+    var colourText: String by mutableStateOf("")
+        private set
+
+    /** Why [colourText] names no colour, or null when it names one or is empty. */
+    val colourProblem: String?
+        get() = colourText.takeIf { it.isNotEmpty() }
+            ?.let { runCatching { HexColor.parse(it) }.exceptionOrNull()?.message }
+
+    /** The project palette's colours, to pick a background from. */
+    var paletteColours: List<Int> by mutableStateOf(emptyList())
+        private set
+
     /** What can be done about a [background] outside the palette, or null when there is nothing to say. */
     var offer: PaletteOffer? by mutableStateOf(null)
         private set
@@ -81,6 +96,10 @@ class ExportModel(
 
     /** Why the clip cannot be exported, or null when it can. */
     val blocked: String? get() = if (rendered) null else RENDER_FIRST
+
+    /** Why an export must wait, or null when it need not: [blocked], a [colourProblem] or one running. */
+    val exportBlocked: String?
+        get() = blocked ?: colourProblem ?: if (running) "Wait for the running export to finish" else null
 
     /** How many exported frames are painted, or null when all are or the clip cannot be read. */
     val paintedLine: String?
@@ -110,6 +129,7 @@ class ExportModel(
         } else {
             null
         }
+        readPalette()
         readOffer()
     }
 
@@ -128,10 +148,18 @@ class ExportModel(
 
     /** Sets the opaque colour behind the figure, or transparency when [colour] is null. */
     suspend fun chooseBackground(colour: Int?) {
-        changed()
-        background = colour
-        offer = null
-        readOffer()
+        colourText = colour?.let(HexColor::format).orEmpty()
+        useBackground(colour)
+    }
+
+    /**
+     * Takes [text] as typed: a `#rrggbb` colour becomes the [background] and empty text means
+     * transparency. Other text leaves the background alone and gives a [colourProblem].
+     */
+    suspend fun typeBackground(text: String) {
+        colourText = text
+        if (colourProblem != null) return changed()
+        useBackground(text.takeIf { it.isNotEmpty() }?.let { HexColor.parse(it) })
     }
 
     /** Appends the [background] to the project palette, when the [offer] allows it. */
@@ -139,12 +167,13 @@ class ExportModel(
         val colour = offer?.takeIf { it.unavailable == null }?.mapping?.requested ?: return
         message = null
         offUiThread(::report) { PaletteAddition.add(project, colour) } ?: return
+        readPalette()
         readOffer()
     }
 
     /** Writes the clip as the options ask; [result] is the file, or [message] says why there is none. */
     suspend fun export() {
-        if (running || blocked != null) return
+        if (exportBlocked != null) return
         changed()
         running = true
         val options = AnimationOptions(format, scale, background)
@@ -157,6 +186,17 @@ class ExportModel(
         val file = result ?: return
         message = null
         offUiThread(::report) { reveal.reveal(file) }
+    }
+
+    private suspend fun useBackground(colour: Int?) {
+        changed()
+        background = colour
+        offer = null
+        readOffer()
+    }
+
+    private suspend fun readPalette() {
+        paletteColours = offUiThread(::report) { PaletteCodec.read(project.paletteFile).colors }.orEmpty()
     }
 
     private suspend fun readOffer() {
