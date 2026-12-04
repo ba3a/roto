@@ -114,6 +114,23 @@ class CliTest {
     }
 
     @Test
+    fun `publish warns about finished clips a shared sheet lacks`() {
+        run("render", "hero")
+        paint(repository.folder("hero").handoffFile(CLIP))
+        repository.create("villain")
+        repository.save("villain", PROFILE)
+        Files.copy(repository.folder("hero").handoffFile(CLIP), repository.folder("villain").handoffFile(CLIP))
+        game.resolve("roto.json").writeText(
+            ROTO_JSON.replaceFirst("{", """{ "formats": [{ "type": "sheet", "path": "art/atlas" }],"""),
+        )
+
+        assertEquals(Cli.SUCCESS, run("publish", "hero"), errors())
+
+        assertContains(output(), "Published ${game.resolve("art/atlas.png")}")
+        assertContains(output(), "never published, so not in the engine files: villain/walk_EAST")
+    }
+
+    @Test
     fun `the project defaults to the working folder and the library to the environment`() {
         val environment = mapOf(Arguments.LIBRARY_VARIABLE to library.toString())
 

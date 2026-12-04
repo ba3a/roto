@@ -217,7 +217,7 @@ class ProfileRendererTest {
         renderer().render(profile, walk.folder)
         walk.trace(STILL)
 
-        Publisher(walk.project, walk.runner).publish(SyntheticWalk.PROFILE_ID, profile, walk.folder)
+        Publisher(walk.project, walk.repository, walk.runner).publish(SyntheticWalk.PROFILE_ID, profile, walk.folder)
 
         val frame = walk.project.frameFile(SyntheticWalk.PROFILE_ID, STILL.action, STILL.facing, 0)
         assertTrue(PngCodec.read(frame).toArgbArray().any { Argb.alpha(it) != 0 })

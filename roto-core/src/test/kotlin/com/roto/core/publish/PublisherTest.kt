@@ -1,18 +1,15 @@
 package com.roto.core.publish
 
-import com.roto.core.ase.AseCel
 import com.roto.core.ase.AseCodec
-import com.roto.core.handoff.HandoffFrame
 import com.roto.core.handoff.HandoffMerge
-import com.roto.core.handoff.HandoffRender
 import com.roto.core.image.Argb
-import com.roto.core.image.IndexedRaster
 import com.roto.core.image.PngCodec
-import com.roto.core.palette.Palette
 import com.roto.core.process.FakeProcessRunner
+import com.roto.core.process.ProcessRunner
 import com.roto.core.profile.Clip
 import com.roto.core.profile.Profile
 import com.roto.core.profile.ProfileFolder
+import com.roto.core.profile.ProfileRepository
 import com.roto.core.profile.TimeRange
 import com.roto.core.variant.RampSwapPair
 import com.roto.core.variant.VariantOf
@@ -41,8 +38,7 @@ class PublisherTest {
     private lateinit var folder: ProfileFolder
     private val runner = FakeProcessRunner { FakeProcessRunner.success("synced") }
 
-    private val red = Argb.of(200, 30, 30)
-    private val palette = Palette(listOf(Argb.of(0, 0, 0), red, Argb.of(255, 255, 255)))
+    private val red = publishedRed
 
     private val walkEast = Clip("walk", "EAST", "IMG_0412.MOV", TimeRange(0, 1_000), mirror = true)
     private val idleSouth = Clip("idle", "SOUTH", "IMG_0420.MOV", TimeRange(0, 1_000), loop = false)
@@ -51,7 +47,7 @@ class PublisherTest {
     @BeforeTest
     fun setUp() {
         tempRoot = createTempDirectory("roto-publish")
-        project = Project(tempRoot.resolve("game"), sampleConfig())
+        project = Project(tempRoot.resolve("game"), sampleConfig().copy(formats = emptyList()))
         folder = ProfileFolder(tempRoot.resolve("library").resolve("faultory").resolve("worker"))
         handoff(walkEast, durations = listOf(120, 80))
         handoff(idleSouth, durations = listOf(500))
@@ -64,7 +60,7 @@ class PublisherTest {
 
     @Test
     fun `frames and manifests land where roto json says, with the art's colours and durations`() {
-        val report = Publisher(project, runner).publish("worker", profile, folder)
+        val report = publisher().publish("worker", profile, folder)
 
         val clipFolder = project.root.resolve("raw-art/worker/walk_east")
         val frame = PngCodec.read(clipFolder.resolve("000.png"))
@@ -91,7 +87,7 @@ class PublisherTest {
 
     @Test
     fun `an opted-in clip is also published mirrored into its pair`() {
-        Publisher(project, runner).publish("worker", profile, folder)
+        publisher().publish("worker", profile, folder)
 
         val west = project.root.resolve("raw-art/worker/walk_west")
         val east = PngCodec.read(project.root.resolve("raw-art/worker/walk_east/000.png"))
@@ -106,7 +102,7 @@ class PublisherTest {
         val retimed = walkEast.copy(retime = Retime(speedPercent = 200, keep = listOf(1, 1, 0)))
         val handoffBytes = Files.readAllBytes(folder.handoffFile(retimed))
 
-        Publisher(project, runner).publish("worker", profile, folder, listOf(retimed))
+        publisher().publish("worker", profile, folder, listOf(retimed))
 
         val east = ClipManifestCodec.read(project.root.resolve("raw-art/worker/walk_east/clip.json"))
         assertEquals(listOf(40, 40, 60), east.frames.map { it.durationMs })
@@ -121,22 +117,22 @@ class PublisherTest {
     fun `a keep index past the handoff stops the publish`() {
         val bad = walkEast.copy(retime = Retime(keep = listOf(2)))
 
-        assertFailsWith<PublishException> { Publisher(project, runner).publish("worker", profile, folder, listOf(bad)) }
+        assertFailsWith<PublishException> { publisher().publish("worker", profile, folder, listOf(bad)) }
     }
 
     @Test
     fun `two publishes write identical bytes`() {
         val retimed = walkEast.copy(retime = Retime(speedPercent = 150))
-        val files = Publisher(project, runner).publish("worker", profile, folder, listOf(retimed)).files
+        val files = publisher().publish("worker", profile, folder, listOf(retimed)).files
         val first = files.map { Files.readAllBytes(it) }
-        Publisher(project, runner).publish("worker", profile, folder, listOf(retimed))
+        publisher().publish("worker", profile, folder, listOf(retimed))
 
         files.zip(first).forEach { (file, bytes) -> assertTrue(bytes.contentEquals(Files.readAllBytes(file))) }
     }
 
     @Test
     fun `afterPublish runs last in the project root, its program found there`() {
-        val report = Publisher(project, runner).publish("worker", profile, folder)
+        val report = publisher().publish("worker", profile, folder)
 
         val expectedProgram = project.root.resolve("gradlew.bat").toString()
         assertEquals(listOf(expectedProgram, ":editor:syncSkin", "--args=worker"), runner.commands.single())
@@ -148,7 +144,9 @@ class PublisherTest {
     fun `a failing afterPublish is reported, the frames stay published`() {
         val failing = FakeProcessRunner { FakeProcessRunner.failure(1, "BUILD FAILED\nskin worker has no idle\n") }
 
-        val error = assertFailsWith<PublishException> { Publisher(project, failing).publish("worker", profile, folder) }
+        val publisher = publisher(running = failing)
+
+        val error = assertFailsWith<PublishException> { publisher.publish("worker", profile, folder) }
 
         assertContains(error.message.orEmpty(), "exit code 1")
         assertContains(error.message.orEmpty(), "skin worker has no idle")
@@ -157,9 +155,9 @@ class PublisherTest {
 
     @Test
     fun `without an afterPublish command nothing runs`() {
-        val quiet = Project(project.root, sampleConfig().copy(afterPublish = emptyList()))
+        val quiet = Project(project.root, project.config.copy(afterPublish = emptyList()))
 
-        assertNull(Publisher(quiet, runner).publish("worker", profile, folder).hook)
+        assertNull(publisher(quiet).publish("worker", profile, folder).hook)
         assertEquals(emptyList(), runner.commands)
     }
 
@@ -168,7 +166,7 @@ class PublisherTest {
         val clipFolder = project.root.resolve("raw-art/worker/walk_east").createDirectories()
         listOf("002.png", "003.png", "notes.txt").forEach { clipFolder.resolve(it).writeText("old") }
 
-        Publisher(project, runner).publish("worker", profile, folder)
+        publisher().publish("worker", profile, folder)
 
         assertFalse(clipFolder.resolve("002.png").exists())
         assertFalse(clipFolder.resolve("003.png").exists())
@@ -178,7 +176,7 @@ class PublisherTest {
     @Test
     fun `unfinished or impossible publishes stop before anything runs`() {
         handoff(idleSouth, durations = listOf(500, 500), paintedFrames = 1)
-        val publisher = Publisher(project, runner)
+        val publisher = publisher()
         val unpainted = assertFailsWith<PublishException> { publisher.publish("worker", profile, folder) }
         assertContains(unpainted.message.orEmpty(), "Frame 2 of idle_SOUTH has no art yet")
 
@@ -198,12 +196,11 @@ class PublisherTest {
 
     @Test
     fun `a clip may be mirrored into its pair, until the pair is filmed`() {
-        val publisher = Publisher(project, runner)
-        assertEquals("WEST", publisher.mirrorTarget(profile, walkEast))
-        assertNull(publisher.mirrorTarget(profile, idleSouth))
+        assertEquals("WEST", Mirror.target(project.config, profile, walkEast))
+        assertNull(Mirror.target(project.config, profile, idleSouth))
 
         val filmedWest = profile.copy(clips = profile.clips + walkEast.copy(facing = "WEST", mirror = false))
-        assertNull(publisher.mirrorTarget(filmedWest, walkEast))
+        assertNull(Mirror.target(project.config, filmedWest, walkEast))
     }
 
     @Test
@@ -247,7 +244,7 @@ class PublisherTest {
         val variant = Profile(variant = VariantOf("worker", listOf(RampSwapPair("skin", "dark"))))
         val base = BaseProfile(profile, folder)
 
-        val report = Publisher(variantProject, runner).publish("worker_dark", variant, folder, base = base)
+        val report = publisher(variantProject).publish("worker_dark", variant, folder, base = base)
 
         assertEquals(listOf("idle_SOUTH"), report.skipped)
         val clipFolder = variantProject.root.resolve("raw-art/worker_dark/walk_east")
@@ -258,7 +255,7 @@ class PublisherTest {
         assertEquals("walk_EAST", west.source)
         assertFalse(variantProject.root.resolve("raw-art/worker_dark/idle_south").exists())
         val first = report.files.map { Files.readAllBytes(it) }
-        Publisher(variantProject, runner).publish("worker_dark", variant, folder, base = base)
+        publisher(variantProject).publish("worker_dark", variant, folder, base = base)
         report.files.zip(first).forEach { (file, bytes) -> assertTrue(bytes.contentEquals(Files.readAllBytes(file))) }
     }
 
@@ -269,7 +266,7 @@ class PublisherTest {
         val variant = Profile(variant = VariantOf("worker", listOf(RampSwapPair("skin", "dark"))))
 
         val error = assertFailsWith<PublishException> {
-            Publisher(variantProject(), runner)
+            publisher(variantProject())
                 .publish("worker_dark", variant, folder, base = BaseProfile(profile, folder))
         }
 
@@ -283,26 +280,12 @@ class PublisherTest {
         root.resolve("palette/ramps.json").writeText(
             """{ "ramps": [{ "name": "skin", "colors": ["#c81e1e"] }, { "name": "dark", "colors": ["#0a14c8"] }] }""",
         )
-        return Project(root, sampleConfig().copy(palette = "palette/p.hex"))
+        return Project(root, project.config.copy(palette = "palette/p.hex"))
     }
 
-    private fun blank() = IndexedRaster(project.config.canvas.width, project.config.canvas.height)
+    private fun handoff(clip: Clip, durations: List<Int>, paintedFrames: Int = durations.size) =
+        writeHandoff(folder, project.config.canvas, clip, durations, paintedFrames)
 
-    /** A handoff for [clip] with [durations], its first [paintedFrames] frames painted: a red block left of centre. */
-    private fun handoff(clip: Clip, durations: List<Int>, paintedFrames: Int = durations.size) {
-        val canvas = project.config.canvas
-        val render = HandoffRender(
-            palette,
-            canvas.width,
-            canvas.height,
-            durations.map { HandoffFrame(it, blank(), blank()) },
-        )
-        val sprite = HandoffMerge.merge(null, render)
-        val block = IndexedRaster.of(6, 10) { _, _ -> 2 }
-        val frames = sprite.frames.mapIndexed { index, frame ->
-            if (index < paintedFrames) frame.copy(cels = frame.cels + AseCel(2, block, x = 2, y = 45)) else frame
-        }
-        Files.createDirectories(folder.handoffFolder)
-        AseCodec.write(sprite.copy(frames = frames), folder.handoffFile(clip))
-    }
+    private fun publisher(of: Project = project, running: ProcessRunner = runner) =
+        Publisher(of, ProfileRepository(tempRoot.resolve("library"), "faultory"), running)
 }

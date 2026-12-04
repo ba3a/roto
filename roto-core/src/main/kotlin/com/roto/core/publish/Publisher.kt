@@ -1,18 +1,20 @@
 package com.roto.core.publish
 
 import com.roto.core.ase.AseCodec
+import com.roto.core.export.EngineFiles
+import com.roto.core.export.PublishedAnimations
+import com.roto.core.export.PublishedFacing
 import com.roto.core.image.PngCodec
-import com.roto.core.palette.ProjectPalette
 import com.roto.core.process.ProcessResult
 import com.roto.core.process.ProcessRunner
 import com.roto.core.process.SystemProcessRunner
 import com.roto.core.profile.Clip
 import com.roto.core.profile.Profile
 import com.roto.core.profile.ProfileFolder
+import com.roto.core.profile.ProfileRepository
 import com.roto.core.project.Project
 import com.roto.core.template.RelativePath
 import com.roto.core.variant.RampSwap
-import com.roto.core.variant.VariantOf
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -25,7 +27,9 @@ import java.nio.file.Path
  *    frame files a longer earlier publish left beyond the new last frame are removed;
  * 2. a clip that opted in to mirroring is also published, [flipped][Mirror], as the facing its
  *    mirror pair names — never over a facing the profile has filmed itself;
- * 3. the project's `afterPublish` command runs last, in the project root.
+ * 3. the [engine files][EngineFiles] the project's `formats` ask for are rebuilt from what is published,
+ *    reading the other profiles that share them from [repository];
+ * 4. the project's `afterPublish` command runs last, in the project root.
  *
  * A [variant][Profile.variant] has no clips: it publishes the finished clips of its [BaseProfile], each
  * [retimed][PublishedFrames], [recoloured][RampSwap] and then mirrored as the base's opt-in says, under
@@ -34,16 +38,30 @@ import java.nio.file.Path
  * Every rule about names, sizes and places comes from `roto.json`; Roto knows nothing of what the
  * consuming project does with the files.
  */
-class Publisher(private val project: Project, private val runner: ProcessRunner = SystemProcessRunner) {
+class Publisher(
+    private val project: Project,
+    private val repository: ProfileRepository,
+    private val runner: ProcessRunner = SystemProcessRunner,
+) {
 
     /**
      * What a publish did: every [files] it wrote, and the `afterPublish` [hook]'s result, if one ran.
      *
-     * @property files every frame and manifest written, in clip order
+     * @property files every frame and manifest written, in clip order, then every engine file
      * @property hook the `afterPublish` command's result, or null when none is configured
      * @property skipped the ids of the base clips a variant skipped because they are not finished; empty otherwise
+     * @property unpublished the finished facings, as `<profile>/<action>_<facing>`, that the engine files
+     *   written lack because they were never published
      */
-    class Report(val files: List<Path>, val hook: ProcessResult?, val skipped: List<String> = emptyList())
+    class Report(
+        val files: List<Path>,
+        val hook: ProcessResult?,
+        val skipped: List<String> = emptyList(),
+        val unpublished: List<String> = emptyList(),
+    )
+
+    /** One facing as this publish wrote it: its frames and manifest. */
+    private class Written(val of: PublishedFacing, val files: List<Path>)
 
     /**
      * Publishes [clips] — all of [profile]'s unless told otherwise — of the profile [profileId] stored in
@@ -58,7 +76,7 @@ class Publisher(private val project: Project, private val runner: ProcessRunner 
         base: BaseProfile? = null,
     ): Report {
         val variant = profile.variant
-        val written: List<Path>
+        val written: List<Written>
         var skipped = emptyList<String>()
         try {
             if (variant == null) {
@@ -73,24 +91,22 @@ class Publisher(private val project: Project, private val runner: ProcessRunner 
                 require(finished.isNotEmpty()) { "Nothing to publish: no finished clip in the base profile" }
                 skipped = unfinished.map { it.id }
                 checkMirrors(base.profile, finished)
-                val recolour = recolouring(variant)
+                val recolour = PublishedFrames.recolouring(project, variant)
                 written = finished.flatMap { clip -> publishClip(profileId, clip, base.folder, recolour) }
             }
         } catch (e: IllegalArgumentException) {
             throw PublishException(e.message ?: "Publish failed", e)
         }
-        return Report(written, runHook(profileId), skipped)
+        val files = written.flatMap { it.files }
+        val source = if (variant == null) BaseProfile(profile, folder) else checkNotNull(base)
+        val engine = writeEngineFiles(profileId, source, written.map { it.of }, files)
+        return Report(
+            files = files + engine.files,
+            hook = runHook(profileId),
+            skipped = skipped,
+            unpublished = engine.unpublished.map { it.toString() },
+        )
     }
-
-    /** What a [variant] does to its base's retimed frames before they are mirrored: its swaps, frame by frame. */
-    fun recolouring(variant: VariantOf): (List<ArtFrame>) -> List<ArtFrame> {
-        val swap = ProjectPalette.load(project).let { RampSwap(it.ramps, variant.swaps, variant.outline) }
-        return { frames -> frames.map { ArtFrame(swap.apply(it.image), it.durationMs) } }
-    }
-
-    /** The facing [clip] may be mirrored into: the one `roto.json` pairs it with, unless [profile] films that itself. */
-    fun mirrorTarget(profile: Profile, clip: Clip): String? =
-        project.config.mirrorFacing(clip.facing)?.takeIf { profile.clip(clip.action, it) == null }
 
     /**
      * Writes [clip], whose handoff is in [folder], under [profileId]; [recolour] changes
@@ -101,18 +117,18 @@ class Publisher(private val project: Project, private val runner: ProcessRunner 
         clip: Clip,
         folder: ProfileFolder,
         recolour: (List<ArtFrame>) -> List<ArtFrame>,
-    ): List<Path> {
+    ): List<Written> {
         val handoff = folder.handoffFile(clip)
         require(Files.exists(handoff)) { "${clip.id} has no handoff yet; render it first" }
         val frames = recolour(PublishedFrames.of(clip, AseCodec.read(handoff)))
         val published = write(profileId, clip, clip.facing, frames, mirrored = false)
         val mirror = if (clip.mirror) {
             val facing = checkNotNull(project.config.mirrorFacing(clip.facing))
-            write(profileId, clip, facing, PublishedFrames.mirrored(frames), mirrored = true)
+            listOf(write(profileId, clip, facing, PublishedFrames.mirrored(frames), mirrored = true))
         } else {
             emptyList()
         }
-        return published + mirror
+        return listOf(published) + mirror
     }
 
     private fun write(
@@ -121,7 +137,7 @@ class Publisher(private val project: Project, private val runner: ProcessRunner 
         facing: String,
         frames: List<ArtFrame>,
         mirrored: Boolean,
-    ): List<Path> {
+    ): Written {
         val files = frames.mapIndexed { index, frame ->
             project.frameFile(profileId, clip.action, facing, index).also { PngCodec.write(frame.image, it) }
         }
@@ -136,7 +152,7 @@ class Publisher(private val project: Project, private val runner: ProcessRunner 
             frames = files.zip(frames) { file, frame -> ManifestFrame(rootRelative(file), frame.durationMs) },
         )
         ClipManifestCodec.write(manifest, manifestFile)
-        return files + listOf(manifestFile)
+        return Written(PublishedFacing(profileId, clip.action, facing), files + listOf(manifestFile))
     }
 
     /** Deletes the frame files a longer earlier publish of this clip left past its new last frame. */
@@ -152,12 +168,30 @@ class Publisher(private val project: Project, private val runner: ProcessRunner 
             val facing = requireNotNull(project.config.mirrorFacing(clip.facing)) {
                 "${clip.id} asks to be mirrored, but roto.json pairs ${clip.facing} with no facing"
             }
-            require(mirrorTarget(profile, clip) != null) {
+            require(Mirror.target(project.config, profile, clip) != null) {
                 "${clip.id} asks to be mirrored into ${clip.action}_$facing, which is filmed itself; " +
                     "turn mirroring off for one of them"
             }
         }
     }
+
+    private fun writeEngineFiles(
+        profileId: String,
+        source: BaseProfile,
+        published: List<PublishedFacing>,
+        files: List<Path>,
+    ): EngineFiles.Result = try {
+        EngineFiles(project, PublishedAnimations(project, repository, profileId, source)).write(published, files)
+    } catch (e: IOException) {
+        throw engineFailure(e)
+    } catch (e: IllegalArgumentException) {
+        throw engineFailure(e)
+    }
+
+    private fun engineFailure(cause: Exception) = PublishException(
+        "The frames are published, but the files roto.json lists in formats failed: ${cause.message}",
+        cause,
+    )
 
     private fun runHook(profileId: String): ProcessResult? {
         val command = project.afterPublishCommand(profileId)

@@ -11,8 +11,8 @@ import com.roto.core.publish.ArtFrame
 import com.roto.core.publish.ArtProgress
 import com.roto.core.publish.BaseProfile
 import com.roto.core.publish.ClipManifestCodec
+import com.roto.core.publish.Mirror
 import com.roto.core.publish.PublishedFrames
-import com.roto.core.publish.Publisher
 import com.roto.core.template.RelativePath
 import java.io.IOException
 import java.nio.file.Files
@@ -43,7 +43,6 @@ class CoverageReader(
     private val sourceFolder = base?.folder ?: folder
 
     private val models = ModelRepository(folder)
-    private val publisher = Publisher(project)
 
     /** The cell of [action] and [facing], which both must be in `roto.json`. */
     fun cell(action: String, facing: String): CoverageCell {
@@ -67,7 +66,7 @@ class CoverageReader(
     }
 
     private fun isMirrored(action: String, facing: String): Boolean = source.clips.any {
-        it.mirror && it.action == action && publisher.mirrorTarget(source, it) == facing
+        it.mirror && it.action == action && Mirror.target(project.config, source, it) == facing
     }
 
     private fun clipState(clip: Clip): CoverageState =
@@ -85,14 +84,14 @@ class CoverageReader(
     private fun finishedState(clip: Clip): CoverageState {
         val frames = try {
             val published = PublishedFrames.of(clip, AseCodec.read(sourceFolder.handoffFile(clip)))
-            profile.variant?.let { publisher.recolouring(it)(published) } ?: published
+            profile.variant?.let { PublishedFrames.recolouring(project, it)(published) } ?: published
         } catch (e: IOException) {
             return CoverageState.Unreadable(e.message ?: "The handoff of ${clip.id} cannot be read")
         } catch (e: IllegalArgumentException) {
             return CoverageState.Unreadable(e.message ?: "The handoff of ${clip.id} cannot be read")
         }
         if (!Files.exists(project.manifestFile(profileId, clip.action, clip.facing))) return CoverageState.Finished
-        val mirror = publisher.mirrorTarget(source, clip)?.takeIf { clip.mirror }
+        val mirror = Mirror.target(project.config, source, clip)?.takeIf { clip.mirror }
         val targets = listOfNotNull(
             Target(clip.facing, frames),
             mirror?.let { Target(it, PublishedFrames.mirrored(frames)) },

@@ -15,6 +15,7 @@ import com.roto.core.palette.Palette
 import com.roto.core.profile.Clip
 import com.roto.core.profile.Profile
 import com.roto.core.profile.ProfileFolder
+import com.roto.core.profile.ProfileRepository
 import com.roto.core.profile.TimeRange
 import com.roto.core.project.Project
 import com.roto.core.project.sampleConfig
@@ -114,7 +115,7 @@ class CoverageReaderTest {
         val changed = Profile(clips = listOf(faster, idleSouth, workingNorth, carryNorth))
 
         assertTrue(reader(changed).cell("walk", "EAST").state is CoverageState.OutOfDate)
-        Publisher(project).publish("worker", changed, folder, listOf(faster))
+        publisher(project).publish("worker", changed, folder, listOf(faster))
         assertEquals(CoverageState.Published, reader(changed).cell("walk", "EAST").state)
     }
 
@@ -207,7 +208,7 @@ class CoverageReaderTest {
         assertEquals(CoverageState.Mirrored, variantReader(variant).cell("walk", "WEST").state)
         assertEquals(CoverageState.NotFilmed, variantReader(variant).cell("idle", "NORTH").state)
 
-        Publisher(variantProject).publish("worker_dark", variant, folder, base = BaseProfile(profile, folder))
+        publisher(variantProject).publish("worker_dark", variant, folder, base = BaseProfile(profile, folder))
         assertEquals(CoverageState.Published, variantReader(variant).cell("walk", "EAST").state)
 
         val edited = Profile(variant = VariantOf("worker", listOf(RampSwapPair("skin", "skin"))))
@@ -234,10 +235,13 @@ class CoverageReaderTest {
             else -> error("No reason in $this")
         }
 
+    private fun publisher(of: Project) =
+        Publisher(of, ProfileRepository(tempRoot.resolve("library"), "faultory"))
+
     private fun reader(of: Profile = profile) = CoverageReader(project, "worker", of, folder)
 
     private fun publish(clip: Clip) {
-        Publisher(project).publish("worker", profile, folder, listOf(clip))
+        publisher(project).publish("worker", profile, folder, listOf(clip))
     }
 
     private fun saveModel(action: String, facing: String) {

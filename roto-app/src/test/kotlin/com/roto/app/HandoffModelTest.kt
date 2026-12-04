@@ -12,10 +12,13 @@ import com.roto.core.model.ModelFrame
 import com.roto.core.model.ModelRepository
 import com.roto.core.profile.Clip
 import com.roto.core.profile.Profile
+import com.roto.core.project.OutputFormat
+import com.roto.core.project.Project
 import com.roto.core.publish.ArtProgress
 import com.roto.core.publish.FramePick
 import com.roto.core.publish.Mirror
 import com.roto.core.publish.Retime
+import com.roto.core.template.PathTemplate
 import com.roto.core.video.Ffmpeg
 import com.roto.core.zone.Zone
 import com.roto.core.zone.ZoneSample
@@ -232,6 +235,37 @@ class HandoffModelTest {
         assertTrue(Files.isRegularFile(bench.game.resolve("art/hero/walk_east/000.png")))
         assertFalse(Files.exists(bench.game.resolve("art/hero/walk_west")))
         assertEquals(listOf("sync", "hero"), bench.commands.single())
+    }
+
+    @Test
+    fun `a publish names the finished clips a shared sheet lacks`() {
+        render()
+        paint(zoned)
+        bench.repository.create("villain")
+        bench.repository.save("villain", Profile(listOf("skin"), scale, listOf(zoned)))
+        val villain = bench.repository.folder("villain").handoffFile(zoned)
+        Files.copy(bench.repository.folder("hero").handoffFile(zoned), villain)
+        val project = checkNotNull(bench.home.state.project)
+        val sheets = Project(
+            project.root,
+            project.config.copy(formats = listOf(OutputFormat.Sheet(PathTemplate("art/atlas")))),
+        )
+        val publishing = HandoffModel(
+            ClipTarget(Ffmpeg(bench.runner), bench.repository, "hero"),
+            sheets,
+            Editor { },
+            bench.runner,
+            bench.home,
+        )
+        runBlocking { publishing.refresh() }
+
+        runBlocking { publishing.publish() }
+
+        assertEquals(
+            "Published 11 files, and afterPublish ran. " +
+                "Finished but never published, so not in the engine files: villain/walk_EAST.",
+            publishing.state.report,
+        )
     }
 
     @Test

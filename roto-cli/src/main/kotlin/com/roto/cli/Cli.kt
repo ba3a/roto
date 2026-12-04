@@ -142,11 +142,16 @@ class Cli(
         val base by lazy { base(repository, profile) }
         when (invocation.command) {
             Command.PUBLISH -> {
-                val report = Publisher(project, runner).publish(invocation.profile, profile, folder, base = base)
+                val publisher = Publisher(project, repository, runner)
+                val report = publisher.publish(invocation.profile, profile, folder, base = base)
                 report.files.forEach { out.println("Published $it") }
                 if (report.skipped.isNotEmpty()) {
                     val names = report.skipped.joinToString()
                     out.println("Skipped ${report.skipped.size} unfinished base clips: $names")
+                }
+                if (report.unpublished.isNotEmpty()) {
+                    val names = report.unpublished.joinToString()
+                    out.println("Warning: finished but never published, so not in the engine files: $names")
                 }
                 report.hook?.let { hook ->
                     out.print(hook.stdout.toString(Charsets.UTF_8))

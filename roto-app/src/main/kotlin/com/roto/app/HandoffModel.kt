@@ -16,6 +16,7 @@ import com.roto.core.profile.Profile
 import com.roto.core.project.Project
 import com.roto.core.publish.ArtFrames
 import com.roto.core.publish.ArtProgress
+import com.roto.core.publish.Mirror
 import com.roto.core.publish.Publisher
 import com.roto.core.render.ProfileRenderer
 import com.roto.core.review.ArtLint
@@ -90,7 +91,7 @@ class HandoffModel(
     private val folderOpener: Editor = SystemEditor,
 ) {
     private val folder = target.repository.folder(target.profileId)
-    private val publisher = Publisher(project, runner)
+    private val publisher = Publisher(project, target.repository, runner)
     private val reveal = RevealInFolder(runner)
     // One for every watched clip, so ffmpeg is asked only once what it can write.
     private val exporter = AnimationExporter(project, runner)
@@ -213,7 +214,7 @@ class HandoffModel(
             val profile = load()
             profile.clips.map { clip ->
                 val art = ArtProgress.of(folder.handoffFile(clip), clip.id)
-                HandoffClip(clip, art, publisher.mirrorTarget(profile, clip))
+                HandoffClip(clip, art, Mirror.target(project.config, profile, clip))
             }
         }
         if (clips != null) state = state.copy(clips = clips)
@@ -243,7 +244,10 @@ class HandoffModel(
             val report = publisher.publish(target.profileId, load(), folder, clips)
             written = commonFolder(report.files)
             val hook = if (report.hook == null) "" else ", and afterPublish ran"
-            "Published ${fileCount(report.files.size)}$hook."
+            val missing = report.unpublished.takeIf { it.isNotEmpty() }
+                ?.let { " Finished but never published, so not in the engine files: ${it.joinToString()}." }
+                .orEmpty()
+            "Published ${fileCount(report.files.size)}$hook.$missing"
         }
         if (state.report != null) state = state.copy(publishedFolder = written)
     }

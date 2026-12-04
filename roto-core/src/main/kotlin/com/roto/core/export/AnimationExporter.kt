@@ -13,7 +13,7 @@ import com.roto.core.profile.Profile
 import com.roto.core.profile.ProfileFolder
 import com.roto.core.project.Project
 import com.roto.core.publish.BaseProfile
-import com.roto.core.publish.Publisher
+import com.roto.core.publish.Mirror
 import com.roto.core.review.Flipbook
 import com.roto.core.review.FlipbookFrame
 import com.roto.core.review.FlipbookSource
@@ -131,11 +131,11 @@ class AnimationExporter(private val project: Project, private val runner: Proces
 
     private fun mirrorName(source: ExportSource): String? {
         val owner = owner(source.profile, source.folder, source.base)
-        return Publisher(project).mirrorTarget(owner.profile, source.clip)?.let { "${source.clip.action}_$it" }
+        return Mirror.target(project.config, owner.profile, source.clip)?.let { "${source.clip.action}_$it" }
     }
 
     private fun mirrorFacing(owner: BaseProfile, source: ExportSource): String =
-        requireNotNull(Publisher(project).mirrorTarget(owner.profile, source.clip)) {
+        requireNotNull(Mirror.target(project.config, owner.profile, source.clip)) {
             "${source.clip.id} cannot be mirrored: roto.json pairs ${source.clip.facing} with no facing, " +
                 "or the paired facing is filmed itself"
         }

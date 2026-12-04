@@ -124,7 +124,7 @@ class PipelineDeterminismTest {
         val profile = repository.load(PROFILE_ID)
         ProfileRenderer(project, ffmpeg).render(profile, folder)
         profile.clips.forEach { trace(it) }
-        Publisher(project, runner).publish(PROFILE_ID, profile, folder)
+        Publisher(project, repository, runner).publish(PROFILE_ID, profile, folder)
     }
 
     private fun files(root: Path): Map<String, ByteArray> =

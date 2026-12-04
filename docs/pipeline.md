@@ -21,7 +21,7 @@ For how to shoot the footage, see the [filming guide](filming-guide.md).
 | 9 | Zones | Every figure pixel takes the nearest zone prototype in OKLab | Click samples for each zone and assign it a ramp; brush overrides on key frames |
 | 10 | Draft | Shading from clip-wide lightness percentiles, downscaled by majority vote, with outline and orphan cleanup | Optional Bayer dither at ramp edges, off by default; optional hold (0 to 8, off by default) |
 | 11 | Handoff | One layered `.ase` per clip | Paint on the `art` layer |
-| 12 | Publish | Your `art` frames and a manifest are written by the project's templates, then `afterPublish` runs | Optional per-clip mirroring |
+| 12 | Publish | Your `art` frames and a manifest are written by the project's templates, with any sprite sheets it asks for, then `afterPublish` runs | Optional per-clip mirroring |
 
 Photos take steps 2, 4 (a photo of the empty wall), 5 and 8 to 12 on a one-frame clip.
 
@@ -99,8 +99,36 @@ publish with more frames are removed.
 A clip can opt in to **mirroring**, which also writes a mirrored copy into the paired facing named in
 `mirrorPairs`. It is off by default and never overwrites a facing you filmed yourself.
 
-Last, the project's `afterPublish` command runs in the project's root, with `{profile}` available to
-it. Anything specific to your game, such as updating a skin file or baking an atlas, belongs there.
+Last, after any [engine files](#engine-files), the project's `afterPublish` command runs in the
+project's root, with `{profile}` available to it. Anything specific to your game, such as updating a skin
+file, belongs there.
+
+## Engine files
+
+`formats` in `roto.json` asks for files beside the published frames. Without it, publish writes frames and
+manifests only. The one type is `sheet`: a sprite sheet with Aseprite-style JSON.
+
+```json
+"formats": [
+  { "type": "sheet", "path": "art/{profile}/{action}_{facing}_sheet", "layout": "array", "maxWidth": 2048 }
+]
+```
+
+`path` has no extension; Roto adds `.png` and `.json`. It may use `{profile}`, `{action}` and `{facing}`,
+and clips whose paths expand to the same text share one sheet. Cells are canvas size, placed row by row,
+as many across as fit in `maxWidth`: nothing is trimmed, rotated or padded. A side over 16384 px is
+refused. `layout` is `array` (frames as a list) or `hash` (frames keyed by name). Each clip is one frame
+tag. Tags and frame names are `<action>_<facing>`, after `<profile>_` when the path has no `{profile}`.
+The order is profile id, then `roto.json` action and facing order.
+
+A publish rebuilds the sheets that hold a clip it published. Each is packed from the published frames and
+manifests of every current clip and opted-in mirrored facing that shares it, so publishing one clip never
+drops the others. A variant's sheet holds its base's clips under the variant's id. A finished clip that
+was never published is missing, and the publish names it. A sheet no longer asked for stays where it is.
+
+The publish stops, with the frames already published, when a sheet file would replace a published file or
+another sheet, when a published frame cannot be read or is not canvas size, when a sheet is too large, or
+when a profile that shares it cannot be loaded.
 
 ## Animated export
 
@@ -150,7 +178,7 @@ roto init <folder> --preset <name> --id <id>   # create a project from a preset
 roto export <name.rotopreset>                  # write the project as a bundle
 roto import-model <profile> <source>  # import a model clip (--action, --facing, --pattern, --duration, --replace)
 roto render <profile>     # write every clip's handoff, keeping what you painted
-roto publish <profile>    # write the art frames and manifests, then run afterPublish
+roto publish <profile>    # write the art frames, manifests and sheets, then run afterPublish
 roto status <profile>     # what is filmed, painted and published, and what to do next
 roto check <profile>      # lint the painted art; exit 1 on findings
 roto animate <profile>    # export clips as animated files (--clip, --format, --scale, --background)
