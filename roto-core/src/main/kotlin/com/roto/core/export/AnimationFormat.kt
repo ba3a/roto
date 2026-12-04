@@ -9,4 +9,7 @@ package com.roto.core.export
 enum class AnimationFormat(val extension: String, val needsFfmpeg: Boolean) {
     /** Animated GIF. */
     GIF("gif", needsFfmpeg = false),
+
+    /** Animated PNG. A reader without APNG shows its first frame. */
+    APNG("png", needsFfmpeg = false),
 }

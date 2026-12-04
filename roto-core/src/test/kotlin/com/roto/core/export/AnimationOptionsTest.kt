@@ -19,9 +19,11 @@ class AnimationOptionsTest {
     }
 
     @Test
-    fun `GIF is written without ffmpeg`() {
+    fun `GIF and APNG are written without ffmpeg`() {
         assertEquals("gif", AnimationFormat.GIF.extension)
         assertFalse(AnimationFormat.GIF.needsFfmpeg)
+        assertEquals("png", AnimationFormat.APNG.extension)
+        assertFalse(AnimationFormat.APNG.needsFfmpeg)
     }
 
     @Test
