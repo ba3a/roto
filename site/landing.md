@@ -11,8 +11,7 @@ Film yourself doing an action. Get a pixel-art animation draft in minutes. Then 
 
 Roto does the tedious tracing. You keep the art. It uses no AI: every step follows fixed rules, so the same footage always gives the same draft. Roto never changes what you have painted.
 
-<!-- SCREENSHOT hero-strip: phone footage frame, Roto draft, finished sprite, side by side -->
-<!-- SCREENSHOT hero-loop: the finished walk cycle looping next to the filmed clip (GIF) -->
+![A walk shown three ways, in step: a phone video of a person walking, Roto's rough pixel-art draft of it, and the finished sprite painted by the artist.](hero.webp)
 
 <div class="section-marker" id="problem"></div>
 
