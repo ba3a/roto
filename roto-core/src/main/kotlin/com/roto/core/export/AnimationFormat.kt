@@ -1,0 +1,12 @@
+package com.roto.core.export
+
+/**
+ * An animated file format Roto writes.
+ *
+ * @property extension the file name extension, without the dot
+ * @property needsFfmpeg whether writing the format runs `ffmpeg`
+ */
+enum class AnimationFormat(val extension: String, val needsFfmpeg: Boolean) {
+    /** Animated GIF. */
+    GIF("gif", needsFfmpeg = false),
+}
