@@ -29,6 +29,10 @@ object PaletteQuantiser {
         }
     }
 
+    /** The colour of [palette] nearest to [argb] in OKLab, the first on a tie. Alpha is not compared. */
+    fun nearest(argb: Int, palette: Palette): Int =
+        palette.colors[nearest(OkLab.fromArgb(argb), palette.colors.map { OkLab.fromArgb(it) })]
+
     private fun nearest(color: OkLab, swatches: List<OkLab>): Int {
         var best = 0
         var bestDistance = Double.MAX_VALUE

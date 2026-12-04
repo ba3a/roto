@@ -49,6 +49,7 @@ only those three entries, caps their sizes, validates each, and imports nothing 
   cache/          stage outputs; always regenerable, safe to delete
   models/         finished animations imported as read-only references, one <action>_<facing>/ each
   handoff/        one <action>_<facing>.ase per clip
+  exports/        animated exports; regenerable, safe to delete
 ```
 
 ## The handoff file
@@ -100,6 +101,18 @@ A clip can opt in to **mirroring**, which also writes a mirrored copy into the p
 
 Last, the project's `afterPublish` command runs in the project's root, with `{profile}` available to
 it. Anything specific to your game, such as updating a skin file or baking an atlas, belongs there.
+
+## Animated export
+
+A clip can be exported as one animated file, GIF or APNG, to share and review. The frames are those the
+flipbook shows: art where painted, else draft, else reference, mirrored if asked and retimed as a
+publish would. A variant exports its base's clip with its ramps swapped. The clip's `loop` flag decides
+whether the file repeats.
+
+The file is scaled by a whole factor with nearest-neighbour, on a transparent background or one colour.
+A colour outside the palette is mapped to the nearest palette colour. It is written to the profile's
+`exports/<action>_<facing>.<ext>`, with `_draft` after the facing when any frame is not painted yet. An
+APNG has the extension `png`.
 
 ## Authoring aids
 

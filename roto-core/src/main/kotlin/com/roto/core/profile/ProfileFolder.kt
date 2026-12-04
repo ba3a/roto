@@ -11,6 +11,7 @@ import java.nio.file.Path
  * - `sources/` — the original videos and photos, never modified;
  * - `cache/` — stage outputs, always regenerable from sources plus parameters, safe to delete;
  * - `handoff/` — one `<action>_<facing>.ase` per clip, the file the artist paints in;
+ * - `exports/` — animated files exported to share, regenerable like `cache/`, safe to delete;
  * - `models/` — one `<action>_<facing>/` folder per imported model clip.
  *
  * @property path the profile's folder, `<library>/<project id>/<profile id>`
@@ -28,6 +29,9 @@ class ProfileFolder(val path: Path) {
 
     /** The folder holding one `.ase` per clip. */
     val handoffFolder: Path get() = path.resolve(HANDOFF)
+
+    /** The folder holding the exported animations. */
+    val exportsFolder: Path get() = path.resolve(EXPORTS)
 
     /** The folder holding one folder per imported model clip. */
     val modelsFolder: Path get() = path.resolve(MODELS)
@@ -51,6 +55,7 @@ class ProfileFolder(val path: Path) {
         const val SOURCES = "sources"
         const val CACHE = "cache"
         const val HANDOFF = "handoff"
+        const val EXPORTS = "exports"
         const val MODELS = "models"
     }
 }
