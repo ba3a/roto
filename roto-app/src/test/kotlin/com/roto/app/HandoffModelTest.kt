@@ -155,6 +155,7 @@ class HandoffModelTest {
             project,
             Editor { },
             bench.runner,
+            bench.home,
             clock,
         )
 
@@ -175,6 +176,7 @@ class HandoffModelTest {
             project,
             Editor { },
             bench.runner,
+            bench.home,
             folderOpener = { opened.add(it) },
         )
         runBlocking { opener.refresh() }

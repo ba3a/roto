@@ -159,7 +159,7 @@ class HomeModel(
     private val runner: ProcessRunner = SystemProcessRunner,
     private val presets: PresetLibrary = PresetLibrary.standard(store.configFolder),
     private val systemEditor: Editor = SystemEditor,
-) : PickerMemory {
+) : PickerMemory, ExportMemory {
     private val ffmpeg = Ffmpeg(runner)
 
     /** What the home window shows. */
@@ -227,6 +227,10 @@ class HomeModel(
     override fun last(category: PickerCategory): Path? = state.settings.folder(category.name)
 
     override fun remember(category: PickerCategory, path: Path) = save(state.settings.withFolder(category.name, path))
+
+    override val exportScale: Int get() = state.settings.exportScale
+
+    override fun rememberExportScale(scale: Int) = save(state.settings.withExportScale(scale))
 
     /** Opens the settings window. */
     fun openSettings() {
@@ -362,7 +366,8 @@ class HomeModel(
         val project = state.project ?: return
         val id = state.selected ?: return
         val editor = state.settings.editorProgram?.let { ChosenEditor(it, runner) } ?: systemEditor
-        screen = Screen.HandingOff(HandoffModel(ClipTarget(ffmpeg, repository, id), project, editor, runner))
+        val target = ClipTarget(ffmpeg, repository, id)
+        screen = Screen.HandingOff(HandoffModel(target, project, editor, runner, exportMemory = this))
     }
 
     /** The overview of the selected profile, whose screens [screens] opens; null without a project or a readable profile. */

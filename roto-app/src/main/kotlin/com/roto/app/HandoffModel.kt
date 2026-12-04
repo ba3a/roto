@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.roto.core.ase.AseCodec
+import com.roto.core.export.ExportSource
 import com.roto.core.model.ModelClip
 import com.roto.core.model.ModelException
 import com.roto.core.model.ModelRepository
@@ -24,6 +25,9 @@ import java.nio.file.Path
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
+/** Why nothing can be played, edited or exported before a render. */
+internal const val RENDER_FIRST = "Render the clip first"
+
 /**
  * One clip on the panel: how far its [art] has come, and the facing it [mirrorsInto], if it may be mirrored.
  *
@@ -33,7 +37,7 @@ import kotlin.time.TimeSource
  */
 data class HandoffClip(val clip: Clip, val art: ArtProgress, val mirrorsInto: String?) {
     /** Why the flipbook and the editor cannot open, or null when they can: the clip has no handoff yet. */
-    val notRendered: String? get() = if (art == ArtProgress.NoHandoff) "Render the clip first" else null
+    val notRendered: String? get() = if (art == ArtProgress.NoHandoff) RENDER_FIRST else null
 }
 
 /**
@@ -71,19 +75,22 @@ data class HandoffState(
  * The handoff panel's state and what can be done to it: render clips into their handoffs, open one
  * in the artist's [editor], opt a clip in to mirroring, and publish whatever is finished. A publish
  * can be repeated freely, so it takes the clips that are done and leaves the rest for later. The
- * handoffs are the artist's to change at any time, so [refresh] reads them again. Every rule is
- * `roto-core`'s, and work runs off the UI thread. Rendering is timed with [clock] for the time left.
+ * handoffs are the artist's to change at any time, so [refresh] reads them again. The export of the
+ * watched clip keeps its scale in [exportMemory]. Every rule is `roto-core`'s, and work runs off the
+ * UI thread. Rendering is timed with [clock] for the time left.
  */
 class HandoffModel(
     private val target: ClipTarget,
     private val project: Project,
     private val editor: Editor,
     runner: ProcessRunner,
+    private val exportMemory: ExportMemory,
     private val clock: TimeSource = TimeSource.Monotonic,
     private val folderOpener: Editor = SystemEditor,
 ) {
     private val folder = target.repository.folder(target.profileId)
     private val publisher = Publisher(project, runner)
+    private val reveal = RevealInFolder(runner)
     private var renderStart: TimeMark = clock.markNow()
 
     /** What the panel shows. */
@@ -109,6 +116,10 @@ class HandoffModel(
     var retiming: RetimeModel? by mutableStateOf(null)
         private set
 
+    /** The export of [watched], as the player shows it, or null. */
+    var exporting: ExportModel? by mutableStateOf(null)
+        private set
+
     /** Whether the player shows the clip flipped, as its mirrored publish would. */
     var watchedMirrored: Boolean by mutableStateOf(false)
         private set
@@ -127,6 +138,8 @@ class HandoffModel(
             rampColours = ProjectPalette.load(project).ramps.ramps.flatMap { it.colors }
             FlipbookModel(ghostOf(clip))
         } ?: return
+        val export = exporting?.takeIf { kept != null && watchedMirrored == mirrored } ?: exportOf(clip.id, mirrored)
+        exporting = export
         watched = clip
         watchedMirrored = mirrored
         flipbook = player
@@ -135,6 +148,19 @@ class HandoffModel(
         player.open { Flipbook.of(AseCodec.read(folder.handoffFile(clip)), clip.id, clip.loop, mirrored) }
         linting.run { lintOf(clip) }
         retiming = retiming?.takeIf { it.clip.id == clip.id } ?: retimeOf(clip)
+        export.refresh()
+    }
+
+    /** The export of the clip [clipId], read from the profile each time so that it takes the stored retime. */
+    private fun exportOf(clipId: String, mirrored: Boolean): ExportModel {
+        val source = {
+            val profile = load()
+            val clip = requireNotNull(profile.clips.firstOrNull { it.id == clipId }) {
+                "$clipId is no longer in the profile"
+            }
+            ExportSource(target.profileId, profile, folder, clip, mirrored)
+        }
+        return ExportModel(project, source, exportMemory, reveal)
     }
 
     /** The retime section for [clip], or null when its handoff cannot be read: the player says why. */
@@ -147,7 +173,9 @@ class HandoffModel(
     suspend fun saveRetime() {
         val section = retiming ?: return
         state = state.copy(message = null)
-        if (section.save { state = state.copy(message = it) } != null) refresh()
+        if (section.save { state = state.copy(message = it) } == null) return
+        exporting?.refresh()
+        refresh()
     }
 
     /** Lints the art of [clip]'s handoff as it stands on disk, never writing to it. */
@@ -173,6 +201,7 @@ class HandoffModel(
         flipbook = null
         lint = null
         retiming = null
+        exporting = null
     }
 
     /** Reads the profile and every handoff again. */

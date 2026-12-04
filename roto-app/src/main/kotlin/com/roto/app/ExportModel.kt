@@ -1,0 +1,186 @@
+package com.roto.app
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.roto.core.export.AnimationExporter
+import com.roto.core.export.AnimationFormat
+import com.roto.core.export.AnimationOptions
+import com.roto.core.export.BackgroundMapping
+import com.roto.core.export.ExportSource
+import com.roto.core.export.GifEncoder
+import com.roto.core.image.NearestScale
+import com.roto.core.palette.PaletteAddition
+import com.roto.core.project.Project
+import java.nio.file.Path
+
+/** The export scale the artist last chose, kept across runs. */
+interface ExportMemory {
+    /** The scale of the last export, or the default until one is chosen. */
+    val exportScale: Int
+
+    /** Remembers [scale] as the last export scale chosen. */
+    fun rememberExportScale(scale: Int)
+}
+
+/**
+ * A background outside the project palette: what it is mapped to, and why it cannot be added to the
+ * palette instead.
+ *
+ * @property mapping the colour asked for and the palette colour used for it
+ * @property unavailable why the colour cannot be added to the palette, or null when it can
+ */
+data class PaletteOffer(val mapping: BackgroundMapping, val unavailable: String?)
+
+/** What the clip's frames make of an export, whatever the options. */
+private data class ExportFacts(val painted: Int, val total: Int, val shortFrames: Boolean)
+
+/**
+ * The export dialog's state: the options of one animated export of a clip, and what it wrote. [source]
+ * reads the clip as the profile stores it now, so a saved retime counts. Call [refresh] when the clip
+ * may have changed. The scale starts from [memory] and each choice goes back to it. Every rule is
+ * `roto-core`'s, and work runs off the UI thread.
+ */
+class ExportModel(
+    private val project: Project,
+    private val source: () -> ExportSource,
+    private val memory: ExportMemory,
+    private val reveal: RevealInFolder,
+) {
+    private val exporter = AnimationExporter(project)
+    private var rendered by mutableStateOf(false)
+    private var facts: ExportFacts? by mutableStateOf(null)
+
+    /** The file format. */
+    var format: AnimationFormat by mutableStateOf(AnimationOptions().format)
+        private set
+
+    /** The nearest-neighbour scale. */
+    var scale: Int by mutableStateOf(memory.exportScale)
+        private set
+
+    /** The colour behind the figure, or null to keep transparency. */
+    var background: Int? by mutableStateOf(null)
+        private set
+
+    /** What can be done about a [background] outside the palette, or null when there is nothing to say. */
+    var offer: PaletteOffer? by mutableStateOf(null)
+        private set
+
+    /** Whether an export is being written. */
+    var running: Boolean by mutableStateOf(false)
+        private set
+
+    /** The file the last export wrote, until an option changes. */
+    var result: Path? by mutableStateOf(null)
+        private set
+
+    /** The last thing that went wrong, or null. */
+    var message: String? by mutableStateOf(null)
+        private set
+
+    /** Why the clip cannot be exported, or null when it can. */
+    val blocked: String? get() = if (rendered) null else RENDER_FIRST
+
+    /** How many exported frames are painted, or null when all are or the clip cannot be read. */
+    val paintedLine: String?
+        get() = facts?.takeIf { it.painted < it.total }
+            ?.let { "${it.painted} of ${it.total} frames painted; the rest show the draft" }
+
+    /** The warning about frames too short for a GIF, or null when there is nothing to warn about. */
+    val shortFrameWarning: String?
+        get() = if (format == AnimationFormat.GIF && facts?.shortFrames == true) {
+            "Frames shorter than 20 ms play as 100 ms in most browsers"
+        } else {
+            null
+        }
+
+    /** The label of the action that shows [result] in the system's file manager. */
+    val revealLabel: String get() = reveal.label
+
+    /** Reads the clip and the palette again. */
+    suspend fun refresh() {
+        message = null
+        rendered = offUiThread(::report) { exporter.isRendered(source()) } ?: false
+        facts = if (rendered) {
+            offUiThread(::report) {
+                val content = exporter.read(source())
+                ExportFacts(content.painted, content.total, GifEncoder.hasShortFrames(content.frames))
+            }
+        } else {
+            null
+        }
+        readOffer()
+    }
+
+    /** Sets the file format. */
+    fun chooseFormat(chosen: AnimationFormat) {
+        changed()
+        format = chosen
+    }
+
+    /** Sets the scale, kept inside the range an export takes, and remembers it. */
+    fun chooseScale(chosen: Int) {
+        changed()
+        scale = chosen.coerceIn(NearestScale.MIN_FACTOR, NearestScale.MAX_FACTOR)
+        memory.rememberExportScale(scale)
+    }
+
+    /** Sets the opaque colour behind the figure, or transparency when [colour] is null. */
+    suspend fun chooseBackground(colour: Int?) {
+        changed()
+        background = colour
+        offer = null
+        readOffer()
+    }
+
+    /** Appends the [background] to the project palette, when the [offer] allows it. */
+    suspend fun addToPalette() {
+        val colour = offer?.takeIf { it.unavailable == null }?.mapping?.requested ?: return
+        message = null
+        offUiThread(::report) { PaletteAddition.add(project, colour) } ?: return
+        readOffer()
+    }
+
+    /** Writes the clip as the options ask; [result] is the file, or [message] says why there is none. */
+    suspend fun export() {
+        if (running || blocked != null) return
+        changed()
+        running = true
+        val options = AnimationOptions(format, scale, background)
+        result = offUiThread(::report) { exporter.export(source(), options).file }
+        running = false
+    }
+
+    /** Shows the [result] in the system's file manager. */
+    suspend fun showInFolder() {
+        val file = result ?: return
+        message = null
+        offUiThread(::report) { reveal.reveal(file) }
+    }
+
+    private suspend fun readOffer() {
+        val colour = background
+        // A list, since offUiThread keeps null for a failure and a palette colour has no offer.
+        val read = colour?.let {
+            offUiThread(::report) {
+                listOfNotNull(
+                    exporter.mapping(it)?.let { mapping ->
+                        PaletteOffer(mapping, PaletteAddition.unavailableReason(project, it))
+                    },
+                )
+            }
+        }
+        // The background may have changed while the palette was read.
+        if (background == colour) offer = read?.singleOrNull()
+    }
+
+    private fun changed() {
+        result = null
+        message = null
+    }
+
+    private fun report(problem: String?) {
+        message = problem
+    }
+}
