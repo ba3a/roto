@@ -11,7 +11,7 @@ output.
 > **Status:** early development. The pipeline runs end to end from the command line and from the
 > desktop app, which creates projects with a wizard, manages profiles, imports and trims video, imports photos, sets
 > up plates, masks and key frames, draws live drafts, opens handoffs in your editor, and publishes the
-> finished art.
+> finished art. The command line also exports clips as animated GIF or APNG files.
 
 ## Quick start
 
@@ -38,6 +38,8 @@ teammate picks with **Import a preset bundle**. A bundle never carries an `after
    lists mistakes in your art before you publish.
 6. Publish writes your `art` frames wherever your project's config says, plus a small manifest, and
    runs your own post-publish hook.
+7. To share or review a clip, `roto animate` saves it as an animated GIF or APNG: scaled up by a whole
+   factor, transparent or on one colour. No screen recording.
 
 Everything game-specific — action names, facings, canvas size, output paths — lives in a `roto.json`
 in the consuming project, never in Roto itself. The wizard writes that file for you.
@@ -51,7 +53,7 @@ in the consuming project, never in Roto itself. The wizard writes that file for 
 | Module | What it is |
 |---|---|
 | `roto-core` | Pure Kotlin library: rasters, every pipeline stage, palettes, `.ase` IO, project and profile models |
-| `roto-cli` | Headless runner: `roto init`, `roto export`, `roto render <profile>`, `roto publish <profile>`, `roto status <profile>`, `roto check <profile>` |
+| `roto-cli` | Headless runner: `roto init`, `roto export`, `roto render <profile>`, `roto publish <profile>`, `roto status <profile>`, `roto check <profile>`, `roto animate <profile>` |
 | `roto-app` | Compose Desktop UI: profiles, timeline, clip setup, handoff and publish |
 
 ## Requirements
@@ -97,6 +99,8 @@ roto init <folder> --preset <name> --id <id>
 roto import-model <profile> <png folder|file.ase|file.atlas> [--action <name>] [--facing <name>]
                   [--pattern <name pattern>] [--duration <ms>] [--replace]
 roto export <name.rotopreset> [--project <folder>]
+roto animate <profile> [--clip <action_facing>] [--format gif|apng] [--scale <n>]
+             [--background <#rrggbb>] [--project <folder>] [--library <folder>]
 ```
 
 `status` prints one row per action and one column per facing with the state of each cell (not filmed,
@@ -105,6 +109,14 @@ painted `art` layers (off-palette and stray pixels, outline gaps, ground drift, 
 seam), prints one line per finding and exits 1 when it finds any; it never edits the art. `import-model` imports a finished animation into a profile as a read-only model clip; `--replace` allows replacing an existing one. `init` creates a project in `<folder>` from a preset (`blank`, `side-view`, `top-down-4`, `top-down-8`
 or one in your presets) with no edits; `export` writes the project given by `--project` as a
 `.rotopreset` bundle.
+
+`animate` saves each filmed clip as one animated file in the profile's `exports/` folder, showing per
+frame the art where you have painted, else the draft. `--clip` names one clip, or the mirrored facing of a
+clip that mirrors on publish. The format is `gif` (the default) or `apng`, which writes a `.png` file.
+`--scale` is 1 to 16 (default 4); a side over 4096 px is refused. Without `--background` the file is
+transparent; a colour outside your palette is mapped to the nearest palette colour, with a note. A clip
+with unpainted frames gets `_draft` in its file name and a note with the painted count. A clip with no
+handoff yet is skipped; the command exits 1 when it exports nothing.
 
 `render` writes every clip's handoff `.ase`, keeping whatever you have painted in it; `publish` writes
 your `art` frames and manifests where `roto.json` says, then runs its `afterPublish` hook. The project

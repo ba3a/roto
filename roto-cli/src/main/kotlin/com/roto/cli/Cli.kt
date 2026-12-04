@@ -2,11 +2,15 @@ package com.roto.cli
 
 import com.roto.core.ase.AseCodec
 import com.roto.core.coverage.CoverageReader
+import com.roto.core.export.AnimationExporter
+import com.roto.core.export.ExportResult
+import com.roto.core.export.ExportSource
 import com.roto.core.model.ConfirmedRow
 import com.roto.core.model.ModelImporter
 import com.roto.core.model.ModelRepository
 import com.roto.core.model.ModelRow
 import com.roto.core.model.ModelSources
+import com.roto.core.palette.HexColor
 import com.roto.core.process.ProcessRunner
 import com.roto.core.process.SystemProcessRunner
 import com.roto.core.preset.BrokenPreset
@@ -36,8 +40,9 @@ import java.nio.file.Path
 
 /**
  * The `roto` command: reads the command line, opens the project and the profile, and hands them to
- * [ProfileRenderer], [Publisher], [CoverageReader] or [ArtLint]; `init` and `export` go to [ProjectScaffolder] and [ProjectExporter].
- * It only reports what they did — every rule lives in `roto-core`.
+ * [ProfileRenderer], [Publisher], [CoverageReader] or [ArtLint]; `init` and `export` go to [ProjectScaffolder]
+ * and [ProjectExporter], `animate` to [AnimationExporter]. It only reports what they did — every rule
+ * lives in `roto-core`.
  *
  * Exit codes: [SUCCESS], [FAILURE] when the work stopped (its reason on [err]), [USAGE] when the
  * command line made no sense.
@@ -82,6 +87,7 @@ class Cli(
             is InitInvocation -> init(invocation)
             is ExportInvocation -> export(invocation)
             is ImportModelInvocation -> importModel(invocation)
+            is AnimateInvocation -> return animate(invocation)
         }
         return SUCCESS
     }
@@ -113,10 +119,7 @@ class Cli(
 
     private fun importModel(invocation: ImportModelInvocation) {
         val project = openProject(invocation.project)
-        val repository = ProfileRepository(invocation.library, project.config.id)
-        if (!repository.exists(invocation.profile)) {
-            throw IOException("No profile '${invocation.profile}' in ${repository.projectFolder}")
-        }
+        val repository = repository(project, invocation.library, invocation.profile)
         val source = ModelSources.open(invocation.source, project.config, invocation.durationMs, invocation.pattern)
         val rows = source.rows().map {
             val action = invocation.action ?: needed(it.action, "action", it)
@@ -132,16 +135,11 @@ class Cli(
 
     private fun runProfile(invocation: ProfileInvocation): Int {
         val project = openProject(invocation.project)
-        val repository = ProfileRepository(invocation.library, project.config.id)
-        if (!repository.exists(invocation.profile)) {
-            throw IOException("No profile '${invocation.profile}' in ${repository.projectFolder}")
-        }
+        val repository = repository(project, invocation.library, invocation.profile)
         val profile = repository.load(invocation.profile)
         val folder = repository.folder(invocation.profile)
         // Only publish and status read a variant's base, so a missing base cannot stop the other commands.
-        val base by lazy {
-            profile.variant?.let { BaseProfile(repository.load(it.base), repository.folder(it.base)) }
-        }
+        val base by lazy { base(repository, profile) }
         when (invocation.command) {
             Command.PUBLISH -> {
                 val report = Publisher(project, runner).publish(invocation.profile, profile, folder, base = base)
@@ -166,6 +164,79 @@ class Cli(
             }
         }
         return SUCCESS
+    }
+
+    /** The profiles of [project] in [library], which must hold [profile]. */
+    private fun repository(project: Project, library: Path, profile: String): ProfileRepository {
+        val repository = ProfileRepository(library, project.config.id)
+        if (!repository.exists(profile)) throw IOException("No profile '$profile' in ${repository.projectFolder}")
+        return repository
+    }
+
+    /** The profile [profile] recolours, or null when it is not a variant. */
+    private fun base(repository: ProfileRepository, profile: Profile): BaseProfile? =
+        profile.variant?.let { BaseProfile(repository.load(it.base), repository.folder(it.base)) }
+
+    /**
+     * Exports the clip asked for, or every filmed one that has a handoff; [FAILURE] when nothing was
+     * exported or a clip cannot be exported as asked.
+     */
+    private fun animate(invocation: AnimateInvocation): Int {
+        val project = openProject(invocation.project)
+        val repository = repository(project, invocation.library, invocation.profile)
+        val profile = repository.load(invocation.profile)
+        val exporter = AnimationExporter(project)
+        return try {
+            val folder = repository.folder(invocation.profile)
+            val filmed = exporter.filmed(invocation.profile, profile, folder, base(repository, profile))
+            val name = invocation.clip
+            if (name == null) {
+                animateRendered(exporter, filmed, invocation)
+            } else {
+                // A clip asked for by name is not skipped: the exporter says why it cannot be exported.
+                val source = exporter.named(name, filmed) ?: throw IOException(
+                    "No clip '$name' in ${invocation.profile}: name a filmed clip, " +
+                        "or the mirrored facing of a clip that opted in to mirroring",
+                )
+                report(exporter.export(source, invocation.options), noteMapping = true)
+                SUCCESS
+            }
+        } catch (e: IllegalArgumentException) {
+            err.println("roto: ${e.message}")
+            FAILURE
+        }
+    }
+
+    /** Exports every one of [filmed] that has a handoff, naming those it skips; [FAILURE] when none has. */
+    private fun animateRendered(
+        exporter: AnimationExporter,
+        filmed: List<ExportSource>,
+        invocation: AnimateInvocation,
+    ): Int {
+        var exported = 0
+        filmed.forEach { source ->
+            if (exporter.isRendered(source)) {
+                report(exporter.export(source, invocation.options), noteMapping = exported == 0)
+                exported++
+            } else {
+                out.println("Skipped ${source.clip.id}: no handoff yet; render it first")
+            }
+        }
+        if (exported > 0) return SUCCESS
+        err.println("roto: Nothing to export: ${invocation.profile} has no rendered clip")
+        return FAILURE
+    }
+
+    /** Prints what one export wrote; every export of a run maps its background alike, so [noteMapping] once. */
+    private fun report(result: ExportResult, noteMapping: Boolean) {
+        result.mappedBackground?.takeIf { noteMapping }?.let {
+            val requested = HexColor.format(it.requested)
+            out.println("Note: background $requested is not in the palette; used ${HexColor.format(it.used)}")
+        }
+        out.println("Exported ${result.file}")
+        if (result.painted < result.total) {
+            out.println("Note: a draft: ${result.painted} of ${result.total} frames painted; the rest show the draft")
+        }
     }
 
     /** Lints every clip that has a handoff, without writing anything; [FAILURE] when anything is found. */

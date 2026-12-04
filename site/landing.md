@@ -74,6 +74,7 @@ Roto works with any game engine. It saves your frames as plain PNG files, with a
 - Change the speed of a finished clip, or the number of frames, without repainting.
 - Mirror a finished direction to make its opposite, such as left from right.
 - Make a recolour, such as a second outfit or a team colour, from finished art. No new filming.
+- Save a clip as an animated GIF or APNG to share it, up to 16 times larger with sharp pixels, on a transparent or one-colour background. No screen recording. For now this is a command-line feature.
 
 **Always the same result**
 - Same footage and same settings give the same frames, byte for byte. Nothing is random and nothing is generated.
@@ -141,4 +142,11 @@ See what is left to do, and check your painted art before publishing:
 ```bash
 roto status worker --project my-game
 roto check worker --project my-game
+```
+
+Save clips as animated files in the profile's `exports` folder:
+
+```bash
+roto animate worker --project my-game
+roto animate worker --clip walk_RIGHT --format apng --scale 8 --background "#202028" --project my-game
 ```

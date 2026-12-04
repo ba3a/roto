@@ -1,5 +1,9 @@
 package com.roto.cli
 
+import com.roto.core.export.AnimationFormat
+import com.roto.core.export.AnimationOptions
+import com.roto.core.image.NearestScale
+import com.roto.core.palette.HexColor
 import com.roto.core.preset.PresetBundle
 import com.roto.core.template.SafeName
 import java.nio.file.Path
@@ -13,6 +17,7 @@ internal enum class Command(val word: String, val summary: String) {
     INIT("init", "Create a project in a folder from a preset"),
     EXPORT("export", "Write the project as a ${PresetBundle.EXTENSION} bundle"),
     IMPORT_MODEL("import-model", "Import a model clip (PNG folder, .ase or .atlas) into a profile"),
+    ANIMATE("animate", "Export a profile's clips as animated files"),
 }
 
 /** One run of `roto`. */
@@ -43,6 +48,18 @@ internal data class ImportModelInvocation(
     val replace: Boolean,
 ) : Invocation
 
+/**
+ * `roto animate`: export clips of the profile [profile] of the [project] folder, stored in [library], as
+ * [options] ask; [clip] names one `<action>_<facing>`, or null for every filmed clip.
+ */
+internal data class AnimateInvocation(
+    val profile: String,
+    val project: Path,
+    val library: Path,
+    val clip: String?,
+    val options: AnimationOptions,
+) : Invocation
+
 /** `roto init`: create the project [id] in [folder] from the preset named [preset]. */
 internal data class InitInvocation(val folder: Path, val preset: String, val id: String) : Invocation
 
@@ -50,13 +67,14 @@ internal data class InitInvocation(val folder: Path, val preset: String, val id:
 internal data class ExportInvocation(val file: Path, val project: Path) : Invocation
 
 /** A command line `roto` cannot make sense of; its message says what is wrong. */
-internal class UsageException(message: String) : Exception(message)
+internal class UsageException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
  * Reads `roto <command> ...`. `render`, `publish`, `status` and `check` take a profile and `[--project <folder>]
  * [--library <folder>]`; `import-model <profile> <source>` also takes `[--action] [--facing] [--pattern]
  * [--duration <ms>] [--replace]`; `init <folder> --preset <name> --id <id>` creates a project; `export
- * <file>` writes the project of `--project` as a bundle. The project defaults to the working folder;
+ * <file>` writes the project of `--project` as a bundle; `animate <profile>` also takes `[--clip] [--format]
+ * [--scale] [--background <#rrggbb>]`. The project defaults to the working folder;
  * the library to the [LIBRARY_VARIABLE] environment variable, then to the library chosen in the app.
  * Relative paths are taken from the working folder. An option's value may follow it or be joined with `=`.
  */
@@ -72,7 +90,11 @@ internal object Arguments {
     private const val PATTERN = "--pattern"
     private const val DURATION = "--duration"
     private const val REPLACE = "--replace"
-    private const val COLUMN = 12
+    private const val CLIP = "--clip"
+    private const val FORMAT = "--format"
+    private const val SCALE = "--scale"
+    private const val BACKGROUND = "--background"
+    private const val COLUMN = 14
     private const val DEFAULT_DURATION_MS = 100
     private const val IMPORT_ARGUMENTS = 3
 
@@ -80,7 +102,13 @@ internal object Arguments {
     private val values = mapOf(
         PROJECT to "folder", LIBRARY to "folder", PRESET to "name", ID to "id",
         ACTION to "action", FACING to "facing", PATTERN to "pattern", DURATION to "milliseconds",
+        CLIP to "clip", FORMAT to "format", SCALE to "number", BACKGROUND to "colour",
     )
+
+    private val scales = "${NearestScale.MIN_FACTOR} to ${NearestScale.MAX_FACTOR}"
+
+    /** The formats by the word [FORMAT] takes for each. */
+    private val formats = AnimationFormat.entries.associateBy { it.name.lowercase() }
 
     /** The options each command takes. */
     private val allowed = mapOf(
@@ -91,6 +119,7 @@ internal object Arguments {
         Command.INIT to setOf(PRESET, ID),
         Command.EXPORT to setOf(PROJECT),
         Command.IMPORT_MODEL to setOf(PROJECT, LIBRARY, ACTION, FACING, PATTERN, DURATION, REPLACE),
+        Command.ANIMATE to setOf(PROJECT, LIBRARY, CLIP, FORMAT, SCALE, BACKGROUND),
     )
 
     val usage: String = buildString {
@@ -99,6 +128,9 @@ internal object Arguments {
         appendLine("       roto import-model <profile> <png folder|file.ase|file.atlas> [$ACTION <name>]")
         appendLine("                         [$FACING <name>] [$PATTERN <name pattern>] [$DURATION <ms>] [$REPLACE]")
         appendLine("       roto export <name.${PresetBundle.EXTENSION}> [$PROJECT <folder>]")
+        val words = formats.keys.joinToString("|")
+        appendLine("       roto animate <profile> [$CLIP <action_facing>] [$FORMAT $words] [$SCALE <n>]")
+        appendLine("                    [$BACKGROUND <#rrggbb>] [$PROJECT <folder>] [$LIBRARY <folder>]")
         appendLine()
         appendLine("Commands:")
         Command.entries.forEach { appendLine("  ${it.word.padEnd(COLUMN)}${it.summary}") }
@@ -113,7 +145,12 @@ internal object Arguments {
         appendLine("  ${DURATION.padEnd(COLUMN)}Frame ms where the source has none (default $DEFAULT_DURATION_MS)")
         appendLine("  ${REPLACE.padEnd(COLUMN)}Replace a model that already exists")
         appendLine("  ${PRESET.padEnd(COLUMN)}The built-in or saved preset to start from")
-        append("  ${ID.padEnd(COLUMN)}The new project's id")
+        appendLine("  ${ID.padEnd(COLUMN)}The new project's id")
+        appendLine("  ${CLIP.padEnd(COLUMN)}The one clip or mirrored facing to animate (default: every filmed clip)")
+        val defaults = AnimationOptions()
+        appendLine("  ${FORMAT.padEnd(COLUMN)}The animated file's format (default ${defaults.format.name.lowercase()})")
+        appendLine("  ${SCALE.padEnd(COLUMN)}The whole-number enlargement, $scales (default ${defaults.scale})")
+        append("  ${BACKGROUND.padEnd(COLUMN)}The colour behind the figure (default: transparent)")
     }
 
     /** Whether [args] ask for the usage rather than a run. */
@@ -129,30 +166,39 @@ internal object Arguments {
         val options = mutableMapOf<String, String>()
         val positional = mutableListOf<String>()
         split(args, positional, options)
-        val word = positional.getOrNull(0) ?: fail("No command given")
-        val command = Command.entries.firstOrNull { it.word == word } ?: fail("Unknown command '$word'")
-        options.keys.firstOrNull { it !in allowed.getValue(command) }
-            ?.let { fail("$it is not an option of ${command.word}") }
-        val argument = positional.getOrNull(1) ?: fail("No ${argumentName(command)} given to ${command.word}")
-        if (command == Command.IMPORT_MODEL && positional.size < IMPORT_ARGUMENTS) {
-            fail("No model source given to import-model")
-        }
-        val extra = positional.drop(if (command == Command.IMPORT_MODEL) IMPORT_ARGUMENTS else 2)
-        extra.firstOrNull()?.let { fail("Unexpected '$it' after the ${argumentName(command)}") }
+        val command = command(positional, options)
+        val argument = positional[1]
         return when (command) {
             Command.INIT -> init(argument, options, workingDirectory)
             Command.EXPORT -> export(argument, options, workingDirectory)
             else -> {
                 val project = project(options, workingDirectory)
                 val library = library(options, environment, workingDirectory, savedLibrary)
-                if (command == Command.IMPORT_MODEL) {
-                    val source = workingDirectory.resolve(positional[2]).normalize()
-                    importModel(argument, source, options, project, library)
-                } else {
-                    profile(command, argument, project, library)
+                when (command) {
+                    Command.IMPORT_MODEL -> {
+                        val source = workingDirectory.resolve(positional[2]).normalize()
+                        importModel(argument, source, options, project, library)
+                    }
+                    Command.ANIMATE -> animate(argument, options, project, library)
+                    else -> profile(command, argument, project, library)
                 }
             }
         }
+    }
+
+    /** The command [positional] starts with, once its [options] and the number of its arguments fit it. */
+    private fun command(positional: List<String>, options: Map<String, String>): Command {
+        val word = positional.getOrNull(0) ?: fail("No command given")
+        val command = Command.entries.firstOrNull { it.word == word } ?: fail("Unknown command '$word'")
+        options.keys.firstOrNull { it !in allowed.getValue(command) }
+            ?.let { fail("$it is not an option of ${command.word}") }
+        if (positional.size < 2) fail("No ${argumentName(command)} given to ${command.word}")
+        if (command == Command.IMPORT_MODEL && positional.size < IMPORT_ARGUMENTS) {
+            fail("No model source given to import-model")
+        }
+        val extra = positional.drop(if (command == Command.IMPORT_MODEL) IMPORT_ARGUMENTS else 2)
+        extra.firstOrNull()?.let { fail("Unexpected '$it' after the ${argumentName(command)}") }
+        return command
     }
 
     private fun split(args: List<String>, positional: MutableList<String>, options: MutableMap<String, String>) {
@@ -181,7 +227,7 @@ internal object Arguments {
         project: Path,
         library: Path,
     ): Invocation {
-        if (!SafeName.isValid(profile)) fail("'$profile' is not a profile name")
+        profileName(profile)
         val duration = options[DURATION]?.let {
             it.toIntOrNull()?.takeIf { ms -> ms >= 1 } ?: fail("$DURATION needs a whole number of ms, at least 1")
         }
@@ -198,10 +244,34 @@ internal object Arguments {
         )
     }
 
-    private fun profile(command: Command, profile: String, project: Path, library: Path): Invocation {
-        if (!SafeName.isValid(profile)) fail("'$profile' is not a profile name")
-        return ProfileInvocation(command, profile, project, library)
+    private fun profile(command: Command, profile: String, project: Path, library: Path): Invocation =
+        ProfileInvocation(command, profileName(profile), project, library)
+
+    private fun animate(profile: String, options: Map<String, String>, project: Path, library: Path): Invocation {
+        val defaults = AnimationOptions()
+        val format = options[FORMAT]?.let {
+            formats[it] ?: fail("$FORMAT needs one of ${formats.keys.joinToString()}, got '$it'")
+        }
+        val scale = options[SCALE]?.let {
+            it.toIntOrNull()?.takeIf { n -> n in NearestScale.MIN_FACTOR..NearestScale.MAX_FACTOR }
+                ?: fail("$SCALE needs a whole number from $scales, got '$it'")
+        }
+        val chosen = AnimationOptions(
+            format ?: defaults.format,
+            scale ?: defaults.scale,
+            options[BACKGROUND]?.let(::colour),
+        )
+        return AnimateInvocation(profileName(profile), project, library, options[CLIP], chosen)
     }
+
+    private fun colour(text: String): Int = try {
+        HexColor.parse(text)
+    } catch (e: IllegalArgumentException) {
+        throw UsageException("$BACKGROUND needs a colour as #rrggbb: ${e.message}", e)
+    }
+
+    private fun profileName(profile: String): String =
+        profile.also { if (!SafeName.isValid(it)) fail("'$it' is not a profile name") }
 
     private fun library(
         options: Map<String, String>,

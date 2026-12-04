@@ -7,6 +7,8 @@ import com.roto.core.palette.Palette
 import com.roto.core.palette.PaletteCodec
 import com.roto.core.palette.PaletteQuantiser
 import com.roto.core.palette.ProjectPalette
+import com.roto.core.profile.Profile
+import com.roto.core.profile.ProfileFolder
 import com.roto.core.project.Project
 import com.roto.core.publish.BaseProfile
 import com.roto.core.publish.Publisher
@@ -30,19 +32,41 @@ private const val DRAFT_SUFFIX = "_draft"
  */
 class AnimationExporter(private val project: Project) {
 
+    /**
+     * The clips [profile], with the id [profileId] and stored in [folder], exports when none is named: its
+     * filmed clips, or for a variant those of its [base], none of them mirrored.
+     */
+    fun filmed(
+        profileId: String,
+        profile: Profile,
+        folder: ProfileFolder,
+        base: BaseProfile? = null,
+    ): List<ExportSource> {
+        val owner = owner(profile, folder, base)
+        return owner.profile.clips.map { ExportSource(profileId, profile, folder, it, base = base) }
+    }
+
+    /**
+     * The export called [name] (`<action>_<facing>`) among the [filmed] ones: the filmed clip of that id, else
+     * the mirrored facing of a clip that opted in to mirroring; null when there is neither.
+     */
+    fun named(name: String, filmed: List<ExportSource>): ExportSource? =
+        filmed.firstOrNull { it.clip.id == name }
+            ?: filmed.filter { it.clip.mirror }.firstOrNull { mirrorName(it) == name }?.mirrored()
+
+    /** Whether the clip of [source] has the handoff an export reads. */
+    fun isRendered(source: ExportSource): Boolean =
+        Files.exists(owner(source.profile, source.folder, source.base).folder.handoffFile(source.clip))
+
     /** The frames [source] would export as they stand now, and how many of them are painted. */
     fun read(source: ExportSource): ExportContent {
         val variant = source.profile.variant
-        val owner = if (variant == null) {
-            BaseProfile(source.profile, source.folder)
-        } else {
-            requireNotNull(source.base) { "Variant of '${variant.base}' needs its base profile to export" }
-        }
+        val owner = owner(source.profile, source.folder, source.base)
         val ownerId = variant?.base ?: source.profileId
         val clip = source.clip
         val facing = if (source.mirrored) mirrorFacing(owner, source) else clip.facing
         val handoff = owner.folder.handoffFile(clip)
-        require(Files.exists(handoff)) { "${clip.id} of $ownerId has no handoff yet; render it first" }
+        require(isRendered(source)) { "${clip.id} of $ownerId has no handoff yet; render it first" }
         val shown = Flipbook.of(AseCodec.read(handoff), clip.id, clip.loop, source.mirrored)
         val retimed = try {
             shown.retimed(clip.retime)
@@ -85,6 +109,17 @@ class AnimationExporter(private val project: Project) {
     ): ExportContent {
         val frames = shown.map { ExportFrame(recolour(it.image), it.durationMs) }
         return ExportContent(ExportFrames(name, loop, frames), shown.count { it.source == FlipbookSource.Art })
+    }
+
+    /** The profile whose clips and handoffs an export of [profile] reads. */
+    private fun owner(profile: Profile, folder: ProfileFolder, base: BaseProfile?): BaseProfile {
+        val variant = profile.variant ?: return BaseProfile(profile, folder)
+        return requireNotNull(base) { "Variant of '${variant.base}' needs its base profile to export" }
+    }
+
+    private fun mirrorName(source: ExportSource): String? {
+        val owner = owner(source.profile, source.folder, source.base)
+        return Publisher(project).mirrorTarget(owner.profile, source.clip)?.let { "${source.clip.action}_$it" }
     }
 
     private fun mirrorFacing(owner: BaseProfile, source: ExportSource): String =

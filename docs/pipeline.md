@@ -149,7 +149,15 @@ roto render <profile>     # write every clip's handoff, keeping what you painted
 roto publish <profile>    # write the art frames and manifests, then run afterPublish
 roto status <profile>     # what is filmed, painted and published, and what to do next
 roto check <profile>      # lint the painted art; exit 1 on findings
+roto animate <profile>    # export clips as animated files (--clip, --format, --scale, --background)
 ```
+
+`roto animate` exports every filmed clip that has a handoff (for a variant, the base's clips) and names
+those it skips. `--clip <action_facing>` exports one, which may be the mirrored facing of a clip that
+opted in to mirroring. The defaults are `--format gif`, `--scale 4` and a transparent background. It
+prints each file written, a note when the background was mapped onto the palette, and the painted count of
+a draft. An invalid option exits 2 with the usage. It exits 1 with the reason when a clip cannot be
+exported, and also when nothing was exported.
 
 Because stage outputs are cached under each parameter set, changing the palette and re-rendering only
 redoes the stages that palette reaches.

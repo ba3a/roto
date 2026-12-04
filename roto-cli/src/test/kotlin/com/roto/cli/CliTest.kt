@@ -17,6 +17,7 @@ import com.roto.core.profile.Profile
 import com.roto.core.profile.ProfileRepository
 import com.roto.core.profile.TimeRange
 import com.roto.core.project.Project
+import com.roto.core.publish.Retime
 import com.roto.core.settings.Settings
 import com.roto.core.settings.SettingsStore
 import com.roto.core.variant.RampSwapPair
@@ -26,6 +27,8 @@ import com.roto.core.zone.ZoneSample
 import com.roto.core.zone.ZoneSettings
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -38,6 +41,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CliTest {
@@ -332,6 +336,89 @@ class CliTest {
     }
 
     @Test
+    fun `animate exports every rendered clip and notes a draft and an unrendered one`() {
+        run("render", "hero")
+        repository.save("hero", PROFILE.copy(clips = listOf(CLIP, CLIP.copy(facing = "WEST"))))
+        out.reset()
+
+        assertEquals(Cli.SUCCESS, animate("hero"), errors())
+
+        val file = repository.folder("hero").exportsFolder.resolve("walk_EAST_draft.gif")
+        assertEquals(
+            listOf(
+                "Exported $file",
+                "Note: a draft: 0 of 8 frames painted; the rest show the draft",
+                "Skipped walk_WEST: no handoff yet; render it first",
+            ),
+            output().lines().filter { it.isNotEmpty() },
+        )
+        assertEquals(80, ByteBuffer.wrap(Files.readAllBytes(file), 6, 2).order(ByteOrder.LITTLE_ENDIAN).short.toInt())
+    }
+
+    @Test
+    fun `animate writes the clip, format, scale and background asked for, and notes a mapped colour`() {
+        game.resolve("roto.json").writeText(MIRRORING_JSON)
+        repository.save("hero", PROFILE.copy(clips = listOf(CLIP.copy(mirror = true))))
+        run("render", "hero")
+        paint(repository.folder("hero").handoffFile(CLIP))
+        out.reset()
+
+        val code = animate("hero", "--clip", "walk_WEST", "--format", "apng", "--scale=2", "--background", "#000000")
+
+        assertEquals(Cli.SUCCESS, code, errors())
+        val file = repository.folder("hero").exportsFolder.resolve("walk_WEST.png")
+        assertEquals(
+            listOf("Note: background #000000 is not in the palette; used #5a3a2e", "Exported $file"),
+            output().lines().filter { it.isNotEmpty() },
+        )
+        assertEquals(40, PngCodec.read(file).width)
+        assertEquals(1, Files.list(file.parent).use { it.count() })
+    }
+
+    @Test
+    fun `animate on a variant exports its base's clips into the variant's folder`() {
+        repository.create("hero_dark")
+        repository.save("hero_dark", Profile(variant = VariantOf("hero", listOf(RampSwapPair("skin", "skin")))))
+        run("render", "hero")
+
+        assertEquals(Cli.SUCCESS, animate("hero_dark"), errors())
+
+        assertTrue(Files.isRegularFile(repository.folder("hero_dark").exportsFolder.resolve("walk_EAST_draft.gif")))
+        assertFalse(Files.exists(repository.folder("hero").exportsFolder))
+    }
+
+    @Test
+    fun `animate fails with the reason when nothing can be exported`() {
+        assertEquals(Cli.FAILURE, animate("hero"))
+        assertContains(output(), "Skipped walk_EAST: no handoff yet")
+        assertContains(errors(), "Nothing to export")
+
+        assertEquals(Cli.FAILURE, animate("hero", "--clip", "walk_EAST"))
+        assertContains(errors(), "walk_EAST of hero has no handoff yet; render it first")
+
+        assertEquals(Cli.FAILURE, animate("hero", "--clip", "walk_WEST"))
+        assertContains(errors(), "No clip 'walk_WEST'")
+        assertFalse(Files.exists(repository.folder("hero").exportsFolder))
+    }
+
+    @Test
+    fun `an export the clip cannot give exits 1 with its reason`() {
+        run("render", "hero")
+        repository.save("hero", PROFILE.copy(clips = listOf(CLIP.copy(retime = Retime(keep = listOf(9))))))
+
+        assertEquals(Cli.FAILURE, animate("hero"))
+
+        assertContains(errors(), "roto: walk_EAST: Retime keeps frame 9")
+    }
+
+    @Test
+    fun `animate with an invalid option is a usage error`() {
+        assertEquals(Cli.USAGE, animate("hero", "--scale", "17"))
+        assertContains(errors(), "--scale needs a whole number from 1 to 16")
+        assertContains(errors(), "Usage: roto")
+    }
+
+    @Test
     fun `help prints the usage and succeeds`() {
         assertEquals(Cli.SUCCESS, cli(workingDirectory = game).run(listOf("--help")))
         assertContains(output(), "Usage: roto")
@@ -354,6 +441,11 @@ class CliTest {
         cli().run(
             listOf("import-model", "hero", source.toString(), "--project", game.toString()) +
                 listOf("--library", library.toString()) + options,
+        )
+
+    private fun animate(profile: String, vararg options: String): Int =
+        cli().run(
+            listOf("animate", profile, "--project", game.toString(), "--library", library.toString()) + options,
         )
 
     private fun export(bundle: Path, project: Path): Int =
@@ -408,6 +500,11 @@ class CliTest {
   "afterPublish": ["sync", "{profile}"]
 }
 """
+
+        val MIRRORING_JSON = ROTO_JSON.replace(
+            "\"actions\"",
+            "\"mirrorPairs\": [[\"EAST\", \"WEST\"]],\n  \"actions\"",
+        )
 
         const val PALETTE =
             "GIMP Palette\nName: Demo\n 90  58  46\tskin dark\n160 103  75\tskin\n224 169 138\tskin light\n"

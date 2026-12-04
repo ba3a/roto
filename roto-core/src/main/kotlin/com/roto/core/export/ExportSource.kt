@@ -23,7 +23,10 @@ class ExportSource(
     val clip: Clip,
     val mirrored: Boolean = false,
     val base: BaseProfile? = null,
-)
+) {
+    /** This source seen flipped. */
+    internal fun mirrored(): ExportSource = ExportSource(profileId, profile, folder, clip, mirrored = true, base)
+}
 
 /**
  * What an export holds, known before anything is written.

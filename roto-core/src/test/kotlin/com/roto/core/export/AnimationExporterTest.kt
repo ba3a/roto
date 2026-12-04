@@ -36,6 +36,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -180,6 +181,42 @@ class AnimationExporterTest {
 
         assertNull(result.mappedBackground)
         assertEquals(blue, PngCodec.read(result.file)[30, 50])
+    }
+
+    @Test
+    fun `the filmed clips of a profile, or of a variant's base, are what it exports`() {
+        val own = exporter.filmed("worker", profile, folder)
+        assertEquals(listOf(walk, idle), own.map { it.clip })
+        assertTrue(own.none { it.mirrored })
+
+        val variant = Profile(variant = VariantOf("worker", listOf(RampSwapPair("skin", "dark"))))
+        val variantFolder = ProfileFolder(folder.path.resolveSibling("worker_dark"))
+        val based = exporter.filmed("worker_dark", variant, variantFolder, BaseProfile(profile, folder))
+
+        assertEquals(listOf(walk, idle), based.map { it.clip })
+        assertTrue(based.all { it.profileId == "worker_dark" && it.folder === variantFolder })
+        assertTrue(based.all(exporter::isRendered))
+    }
+
+    @Test
+    fun `a name picks a filmed clip or the mirrored facing of an opted-in one`() {
+        val opted = profile.copy(clips = listOf(walk.copy(mirror = true), idle))
+        val filmed = exporter.filmed("worker", opted, folder)
+
+        assertFalse(assertNotNull(exporter.named("walk_EAST", filmed)).mirrored)
+        val mirrored = assertNotNull(exporter.named("walk_WEST", filmed))
+        assertTrue(mirrored.mirrored)
+        assertEquals("walk_EAST", mirrored.clip.id)
+        assertNull(exporter.named("walk_NORTH", filmed))
+        assertNull(exporter.named("walk_WEST", exporter.filmed("worker", profile, folder)))
+    }
+
+    @Test
+    fun `a clip with no handoff is not rendered`() {
+        val unrendered = Clip("carry", "EAST", "IMG_0500.MOV", TimeRange(0, 1_000))
+
+        assertFalse(exporter.isRendered(source(unrendered)))
+        assertTrue(exporter.isRendered(source(walk)))
     }
 
     @Test

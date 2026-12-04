@@ -1,5 +1,7 @@
 package com.roto.cli
 
+import com.roto.core.export.AnimationFormat
+import com.roto.core.export.AnimationOptions
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -86,6 +88,17 @@ class ArgumentsTest {
             listOf("import-model", "hero", "a", "--replace", "--replace") to "--replace is given twice",
             listOf("render", "hero", "--replace") to "--replace is not an option of render",
             listOf("export") to "No bundle file given",
+            listOf("animate") to "No profile given to animate",
+            listOf("animate", "../hero") to "not a profile name",
+            listOf("animate", "hero", "--format", "bmp") to "--format needs one of gif, apng",
+            listOf("animate", "hero", "--format", "GIF") to "--format needs one of gif, apng",
+            listOf("animate", "hero", "--scale", "0") to "--scale needs a whole number from 1 to 16",
+            listOf("animate", "hero", "--scale", "17") to "--scale needs a whole number from 1 to 16",
+            listOf("animate", "hero", "--scale", "x") to "--scale needs a whole number from 1 to 16",
+            listOf("animate", "hero", "--background", "red") to "--background needs a colour as #rrggbb",
+            listOf("animate", "hero", "--background", "000000") to "--background needs a colour as #rrggbb",
+            listOf("animate", "hero", "--clip") to "--clip needs a clip",
+            listOf("render", "hero", "--scale", "2") to "--scale is not an option of render",
             listOf("export", "mine.zip") to "does not end in .rotopreset",
         ).forEach { (args, reason) ->
             val failure = assertFailsWith<UsageException>("$args") { Arguments.parse(args, environment, here, noSaved) }
@@ -103,6 +116,31 @@ class ArgumentsTest {
             ExportInvocation(here.resolve("mine.rotopreset"), here.resolve("sub")),
             Arguments.parse(listOf("export", "mine.rotopreset", "--project", "sub"), emptyMap(), here, noSaved),
         )
+    }
+
+    @Test
+    fun `animate defaults to every clip as a GIF at scale 4`() {
+        val library = Path.of("/art/library").toAbsolutePath()
+
+        assertEquals(
+            AnimateInvocation("hero", here, library, null, AnimationOptions(AnimationFormat.GIF, 4, null)),
+            Arguments.parse(listOf("animate", "hero"), environment, here, noSaved),
+        )
+        assertEquals(
+            AnimateInvocation(
+                "hero", here, library, "walk_EAST", AnimationOptions(AnimationFormat.APNG, 16, 0xFF0A14C8.toInt()),
+            ),
+            Arguments.parse(
+                listOf("animate", "hero", "--clip", "walk_EAST", "--format=apng", "--scale", "16") +
+                    listOf("--background", "#0A14c8"),
+                environment, here, noSaved,
+            ),
+        )
+    }
+
+    @Test
+    fun `the usage names every animation format`() {
+        assertContains(Arguments.usage, AnimationFormat.entries.joinToString("|") { it.name.lowercase() })
     }
 
     @Test
