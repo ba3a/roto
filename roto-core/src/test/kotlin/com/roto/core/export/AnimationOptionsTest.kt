@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AnimationOptionsTest {
 
@@ -24,6 +25,12 @@ class AnimationOptionsTest {
         assertFalse(AnimationFormat.GIF.needsFfmpeg)
         assertEquals("png", AnimationFormat.APNG.extension)
         assertFalse(AnimationFormat.APNG.needsFfmpeg)
+    }
+
+    @Test
+    fun `WebP needs ffmpeg`() {
+        assertEquals("webp", AnimationFormat.WEBP.extension)
+        assertTrue(AnimationFormat.WEBP.needsFfmpeg)
     }
 
     @Test

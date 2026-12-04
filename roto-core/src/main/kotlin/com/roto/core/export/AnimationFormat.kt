@@ -12,4 +12,7 @@ enum class AnimationFormat(val extension: String, val needsFfmpeg: Boolean) {
 
     /** Animated PNG. A reader without APNG shows its first frame. */
     APNG("png", needsFfmpeg = false),
+
+    /** Lossless animated WebP, written through `ffmpeg`: the same bytes only with the same `ffmpeg` version. */
+    WEBP("webp", needsFfmpeg = true),
 }

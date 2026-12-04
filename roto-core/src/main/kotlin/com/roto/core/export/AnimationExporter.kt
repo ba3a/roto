@@ -7,6 +7,8 @@ import com.roto.core.palette.Palette
 import com.roto.core.palette.PaletteCodec
 import com.roto.core.palette.PaletteQuantiser
 import com.roto.core.palette.ProjectPalette
+import com.roto.core.process.ProcessRunner
+import com.roto.core.process.SystemProcessRunner
 import com.roto.core.profile.Profile
 import com.roto.core.profile.ProfileFolder
 import com.roto.core.project.Project
@@ -16,6 +18,8 @@ import com.roto.core.review.Flipbook
 import com.roto.core.review.FlipbookFrame
 import com.roto.core.review.FlipbookSource
 import com.roto.core.variant.RampSwap
+import com.roto.core.video.Ffmpeg
+import com.roto.core.video.VideoToolException
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -28,9 +32,16 @@ private const val DRAFT_SUFFIX = "_draft"
  *
  * A clip that cannot be exported as asked (no handoff, a retime beyond its frames, a facing it cannot
  * be mirrored into, a result too large) fails with an [IllegalArgumentException]; a file that cannot
- * be read or written, with an [java.io.IOException].
+ * be read or written, with an [java.io.IOException]. A format written through `ffmpeg`, run by [runner],
+ * is refused with a [VideoToolException] when [unavailableReason] says so.
  */
-class AnimationExporter(private val project: Project) {
+class AnimationExporter(private val project: Project, private val runner: ProcessRunner = SystemProcessRunner) {
+
+    private val ffmpeg = Ffmpeg(runner)
+
+    /** Why [format] cannot be written on this machine, or null when it can. `ffmpeg` is asked once. */
+    fun unavailableReason(format: AnimationFormat): String? =
+        if (format.needsFfmpeg) ffmpeg.webpUnavailable else null
 
     /**
      * The clips [profile], with the id [profileId] and stored in [folder], exports when none is named: its
@@ -90,6 +101,7 @@ class AnimationExporter(private val project: Project) {
      * outside the project palette is mapped to the nearest palette colour.
      */
     fun export(source: ExportSource, options: AnimationOptions): ExportResult {
+        unavailableReason(options.format)?.let { throw VideoToolException(it) }
         val content = read(source)
         val palette = palette()
         val mapped = mapping(options.background, palette)
@@ -136,5 +148,6 @@ class AnimationExporter(private val project: Project) {
     private fun encoder(format: AnimationFormat, palette: Palette): AnimationEncoder = when (format) {
         AnimationFormat.GIF -> GifEncoder(palette)
         AnimationFormat.APNG -> ApngEncoder()
+        AnimationFormat.WEBP -> WebpEncoder(runner)
     }
 }

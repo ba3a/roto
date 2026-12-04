@@ -75,7 +75,9 @@ private fun ExportOptions(model: ExportModel, scope: CoroutineScope) {
         model.format.name,
         AnimationFormat.entries.map { it.name },
         help = HelpControl.EXPORT_FORMAT,
+        unavailable = model.unavailableFormats.mapKeys { it.key.name },
     ) { model.chooseFormat(AnimationFormat.valueOf(it)) }
+    model.formatNote?.let { Hint(it) }
     Radius("Scale", model.scale, NearestScale.MAX_FACTOR, NearestScale.MIN_FACTOR, HelpControl.EXPORT_SCALE) {
         // The slider reports every movement; only a new step is worth remembering.
         if (it != model.scale) model.chooseScale(it)

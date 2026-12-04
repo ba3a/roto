@@ -52,7 +52,7 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 | Reset retime | Goes back to the painted speed and every frame. It does not save. |
 | Save retime | Stores the retime in the profile, so the next publish uses it. A published clip then shows as out of date until you publish it again. |
 | Export animation… | Opens the dialog that saves the watched clip as an animated file to share. The file shows what the flipbook shows, mirrored and retimed with the saved retime. |
-| Export format | Sets the file format: GIF or APNG. An APNG file has the extension `.png`. |
+| Export format | Sets the file format: GIF, APNG or WebP. An APNG file has the extension `.png`. WebP needs an `ffmpeg` with the `libwebp_anim` encoder; without it the WebP choice is off and its tooltip says why. WebP bytes depend on the `ffmpeg` version: it is the one format that is deterministic only for a fixed `ffmpeg`. |
 | Export scale | Enlarges every pixel by a whole number from 1 to 16, with sharp edges. It starts at 4, then at your last choice. A side over 4096 px is refused. |
 | Export background | Sets what lies behind the figure in the file: transparency or a colour of your palette. |
 | Background colour | Takes any background colour typed as #rrggbb. Leave it empty for transparency. A colour outside your palette is exported as the nearest palette colour. |
@@ -77,7 +77,8 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 - The lint checks the frames you painted and lists the others as not checked. It is off when the handoff cannot be read.
 - An export works with unpainted frames. The dialog says how many are painted, the rest show the draft, and the file name ends in `_draft`.
 - You never name an exported file. It is `<action>_<facing>` in the profile's `exports` folder.
-- Most browsers play a GIF frame shorter than 20 ms as 100 ms. The dialog warns; use APNG to keep short frames.
+- Most browsers play a GIF frame shorter than 20 ms as 100 ms. The dialog warns; use APNG or WebP to keep short frames.
+- GIF and APNG give the same bytes on every machine. WebP is written through `ffmpeg`, so it gives the same bytes only with the same `ffmpeg` version.
 - A clip with unpainted frames is not published. Its progress line shows how many frames are left.
 - Re-rendering never touches your painting. If Roto cannot keep it safe, Roto refuses and leaves the file as it is.
 - Publishing writes the frames and a manifest by the project's templates. Then it runs the project's after-publish command, if there is one.

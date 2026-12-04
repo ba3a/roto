@@ -104,7 +104,7 @@ it. Anything specific to your game, such as updating a skin file or baking an at
 
 ## Animated export
 
-A clip can be exported as one animated file, GIF or APNG, to share and review. The frames are those the
+A clip can be exported as one animated file, GIF, APNG or WebP, to share and review. The frames are those the
 flipbook shows: art where painted, else draft, else reference, mirrored if asked and retimed as a
 publish would. A variant exports its base's clip with its ramps swapped. The clip's `loop` flag decides
 whether the file repeats.
@@ -113,6 +113,10 @@ The file is scaled by a whole factor with nearest-neighbour, on a transparent ba
 A colour outside the palette is mapped to the nearest palette colour. It is written to the profile's
 `exports/<action>_<facing>.<ext>`, with `_draft` after the facing when any frame is not painted yet. An
 APNG has the extension `png`.
+
+GIF and APNG are written by Roto itself. WebP is lossless and written through `ffmpeg`'s `libwebp_anim`
+encoder; without that encoder it is refused with the reason, and the other formats still work. WebP bytes
+depend on the `ffmpeg` version: it is the one format that is deterministic only for a fixed `ffmpeg`.
 
 ## Authoring aids
 

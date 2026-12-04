@@ -185,7 +185,7 @@ class Cli(
         val project = openProject(invocation.project)
         val repository = repository(project, invocation.library, invocation.profile)
         val profile = repository.load(invocation.profile)
-        val exporter = AnimationExporter(project)
+        val exporter = AnimationExporter(project, runner)
         return try {
             val folder = repository.folder(invocation.profile)
             val filmed = exporter.filmed(invocation.profile, profile, folder, base(repository, profile))

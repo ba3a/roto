@@ -24,6 +24,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -84,6 +85,54 @@ class ExportModelTest {
         assertEquals(PlatformFolder.current().action, model.revealLabel)
         runBlocking { model.showInFolder() }
         assertContains(bench.commands.single().last(), exports().toString())
+    }
+
+    @Test
+    fun `a capable ffmpeg offers WebP, asked once, and exports it`() {
+        render()
+        val model = watch()
+        assertEquals(emptyMap(), model.unavailableFormats)
+
+        model.chooseFormat(AnimationFormat.WEBP)
+        runBlocking { model.export() }
+
+        val file = exports().resolve("walk_EAST_draft.webp")
+        assertEquals(file, model.result)
+        assertContentEquals(ClipBench.STILL_WEBP, Files.readAllBytes(file))
+        watch(mirrored = true)
+        watch()
+        assertEquals(1, bench.encoderProbes)
+    }
+
+    @Test
+    fun `without a WebP encoder the choice is off with the reason, and GIF and APNG still export`() {
+        bench.encoders = ""
+        render()
+        val model = watch()
+
+        val reason = assertNotNull(model.unavailableFormats[AnimationFormat.WEBP])
+        assertContains(reason, "libwebp_anim")
+        assertEquals(setOf(AnimationFormat.WEBP), model.unavailableFormats.keys)
+        model.chooseFormat(AnimationFormat.WEBP)
+        assertEquals(AnimationFormat.GIF, model.format)
+
+        listOf(AnimationFormat.GIF, AnimationFormat.APNG).forEach {
+            model.chooseFormat(it)
+            runBlocking { model.export() }
+            assertTrue(Files.isRegularFile(assertNotNull(model.result)))
+        }
+        assertNull(model.message)
+    }
+
+    @Test
+    fun `the ffmpeg version caveat shows for WebP only`() {
+        render()
+        val model = watch()
+        assertNull(model.formatNote)
+
+        model.chooseFormat(AnimationFormat.WEBP)
+
+        assertContains(assertNotNull(model.formatNote), "fixed ffmpeg version")
     }
 
     @Test

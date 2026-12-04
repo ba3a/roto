@@ -90,8 +90,8 @@ class ArgumentsTest {
             listOf("export") to "No bundle file given",
             listOf("animate") to "No profile given to animate",
             listOf("animate", "../hero") to "not a profile name",
-            listOf("animate", "hero", "--format", "bmp") to "--format needs one of gif, apng",
-            listOf("animate", "hero", "--format", "GIF") to "--format needs one of gif, apng",
+            listOf("animate", "hero", "--format", "bmp") to "--format needs one of gif, apng, webp",
+            listOf("animate", "hero", "--format", "GIF") to "--format needs one of gif, apng, webp",
             listOf("animate", "hero", "--scale", "0") to "--scale needs a whole number from 1 to 16",
             listOf("animate", "hero", "--scale", "17") to "--scale needs a whole number from 1 to 16",
             listOf("animate", "hero", "--scale", "x") to "--scale needs a whole number from 1 to 16",
@@ -136,6 +136,13 @@ class ArgumentsTest {
                 environment, here, noSaved,
             ),
         )
+    }
+
+    @Test
+    fun `animate takes WebP as a format`() {
+        val parsed = Arguments.parse(listOf("animate", "hero", "--format", "webp"), environment, here, noSaved)
+
+        assertEquals(AnimationFormat.WEBP, (parsed as AnimateInvocation).options.format)
     }
 
     @Test

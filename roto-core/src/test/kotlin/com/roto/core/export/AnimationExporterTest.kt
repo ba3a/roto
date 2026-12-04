@@ -9,6 +9,7 @@ import com.roto.core.image.Argb
 import com.roto.core.image.IndexedRaster
 import com.roto.core.image.PngCodec
 import com.roto.core.palette.Palette
+import com.roto.core.process.FakeProcessRunner
 import com.roto.core.profile.Clip
 import com.roto.core.profile.Profile
 import com.roto.core.profile.ProfileFolder
@@ -20,6 +21,7 @@ import com.roto.core.publish.Retime
 import com.roto.core.review.Flipbook
 import com.roto.core.variant.RampSwapPair
 import com.roto.core.variant.VariantOf
+import com.roto.core.video.VideoToolException
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -28,11 +30,13 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
+import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -217,6 +221,53 @@ class AnimationExporterTest {
 
         assertFalse(exporter.isRendered(source(unrendered)))
         assertTrue(exporter.isRendered(source(walk)))
+    }
+
+    @Test
+    fun `a WebP export is written through the runner passed in`() {
+        val runner = webpRunner(encoders = " V....D libwebp_anim         libwebp WebP image")
+        val webp = AnimationExporter(project, runner)
+        assertNull(webp.unavailableReason(AnimationFormat.WEBP))
+
+        val result = webp.export(source(walk), AnimationOptions(AnimationFormat.WEBP, scale = 1))
+
+        assertEquals(folder.exportsFolder.resolve("walk_EAST.webp"), result.file)
+        assertContentEquals(stillWebp, Files.readAllBytes(result.file))
+        assertEquals(1, runner.commands.count { "-encoders" in it })
+        assertEquals(1, runner.commands.count { "libwebp_anim" in it })
+    }
+
+    @Test
+    fun `an ffmpeg that cannot write WebP refuses it with the reason, and the other formats need none`() {
+        val runner = webpRunner(encoders = " V....D libwebp              libwebp WebP image")
+        val incapable = AnimationExporter(project, runner)
+        val reason = assertNotNull(incapable.unavailableReason(AnimationFormat.WEBP))
+        assertContains(reason, "libwebp_anim")
+
+        val error = assertFailsWith<VideoToolException> {
+            incapable.export(source(walk), AnimationOptions(AnimationFormat.WEBP, scale = 1))
+        }
+        assertEquals(reason, error.message)
+        assertFalse(folder.exportsFolder.exists())
+
+        listOf(AnimationFormat.GIF, AnimationFormat.APNG).forEach {
+            assertNull(incapable.unavailableReason(it))
+            assertTrue(incapable.export(source(walk), AnimationOptions(it, scale = 1)).file.exists())
+        }
+        assertEquals(1, runner.commands.size)
+    }
+
+    /** A bare RIFF WebP with no frame chunks, which is passed on as it is. */
+    private val stillWebp = WebpLayout.file()
+
+    /** An `ffmpeg` listing [encoders] and writing [stillWebp] where asked. */
+    private fun webpRunner(encoders: String) = FakeProcessRunner { command ->
+        if ("-encoders" in command) {
+            FakeProcessRunner.success(encoders)
+        } else {
+            Path.of(command.last()).writeBytes(stillWebp)
+            FakeProcessRunner.success()
+        }
     }
 
     @Test

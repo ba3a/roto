@@ -149,6 +149,7 @@ internal object Arguments {
         appendLine("  ${CLIP.padEnd(COLUMN)}The one clip or mirrored facing to animate (default: every filmed clip)")
         val defaults = AnimationOptions()
         appendLine("  ${FORMAT.padEnd(COLUMN)}The animated file's format (default ${defaults.format.name.lowercase()})")
+        appendLine("  ${"".padEnd(COLUMN)}webp needs an ffmpeg with the libwebp_anim encoder")
         appendLine("  ${SCALE.padEnd(COLUMN)}The whole-number enlargement, $scales (default ${defaults.scale})")
         append("  ${BACKGROUND.padEnd(COLUMN)}The colour behind the figure (default: transparent)")
     }

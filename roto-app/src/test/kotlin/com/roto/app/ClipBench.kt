@@ -31,12 +31,21 @@ internal class ClipBench(root: Path) {
     var photo: (String) -> ProcessResult = { png(frame(PHOTO_FRAME)) }
     var systemEditor = Editor { }
 
+    /** What `ffmpeg -encoders` lists; a test may take the WebP encoder away. */
+    var encoders = " V....D libwebp_anim         libwebp WebP image"
+
+    /** How often `ffmpeg` was asked for its encoders. */
+    var encoderProbes = 0
+        private set
+
     val commands = mutableListOf<List<String>>()
 
     val runner = ProcessRunner { command, _ ->
         when {
             command.last() == "-version" -> result("ffmpeg version 7.1")
             command.first() == "ffprobe" -> probe()
+            "-encoders" in command -> result(encoders).also { encoderProbes++ }
+            "libwebp_anim" in command -> result("").also { Path.of(command.last()).writeBytes(STILL_WEBP) }
             "image2pipe" in command -> photo(Path.of(command[command.indexOf("-i") + 1]).fileName.toString())
             command.first() == "ffmpeg" -> {
                 val entry = Path.of(command.last()).parent
@@ -81,6 +90,9 @@ internal class ClipBench(root: Path) {
     companion object {
         const val FRAMES = 12
         const val LEFT = 10
+
+        /** A bare RIFF WebP with no frame chunks, which is passed on as it is. */
+        val STILL_WEBP = "RIFF\u0004\u0000\u0000\u0000WEBP".toByteArray(Charsets.US_ASCII)
 
         /** Which [frame] a photo shows unless told otherwise. */
         const val PHOTO_FRAME = 3

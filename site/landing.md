@@ -74,7 +74,7 @@ Roto works with any game engine. It saves your frames as plain PNG files, with a
 - Change the speed of a finished clip, or the number of frames, without repainting.
 - Mirror a finished direction to make its opposite, such as left from right.
 - Make a recolour, such as a second outfit or a team colour, from finished art. No new filming.
-- Save a clip as an animated GIF or APNG to share it, up to 16 times larger with sharp pixels, on a transparent or one-colour background. One button beside the player does it. No screen recording.
+- Save a clip as an animated GIF, APNG or WebP to share it, up to 16 times larger with sharp pixels, on a transparent or one-colour background. One button beside the player does it. No screen recording. WebP uses ffmpeg, so its bytes are the same only with the same ffmpeg version.
 
 **Always the same result**
 - Same footage and same settings give the same frames, byte for byte. Nothing is random and nothing is generated.

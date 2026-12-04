@@ -73,7 +73,10 @@ internal fun Radius(
     }
 }
 
-/** A button showing [label] and its [value], opening a list of [options]; those in [marked] show a dot. */
+/**
+ * A button showing [label] and its [value], opening a list of [options]; those in [marked] show a dot, and
+ * those in [unavailable] are disabled, their tooltip saying why.
+ */
 @Composable
 internal fun Choice(
     label: String,
@@ -83,6 +86,7 @@ internal fun Choice(
     help: HelpControl? = null,
     disabledReason: String? = null,
     marked: Set<String> = emptySet(),
+    unavailable: Map<String, String> = emptyMap(),
     onChoose: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -92,14 +96,18 @@ internal fun Choice(
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(if (option in marked) "• $option" else option) },
-                    onClick = {
-                        open = false
-                        onChoose(option)
-                    },
-                    modifier = Modifier.width(Size.choice),
-                )
+                val reason = unavailable[option]
+                Helped(null, reason) {
+                    DropdownMenuItem(
+                        text = { Text(if (option in marked) "• $option" else option) },
+                        onClick = {
+                            open = false
+                            onChoose(option)
+                        },
+                        modifier = Modifier.width(Size.choice),
+                        enabled = reason == null,
+                    )
+                }
             }
         }
     }

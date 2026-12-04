@@ -34,24 +34,37 @@ interface ExportMemory {
  */
 data class PaletteOffer(val mapping: BackgroundMapping, val unavailable: String?)
 
+private const val CHECKING_FFMPEG = "Checking whether ffmpeg can write this format"
+
+private const val WEBP_CAVEAT = "WebP bytes depend on ffmpeg: they are the same only for a fixed ffmpeg version"
+
 /** What the clip's frames make of an export, whatever the options. */
 private data class ExportFacts(val painted: Int, val total: Int, val shortFrames: Boolean)
 
 /**
- * The export dialog's state: the options of one animated export of a clip, and what it wrote. [source]
- * reads the clip as the profile stores it now, so a saved retime counts. Call [refresh] when the clip
- * may have changed. The scale starts from [memory] and each choice goes back to it. Every rule is
+ * The export dialog's state: the options of one animated export of a clip, and what [exporter] wrote.
+ * [source] reads the clip as the profile stores it now, so a saved retime counts. Call [refresh] when the
+ * clip may have changed. The scale starts from [memory] and each choice goes back to it. Every rule is
  * `roto-core`'s, and work runs off the UI thread.
  */
 class ExportModel(
     private val project: Project,
+    private val exporter: AnimationExporter,
     private val source: () -> ExportSource,
     private val memory: ExportMemory,
     private val reveal: RevealInFolder,
 ) {
-    private val exporter = AnimationExporter(project)
     private var rendered by mutableStateOf(false)
     private var facts: ExportFacts? by mutableStateOf(null)
+
+    /** The formats that cannot be chosen, each with why; those needing `ffmpeg` until it has been asked. */
+    var unavailableFormats: Map<AnimationFormat, String> by mutableStateOf(
+        AnimationFormat.entries.filter { it.needsFfmpeg }.associateWith { CHECKING_FFMPEG },
+    )
+        private set
+
+    /** What the artist should know about the chosen [format], or null when there is nothing to say. */
+    val formatNote: String? get() = WEBP_CAVEAT.takeIf { format == AnimationFormat.WEBP }
 
     /** The file format. */
     var format: AnimationFormat by mutableStateOf(AnimationOptions().format)
@@ -131,10 +144,12 @@ class ExportModel(
         }
         readPalette()
         readOffer()
+        probeFormats()
     }
 
-    /** Sets the file format. */
+    /** Sets the file format, unless it is one of the [unavailableFormats]. */
     fun chooseFormat(chosen: AnimationFormat) {
+        if (chosen in unavailableFormats) return
         changed()
         format = chosen
     }
@@ -193,6 +208,14 @@ class ExportModel(
         background = colour
         offer = null
         readOffer()
+    }
+
+    private suspend fun probeFormats() {
+        unavailableFormats = offUiThread(::report) {
+            AnimationFormat.entries
+                .mapNotNull { format -> exporter.unavailableReason(format)?.let { format to it } }
+                .toMap()
+        } ?: unavailableFormats
     }
 
     private suspend fun readPalette() {

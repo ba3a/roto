@@ -55,6 +55,7 @@ class CliTest {
     private val out = ByteArrayOutputStream()
     private val err = ByteArrayOutputStream()
     private val commands = mutableListOf<List<String>>()
+    private var encoders = " V....D libwebp_anim         libwebp WebP image"
 
     /** Stands in for `ffmpeg`, `ffprobe` and the project's `sync` hook. */
     private val runner = ProcessRunner { command, _ ->
@@ -62,6 +63,11 @@ class CliTest {
         when {
             command.last() == "-version" -> result("ffmpeg version 7.1")
             command.first() == "ffprobe" -> result(PROBE)
+            "-encoders" in command -> result(encoders)
+            "libwebp_anim" in command -> {
+                Path.of(command.last()).writeBytes(STILL_WEBP)
+                result("")
+            }
             command.first() == "ffmpeg" -> {
                 val entry = Path.of(command.last()).parent
                 repeat(FRAMES) { PngCodec.write(frame(it), entry.resolve(RasterSequenceCacheCodec.fileName(it))) }
@@ -412,6 +418,28 @@ class CliTest {
     }
 
     @Test
+    fun `animate writes a WebP through the runner when ffmpeg can`() {
+        run("render", "hero")
+
+        assertEquals(Cli.SUCCESS, animate("hero", "--format", "webp"), errors())
+
+        val file = repository.folder("hero").exportsFolder.resolve("walk_EAST_draft.webp")
+        assertContentEquals(STILL_WEBP, Files.readAllBytes(file))
+        assertContains(output(), "Exported $file")
+    }
+
+    @Test
+    fun `animate exits 1 with the reason when ffmpeg cannot write WebP`() {
+        encoders = ""
+        run("render", "hero")
+
+        assertEquals(Cli.FAILURE, animate("hero", "--format", "webp"))
+
+        assertContains(errors(), "roto: This ffmpeg has no libwebp_anim encoder, which WebP needs.")
+        assertFalse(Files.exists(repository.folder("hero").exportsFolder))
+    }
+
+    @Test
     fun `animate with an invalid option is a usage error`() {
         assertEquals(Cli.USAGE, animate("hero", "--scale", "17"))
         assertContains(errors(), "--scale needs a whole number from 1 to 16")
@@ -479,6 +507,9 @@ class CliTest {
 
     private companion object {
         const val FRAMES = 12
+
+        /** A bare RIFF WebP with no frame chunks, which is passed on as it is. */
+        val STILL_WEBP = "RIFF\u0004\u0000\u0000\u0000WEBP".toByteArray(Charsets.US_ASCII)
         const val OFF_PALETTE = 0xFF010203.toInt()
         const val WIDTH = 80
         const val HEIGHT = 50

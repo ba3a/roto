@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.roto.core.ase.AseCodec
+import com.roto.core.export.AnimationExporter
 import com.roto.core.export.ExportSource
 import com.roto.core.model.ModelClip
 import com.roto.core.model.ModelException
@@ -91,6 +92,8 @@ class HandoffModel(
     private val folder = target.repository.folder(target.profileId)
     private val publisher = Publisher(project, runner)
     private val reveal = RevealInFolder(runner)
+    // One for every watched clip, so ffmpeg is asked only once what it can write.
+    private val exporter = AnimationExporter(project, runner)
     private var renderStart: TimeMark = clock.markNow()
 
     /** What the panel shows. */
@@ -160,7 +163,7 @@ class HandoffModel(
             }
             ExportSource(target.profileId, profile, folder, clip, mirrored)
         }
-        return ExportModel(project, source, exportMemory, reveal)
+        return ExportModel(project, exporter, source, exportMemory, reveal)
     }
 
     /** The retime section for [clip], or null when its handoff cannot be read: the player says why. */
