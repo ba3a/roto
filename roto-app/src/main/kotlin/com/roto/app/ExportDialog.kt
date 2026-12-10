@@ -30,14 +30,21 @@ import kotlinx.coroutines.launch
 
 private const val TRANSPARENT_NAME = "Transparent"
 
-/** The button that opens the export dialog of [model]'s clip, and the dialog while it is open. */
+/**
+ * The button labelled [label] that opens the export dialog of [model]'s clip or model, described by
+ * [help], and the dialog while it is open.
+ */
 @Composable
-internal fun ExportAction(model: ExportModel) {
+internal fun ExportAction(
+    model: ExportModel,
+    label: String = "Export animation…",
+    help: HelpControl = HelpControl.EXPORT_OPEN,
+) {
     var open by remember(model) { mutableStateOf(false) }
     // Outside the dialog, so closing it does not cancel an export that is being written.
     val scope = rememberCoroutineScope()
-    Helped(HelpControl.EXPORT_OPEN, model.blocked) {
-        OutlinedAction("Export animation…", { open = true }, enabled = model.blocked == null)
+    Helped(help, model.blocked) {
+        OutlinedAction(label, { open = true }, enabled = model.blocked == null)
     }
     if (open) ExportDialog(model, scope) { open = false }
 }

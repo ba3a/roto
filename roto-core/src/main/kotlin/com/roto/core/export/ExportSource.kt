@@ -6,8 +6,14 @@ import com.roto.core.profile.ProfileFolder
 import com.roto.core.publish.BaseProfile
 import java.nio.file.Path
 
+/** What an [AnimationExporter] exports: a [ClipExport] or a [ModelExport]. */
+sealed interface ExportSource {
+    /** The folder of the profile whose exports folder takes the file. */
+    val folder: ProfileFolder
+}
+
 /**
- * Which clip an [AnimationExporter] exports, and how it is seen.
+ * A clip of a profile, exported as the flipbook shows it.
  *
  * @property profileId the id of the profile exported
  * @property profile the profile exported
@@ -16,17 +22,26 @@ import java.nio.file.Path
  * @property mirrored whether the clip is exported flipped, as the facing `roto.json` pairs it with
  * @property base the profile a variant recolours; ignored unless [profile] is a variant
  */
-class ExportSource(
+class ClipExport(
     val profileId: String,
     val profile: Profile,
-    val folder: ProfileFolder,
+    override val folder: ProfileFolder,
     val clip: Clip,
     val mirrored: Boolean = false,
     val base: BaseProfile? = null,
-) {
+) : ExportSource {
     /** This source seen flipped. */
-    internal fun mirrored(): ExportSource = ExportSource(profileId, profile, folder, clip, mirrored = true, base)
+    internal fun mirrored(): ClipExport = ClipExport(profileId, profile, folder, clip, mirrored = true, base)
 }
+
+/**
+ * A model of a profile, exported frame for frame as it is stored: at canvas size, with its own durations
+ * and loop flag. Its file name ends in `_model`, so it never replaces the export of a clip.
+ *
+ * @property folder the folder of the profile that holds the model
+ * @property key the model's `<action>_<facing>`
+ */
+class ModelExport(override val folder: ProfileFolder, val key: String) : ExportSource
 
 /**
  * What an export holds, known before anything is written.

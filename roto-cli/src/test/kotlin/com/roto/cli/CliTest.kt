@@ -9,6 +9,9 @@ import com.roto.core.image.Argb
 import com.roto.core.image.PngCodec
 import com.roto.core.image.Raster
 import com.roto.core.mask.MaskSettings
+import com.roto.core.model.ModelClip
+import com.roto.core.model.ModelFrame
+import com.roto.core.model.ModelRepository
 import com.roto.core.preset.PresetLibrary
 import com.roto.core.process.ProcessResult
 import com.roto.core.process.ProcessRunner
@@ -371,7 +374,7 @@ class CliTest {
             listOf(
                 "Exported $file",
                 "Note: a draft: 0 of 8 frames painted; the rest show the draft",
-                "Skipped walk_WEST: no handoff yet; render it first",
+                "Skipped: walk_WEST of hero has no handoff yet; render it first",
             ),
             output().lines().filter { it.isNotEmpty() },
         )
@@ -411,9 +414,24 @@ class CliTest {
     }
 
     @Test
+    fun `animate exports a model asked for by name, and fails with the reason for one not stored`() {
+        val frame = ModelFrame(Raster.of(4, 4) { x, _ -> if (x < 2) Argb.of(90, 58, 46) else Argb.TRANSPARENT }, 120)
+        ModelRepository(repository.folder("hero")).save(ModelClip("walk", "EAST", listOf(frame), true, "walk.png"))
+
+        assertEquals(Cli.SUCCESS, animate("hero", "--model", "walk_EAST", "--format", "ase", "--scale", "1"), errors())
+
+        val file = repository.folder("hero").exportsFolder.resolve("walk_EAST_model.ase")
+        assertEquals(listOf("Exported $file"), output().lines().filter { it.isNotEmpty() })
+        assertEquals(listOf(120), AseCodec.read(file).frames.map { it.durationMs })
+
+        assertEquals(Cli.FAILURE, animate("hero", "--model", "run_EAST"))
+        assertContains(errors(), "There is no model run_EAST")
+    }
+
+    @Test
     fun `animate fails with the reason when nothing can be exported`() {
         assertEquals(Cli.FAILURE, animate("hero"))
-        assertContains(output(), "Skipped walk_EAST: no handoff yet")
+        assertContains(output(), "Skipped: walk_EAST of hero has no handoff yet")
         assertContains(errors(), "Nothing to export")
 
         assertEquals(Cli.FAILURE, animate("hero", "--clip", "walk_EAST"))

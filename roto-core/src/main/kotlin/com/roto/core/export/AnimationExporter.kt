@@ -3,6 +3,7 @@ package com.roto.core.export
 import com.roto.core.ase.AseCodec
 import com.roto.core.image.Raster
 import com.roto.core.io.AtomicFile
+import com.roto.core.model.ModelRepository
 import com.roto.core.palette.Palette
 import com.roto.core.palette.PaletteCodec
 import com.roto.core.palette.PaletteQuantiser
@@ -24,16 +25,18 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 private const val DRAFT_SUFFIX = "_draft"
+private const val MODEL_SUFFIX = "_model"
 
 /**
- * Exports a clip of a profile of [project] as one animated file in the profile's exports folder. The
- * frames are the flipbook's: art where painted, else draft, else reference, flipped when mirrored and
- * retimed as a publish would. A variant exports its base's clip with the ramp swaps applied.
+ * Exports a clip or a model of a profile of [project] as one animated file in the profile's exports
+ * folder. A clip's frames are the flipbook's: art where painted, else draft, else reference, flipped
+ * when mirrored and retimed as a publish would. A variant exports its base's clip with the ramp swaps
+ * applied. A model's frames are its stored ones, unchanged.
  *
- * A clip that cannot be exported as asked (no handoff, a retime beyond its frames, a facing it cannot
- * be mirrored into, a result too large) fails with an [IllegalArgumentException]; a file that cannot
- * be read or written, with an [java.io.IOException]. A format written through `ffmpeg`, run by [runner],
- * is refused with a [VideoToolException] when [unavailableReason] says so.
+ * A source that cannot be exported as asked (no handoff, no model, a retime beyond its frames, a facing
+ * it cannot be mirrored into, a result too large) fails with an [IllegalArgumentException]; a file that
+ * cannot be read or written, with an [java.io.IOException]. A format written through `ffmpeg`, run by
+ * [runner], is refused with a [VideoToolException] when [unavailableReason] says so.
  */
 class AnimationExporter(private val project: Project, private val runner: ProcessRunner = SystemProcessRunner) {
 
@@ -52,32 +55,54 @@ class AnimationExporter(private val project: Project, private val runner: Proces
         profile: Profile,
         folder: ProfileFolder,
         base: BaseProfile? = null,
-    ): List<ExportSource> {
+    ): List<ClipExport> {
         val owner = owner(profile, folder, base)
-        return owner.profile.clips.map { ExportSource(profileId, profile, folder, it, base = base) }
+        return owner.profile.clips.map { ClipExport(profileId, profile, folder, it, base = base) }
     }
 
     /**
      * The export called [name] (`<action>_<facing>`) among the [filmed] ones: the filmed clip of that id, else
      * the mirrored facing of a clip that opted in to mirroring; null when there is neither.
      */
-    fun named(name: String, filmed: List<ExportSource>): ExportSource? =
+    fun named(name: String, filmed: List<ClipExport>): ClipExport? =
         filmed.firstOrNull { it.clip.id == name }
             ?: filmed.filter { it.clip.mirror }.firstOrNull { mirrorName(it) == name }?.mirrored()
 
-    /** Whether the clip of [source] has the handoff an export reads. */
-    fun isRendered(source: ExportSource): Boolean =
-        Files.exists(owner(source.profile, source.folder, source.base).folder.handoffFile(source.clip))
+    /**
+     * Why [source] cannot be read yet: a clip without the handoff an export reads, or a model that is not
+     * stored; null when it can be read.
+     */
+    fun missing(source: ExportSource): String? = when (source) {
+        is ClipExport -> {
+            val handoff = owner(source.profile, source.folder, source.base).folder.handoffFile(source.clip)
+            val ownerId = source.profile.variant?.base ?: source.profileId
+            if (Files.exists(handoff)) null else "${source.clip.id} of $ownerId has no handoff yet; render it first"
+        }
+        is ModelExport ->
+            if (ModelRepository(source.folder).exists(source.key)) null else "There is no model ${source.key}"
+    }
 
     /** The frames [source] would export as they stand now, and how many of them are painted. */
     fun read(source: ExportSource): ExportContent {
+        missing(source)?.let { throw IllegalArgumentException(it) }
+        return when (source) {
+            is ClipExport -> readClip(source)
+            is ModelExport -> readModel(source)
+        }
+    }
+
+    private fun readModel(source: ModelExport): ExportContent {
+        val model = ModelRepository(source.folder).load(source.key)
+        val frames = model.frames.map { ExportFrame(it.raster, it.durationMs) }
+        return ExportContent(ExportFrames("${model.key}$MODEL_SUFFIX", model.loop, frames), painted = frames.size)
+    }
+
+    private fun readClip(source: ClipExport): ExportContent {
         val variant = source.profile.variant
         val owner = owner(source.profile, source.folder, source.base)
-        val ownerId = variant?.base ?: source.profileId
         val clip = source.clip
         val facing = if (source.mirrored) mirrorFacing(owner, source) else clip.facing
         val handoff = owner.folder.handoffFile(clip)
-        require(isRendered(source)) { "${clip.id} of $ownerId has no handoff yet; render it first" }
         val shown = Flipbook.of(AseCodec.read(handoff), clip.id, clip.loop, source.mirrored)
         val retimed = try {
             shown.retimed(clip.retime)
@@ -129,12 +154,12 @@ class AnimationExporter(private val project: Project, private val runner: Proces
         return requireNotNull(base) { "Variant of '${variant.base}' needs its base profile to export" }
     }
 
-    private fun mirrorName(source: ExportSource): String? {
+    private fun mirrorName(source: ClipExport): String? {
         val owner = owner(source.profile, source.folder, source.base)
         return Mirror.target(project.config, owner.profile, source.clip)?.let { "${source.clip.action}_$it" }
     }
 
-    private fun mirrorFacing(owner: BaseProfile, source: ExportSource): String =
+    private fun mirrorFacing(owner: BaseProfile, source: ClipExport): String =
         requireNotNull(Mirror.target(project.config, owner.profile, source.clip)) {
             "${source.clip.id} cannot be mirrored: roto.json pairs ${source.clip.facing} with no facing, " +
                 "or the paired facing is filmed itself"
@@ -149,5 +174,6 @@ class AnimationExporter(private val project: Project, private val runner: Proces
         AnimationFormat.GIF -> GifEncoder(palette)
         AnimationFormat.APNG -> ApngEncoder()
         AnimationFormat.WEBP -> WebpEncoder(runner)
+        AnimationFormat.ASE -> AseEncoder(palette)
     }
 }

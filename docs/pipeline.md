@@ -146,7 +146,7 @@ its published frames cannot be read or is not canvas size, or when a frame is ou
 
 ## Animated export
 
-A clip can be exported as one animated file, GIF, APNG or WebP, to share and review. The frames are those the
+A clip can be exported as one animated file, GIF, APNG, WebP or `.ase`, to share and review. The frames are those the
 flipbook shows: art where painted, else draft, else reference, mirrored if asked and retimed as a
 publish would. A variant exports its base's clip with its ramps swapped. The clip's `loop` flag decides
 whether the file repeats.
@@ -156,7 +156,14 @@ A colour outside the palette is mapped to the nearest palette colour. It is writ
 `exports/<action>_<facing>.<ext>`, with `_draft` after the facing when any frame is not painted yet. An
 APNG has the extension `png`.
 
-GIF and APNG are written by Roto itself. WebP is lossless and written through `ffmpeg`'s `libwebp_anim`
+A model exports the same way, frame for frame as it is stored, with its own durations and loop flag, to
+`exports/<action>_<facing>_model.<ext>`.
+
+An `.ase` export is indexed, with one `art` layer: entry 0 transparent, then the project palette, then any
+colours the frames hold beyond it, each with its own alpha. More than 256 entries is refused. It holds no
+tag, so the loop flag is not kept.
+
+GIF, APNG and `.ase` are written by Roto itself. WebP is lossless and written through `ffmpeg`'s `libwebp_anim`
 encoder; without that encoder it is refused with the reason, and the other formats still work. WebP bytes
 depend on the `ffmpeg` version: it is the one format that is deterministic only for a fixed `ffmpeg`.
 
@@ -195,12 +202,12 @@ roto render <profile>     # write every clip's handoff, keeping what you painted
 roto publish <profile>    # write the art frames, manifests and engine files, then run afterPublish
 roto status <profile>     # what is filmed, painted and published, and what to do next
 roto check <profile>      # lint the painted art; exit 1 on findings
-roto animate <profile>    # export clips as animated files (--clip, --format, --scale, --background)
+roto animate <profile>    # export clips or a model as animated files (--clip, --model, --format, --scale, --background)
 ```
 
 `roto animate` exports every filmed clip that has a handoff (for a variant, the base's clips) and names
 those it skips. `--clip <action_facing>` exports one, which may be the mirrored facing of a clip that
-opted in to mirroring. The defaults are `--format gif`, `--scale 4` and a transparent background. It
+opted in to mirroring. `--model <action_facing>` exports that model instead. The defaults are `--format gif`, `--scale 4` and a transparent background. It
 prints each file written, a note when the background was mapped onto the palette, and the painted count of
 a draft. An invalid option exits 2 with the usage. It exits 1 with the reason when a clip cannot be
 exported, and also when nothing was exported.

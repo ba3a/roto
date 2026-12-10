@@ -123,12 +123,13 @@ class ArgumentsTest {
         val library = Path.of("/art/library").toAbsolutePath()
 
         assertEquals(
-            AnimateInvocation("hero", here, library, null, AnimationOptions(AnimationFormat.GIF, 4, null)),
+            AnimateInvocation("hero", here, library, null, null, AnimationOptions(AnimationFormat.GIF, 4, null)),
             Arguments.parse(listOf("animate", "hero"), environment, here, noSaved),
         )
         assertEquals(
             AnimateInvocation(
-                "hero", here, library, "walk_EAST", AnimationOptions(AnimationFormat.APNG, 16, 0xFF0A14C8.toInt()),
+                "hero", here, library, "walk_EAST", null,
+                AnimationOptions(AnimationFormat.APNG, 16, 0xFF0A14C8.toInt()),
             ),
             Arguments.parse(
                 listOf("animate", "hero", "--clip", "walk_EAST", "--format=apng", "--scale", "16") +
@@ -136,6 +137,18 @@ class ArgumentsTest {
                 environment, here, noSaved,
             ),
         )
+    }
+
+    @Test
+    fun `animate takes a model instead of a clip, never both`() {
+        val words = listOf("animate", "hero", "--model", "walk_EAST", "--format", "ase")
+        val parsed = Arguments.parse(words, environment, here, noSaved)
+
+        assertEquals("walk_EAST", (parsed as AnimateInvocation).model)
+        assertEquals(AnimationFormat.ASE, parsed.options.format)
+        assertFailsWith<UsageException> {
+            Arguments.parse(words + listOf("--clip", "walk_EAST"), environment, here, noSaved)
+        }
     }
 
     @Test

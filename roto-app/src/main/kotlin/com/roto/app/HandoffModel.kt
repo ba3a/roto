@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.roto.core.ase.AseCodec
 import com.roto.core.export.AnimationExporter
-import com.roto.core.export.ExportSource
+import com.roto.core.export.ClipExport
 import com.roto.core.export.GodotSpeed
 import com.roto.core.model.ModelClip
 import com.roto.core.model.ModelException
@@ -176,7 +176,7 @@ class HandoffModel(
             val clip = requireNotNull(profile.clips.firstOrNull { it.id == clipId }) {
                 "$clipId is no longer in the profile"
             }
-            ExportSource(target.profileId, profile, folder, clip, mirrored)
+            ClipExport(target.profileId, profile, folder, clip, mirrored)
         }
         return ExportModel(project, exporter, source, exportMemory, reveal)
     }

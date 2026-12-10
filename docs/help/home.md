@@ -12,7 +12,7 @@ The home screen lists the open project's profiles and shows the clips and models
 4. Select the profile. Press Import video… or Import photo… to add a clip.
 5. Use Trim, Set up and Draw on a clip row, in that order.
 6. Read the Overview above the clips. It shows every action and facing and names what to do next. See [Overview](overview.md).
-7. Press Import model to add a finished animation as reference. Each model shows as a card with its first frame. Rest the pointer on it to play it.
+7. Press Import model to add a finished animation as reference. Each model shows as a card with its first frame. Rest the pointer on it to play it. Press Export model… on a card to save the model as a file again, for example as an `.ase` to edit.
 8. Press Hand off and publish when the clips are ready.
 9. Press Create variant under the profile list to publish a recoloured copy of a finished profile. See [New variant](variant.md).
 
@@ -39,6 +39,7 @@ The home screen lists the open project's profiles and shows the clips and models
 | Import photo… | Picks a photo and opens the photo screen. A photo becomes a one-frame clip. |
 | Import model | Opens the model import screen. A model is a finished animation that Roto keeps as read-only reference. See [Import models](model-import.md). |
 | Model preview | Shows the model's first frame, and plays the model while the pointer rests on it. A looping model plays round and round; any other plays once and holds its last frame. |
+| Export model… | Opens the export dialog for the model. It saves the model's frames as they are stored, with their durations, as GIF, APNG, WebP or `.ase`, in the profile's `exports` folder as `<action>_<facing>_model`. See [Handoff and publish](handoff.md) for the dialog's options. |
 | Remove model… | Asks to remove a model from the profile. Nothing is removed until you confirm. |
 | Remove | Removes the model from the profile. This cannot be undone. |
 | Keep | Closes the question and keeps the model. |
@@ -60,6 +61,7 @@ The home screen lists the open project's profiles and shows the clips and models
 ## Tips and problems
 
 - The File menu works only on the home screen. Finish or cancel a clip screen first.
+- A model's frames are also kept as PNG files in the profile's `models/<action>_<facing>` folder, one per frame at canvas size.
 - A profile that shows "Cannot be read" has a damaged `profile.json`. Select it to see the reason. A model card that shows "Cannot be read" has a missing or damaged frame or `model.json`.
 - The Profiles row of the settings window shows the exact folder Roto reads: the library, then the project id. If it says "not found", the library is probably the wrong one. Press Choose library… and pick the folder that holds the project's folder, not the project's folder itself.
 - Roto remembers the window's size, position and whether it was maximised, and opens the same way next time.

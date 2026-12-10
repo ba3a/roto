@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.roto.core.coverage.CoverageReader
+import com.roto.core.export.AnimationExporter
+import com.roto.core.export.ModelExport
 import com.roto.core.model.ModelClip
 import com.roto.core.model.ModelRepository
 import com.roto.core.palette.ProjectPalette
@@ -161,6 +163,7 @@ class HomeModel(
     private val systemEditor: Editor = SystemEditor,
 ) : PickerMemory, ExportMemory {
     private val ffmpeg = Ffmpeg(runner)
+    private var exporting: Pair<Project, AnimationExporter>? = null
 
     /** What the home window shows. */
     var state by mutableStateOf(HomeState())
@@ -359,6 +362,20 @@ class HomeModel(
         ModelRepository(repository.folder(id)).remove(key)
         refresh()
     }
+
+    /** The export of the selected profile's model [key], or null when no project or profile is selected. */
+    fun modelExport(key: String): ExportModel? {
+        val repository = repository() ?: return null
+        val project = state.project ?: return null
+        val id = state.selected ?: return null
+        val source = ModelExport(repository.folder(id), key)
+        return ExportModel(project, exporter(project), { source }, this, RevealInFolder(runner))
+    }
+
+    // One per project, so ffmpeg is asked only once what it can write.
+    private fun exporter(project: Project): AnimationExporter =
+        exporting?.takeIf { it.first === project }?.second
+            ?: AnimationExporter(project, runner).also { exporting = project to it }
 
     /** Opens the selected profile's handoff and publish panel. */
     fun handOff() {

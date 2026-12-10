@@ -53,7 +53,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** What can be done to the selected profile's models. */
-private class ModelActions(val onImport: () -> Unit, val onRemove: (String) -> Unit)
+private class ModelActions(
+    val onImport: () -> Unit,
+    val onRemove: (String) -> Unit,
+    val export: (String) -> ExportModel?,
+)
 
 /** What can be done to one clip. */
 private class ClipActions(val onTrim: (Clip) -> Unit, val onSetUp: (Clip) -> Unit, val onDraw: (Clip) -> Unit)
@@ -108,7 +112,7 @@ fun HomeScreen(model: HomeModel, pickers: Pickers) {
                             pickers.video("Import video")?.let { scope.launch { model.importVideo(it) } }
                         },
                         onImportPhoto = { pickers.photo("Import photo")?.let(model::importPhoto) },
-                        models = ModelActions(model::importModel, model::removeModel),
+                        models = ModelActions(model::importModel, model::removeModel, model::modelExport),
                         onHandOff = model::handOff,
                         clips = ClipActions({ clip -> scope.launch { model.retrim(clip) } }, model::setUp, model::draw),
                         overview = overview,
@@ -309,7 +313,10 @@ private fun ClipSummary(clip: Clip, modifier: Modifier) {
     }
 }
 
-/** The profile's models, each a card with its preview and a button to remove it, and the button that imports more. */
+/**
+ * The profile's models, each a card with its preview and buttons to export and remove it, and the button
+ * that imports more.
+ */
 @Composable
 private fun ModelList(models: List<ModelEntry>, actions: ProfileActions) {
     var removing by remember { mutableStateOf<String?>(null) }
@@ -322,7 +329,7 @@ private fun ModelList(models: List<ModelEntry>, actions: ProfileActions) {
         horizontalArrangement = Arrangement.spacedBy(Space.s),
         verticalArrangement = Arrangement.spacedBy(Space.s),
     ) {
-        models.forEach { entry -> ModelCard(entry, onRemove = { removing = entry.key }) }
+        models.forEach { entry -> ModelCard(entry, actions.models.export, onRemove = { removing = entry.key }) }
     }
     removing?.let { key ->
         val remove = {
@@ -346,9 +353,12 @@ private fun ModelList(models: List<ModelEntry>, actions: ProfileActions) {
     }
 }
 
-/** One model: its first frame, playing while the pointer rests on it, its key, and the button that removes it. */
+/**
+ * One model: its first frame, playing while the pointer rests on it, its key, the button that exports it
+ * through [export] and the button that removes it.
+ */
 @Composable
-private fun ModelCard(entry: ModelEntry, onRemove: () -> Unit) {
+private fun ModelCard(entry: ModelEntry, export: (String) -> ExportModel?, onRemove: () -> Unit) {
     OutlinedCard(Modifier.width(Size.modelCard)) {
         Column(Modifier.padding(Space.s), horizontalAlignment = Alignment.CenterHorizontally) {
             val clip = entry.clip
@@ -373,6 +383,13 @@ private fun ModelCard(entry: ModelEntry, onRemove: () -> Unit) {
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (clip != null) {
+                val exporting = remember(entry.key, clip) { export(entry.key) }
+                exporting?.let {
+                    LaunchedEffect(it) { it.refresh() }
+                    ExportAction(it, "Export model…", HelpControl.EXPORT_MODEL)
+                }
             }
             Helped(HelpControl.REMOVE_MODEL) { TextButton(onClick = onRemove) { Text("Remove model…") } }
         }

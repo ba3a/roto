@@ -11,7 +11,7 @@ output.
 > **Status:** early development. The pipeline runs end to end from the command line and from the
 > desktop app, which creates projects with a wizard, manages profiles, imports and trims video, imports photos, sets
 > up plates, masks and key frames, draws live drafts, opens handoffs in your editor, and publishes the
-> finished art. The app and the command line export clips as animated GIF, APNG or WebP files.
+> finished art. The app and the command line export clips and models as animated GIF, APNG, WebP or `.ase` files.
 
 ## Quick start
 
@@ -41,8 +41,8 @@ teammate picks with **Import a preset bundle**. A bundle never carries an `after
    the config asks, [sprite sheets with Aseprite-style JSON or Godot `SpriteFrames`
    resources](docs/pipeline.md#engine-files), then runs your own post-publish hook.
 7. To share or review a clip, **Export animation…** beside the app's flipbook, or `roto animate`,
-   saves it as an animated GIF, APNG or WebP: scaled up by a whole factor, transparent or on one
-   colour. No screen recording. WebP is written through `ffmpeg`, so its bytes are the same only with
+   saves it as an animated GIF, APNG, WebP or `.ase`: scaled up by a whole factor, transparent or on one
+   colour. No screen recording. **Export model…** on a model card does the same for an imported model. WebP is written through `ffmpeg`, so its bytes are the same only with
    the same `ffmpeg` version.
 
 Everything game-specific — action names, facings, canvas size, output paths — lives in a `roto.json`
@@ -103,8 +103,8 @@ roto init <folder> --preset <name> --id <id>
 roto import-model <profile> <png folder|file.ase|file.atlas> [--action <name>] [--facing <name>]
                   [--pattern <name pattern>] [--duration <ms>] [--replace]
 roto export <name.rotopreset> [--project <folder>]
-roto animate <profile> [--clip <action_facing>] [--format gif|apng|webp] [--scale <n>]
-             [--background <#rrggbb>] [--project <folder>] [--library <folder>]
+roto animate <profile> [--clip <action_facing> | --model <action_facing>] [--format gif|apng|webp|ase]
+             [--scale <n>] [--background <#rrggbb>] [--project <folder>] [--library <folder>]
 ```
 
 `status` prints one row per action and one column per facing with the state of each cell (not filmed,
@@ -116,8 +116,10 @@ or one in your presets) with no edits; `export` writes the project given by `--p
 
 `animate` saves each filmed clip as one animated file in the profile's `exports/` folder, showing per
 frame the art where you have painted, else the draft. `--clip` names one clip, or the mirrored facing of a
-clip that mirrors on publish. The format is `gif` (the default), `apng`, which writes a `.png` file, or
-`webp`. WebP is lossless, needs an `ffmpeg` with the `libwebp_anim` encoder (the command exits 1 with the
+clip that mirrors on publish. `--model` exports one of the profile's models instead, frame for frame as
+it is stored, to `<action>_<facing>_model.<ext>`. The format is `gif` (the default), `apng`, which writes a
+`.png` file, `webp`, or `ase`, an indexed `.ase` file with one `art` layer that does not keep the loop flag.
+WebP is lossless, needs an `ffmpeg` with the `libwebp_anim` encoder (the command exits 1 with the
 reason without it), and gives the same bytes only with the same `ffmpeg` version.
 `--scale` is 1 to 16 (default 4); a side over 4096 px is refused. Without `--background` the file is
 transparent; a colour outside your palette is mapped to the nearest palette colour, with a note. A clip

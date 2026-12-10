@@ -75,7 +75,7 @@ Roto works with any game engine. It saves your frames as plain PNG files, with a
 - Make a recolour, such as a second outfit or a team colour, from finished art. No new filming.
 - Get sprite sheets on every publish, with the JSON that Aseprite writes. Tick one box in the setup wizard to get one sheet per clip. A developer can ask for one per character or for everything in the project's settings file.
 - Use Godot? Tick one box in the setup wizard to get a `SpriteFrames` resource for each character, rebuilt on every publish with one animation for each published clip and your frame timing. When a clip's timing gives no whole number of frames per second, the publish screen suggests one that you can change.
-- Save a clip as an animated GIF, APNG or WebP to share it, up to 16 times larger with sharp pixels, on a transparent or one-colour background. One button beside the player does it. No screen recording. WebP uses ffmpeg, so its bytes are the same only with the same ffmpeg version.
+- Save a clip or an imported model as an animated GIF, APNG, WebP or `.ase` file to share or edit it, up to 16 times larger with sharp pixels, on a transparent or one-colour background. One button beside the player or on the model card does it. No screen recording. WebP uses ffmpeg, so its bytes are the same only with the same ffmpeg version.
 
 **Always the same result**
 - Same footage and same settings give the same frames, byte for byte. Nothing is random and nothing is generated.
@@ -150,4 +150,5 @@ Save clips as animated files in the profile's `exports` folder:
 ```bash
 roto animate worker --project my-game
 roto animate worker --clip walk_RIGHT --format apng --scale 8 --background "#202028" --project my-game
+roto animate worker --model walk_RIGHT --format ase --scale 1 --project my-game
 ```

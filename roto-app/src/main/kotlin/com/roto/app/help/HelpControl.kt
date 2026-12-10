@@ -31,6 +31,7 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     IMPORT_PHOTO(HelpPage.HOME, "Import photo…"),
     IMPORT_MODEL(HelpPage.HOME, "Import model"),
     MODEL_PREVIEW(HelpPage.HOME, "Model preview"),
+    EXPORT_MODEL(HelpPage.HOME, "Export model…"),
     REMOVE_MODEL(HelpPage.HOME, "Remove model…"),
     REMOVE_MODEL_CONFIRM(HelpPage.HOME, "Remove"),
     REMOVE_MODEL_KEEP(HelpPage.HOME, "Keep"),

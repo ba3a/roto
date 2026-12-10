@@ -4,7 +4,8 @@ import com.roto.core.ase.AseCodec
 import com.roto.core.coverage.CoverageReader
 import com.roto.core.export.AnimationExporter
 import com.roto.core.export.ExportResult
-import com.roto.core.export.ExportSource
+import com.roto.core.export.ClipExport
+import com.roto.core.export.ModelExport
 import com.roto.core.model.ConfirmedRow
 import com.roto.core.model.ModelImporter
 import com.roto.core.model.ModelRepository
@@ -195,7 +196,11 @@ class Cli(
             val folder = repository.folder(invocation.profile)
             val filmed = exporter.filmed(invocation.profile, profile, folder, base(repository, profile))
             val name = invocation.clip
-            if (name == null) {
+            val model = invocation.model
+            if (model != null) {
+                report(exporter.export(ModelExport(folder, model), invocation.options), noteMapping = true)
+                SUCCESS
+            } else if (name == null) {
                 animateRendered(exporter, filmed, invocation)
             } else {
                 // A clip asked for by name is not skipped: the exporter says why it cannot be exported.
@@ -215,16 +220,17 @@ class Cli(
     /** Exports every one of [filmed] that has a handoff, naming those it skips; [FAILURE] when none has. */
     private fun animateRendered(
         exporter: AnimationExporter,
-        filmed: List<ExportSource>,
+        filmed: List<ClipExport>,
         invocation: AnimateInvocation,
     ): Int {
         var exported = 0
         filmed.forEach { source ->
-            if (exporter.isRendered(source)) {
+            val missing = exporter.missing(source)
+            if (missing == null) {
                 report(exporter.export(source, invocation.options), noteMapping = exported == 0)
                 exported++
             } else {
-                out.println("Skipped ${source.clip.id}: no handoff yet; render it first")
+                out.println("Skipped: $missing")
             }
         }
         if (exported > 0) return SUCCESS

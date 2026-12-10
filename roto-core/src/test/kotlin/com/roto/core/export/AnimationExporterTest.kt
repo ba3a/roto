@@ -7,6 +7,10 @@ import com.roto.core.handoff.HandoffMerge
 import com.roto.core.handoff.HandoffRender
 import com.roto.core.image.Argb
 import com.roto.core.image.IndexedRaster
+import com.roto.core.image.Raster
+import com.roto.core.model.ModelClip
+import com.roto.core.model.ModelFrame
+import com.roto.core.model.ModelRepository
 import com.roto.core.image.PngCodec
 import com.roto.core.palette.Palette
 import com.roto.core.process.FakeProcessRunner
@@ -16,6 +20,7 @@ import com.roto.core.profile.ProfileFolder
 import com.roto.core.profile.TimeRange
 import com.roto.core.project.Project
 import com.roto.core.project.sampleConfig
+import com.roto.core.publish.ArtFrames
 import com.roto.core.publish.BaseProfile
 import com.roto.core.publish.Retime
 import com.roto.core.review.Flipbook
@@ -84,7 +89,7 @@ class AnimationExporterTest {
     }
 
     private fun source(clip: Clip, mirrored: Boolean = false) =
-        ExportSource("worker", profile, folder, clip, mirrored)
+        ClipExport("worker", profile, folder, clip, mirrored)
 
     @Test
     fun `an art-complete clip exports under its own name into the exports folder`() {
@@ -147,7 +152,7 @@ class AnimationExporterTest {
 
         val filmed = profile.copy(clips = profile.clips + walk.copy(facing = "WEST"))
         assertFailsWith<IllegalArgumentException> {
-            exporter.read(ExportSource("worker", filmed, folder, walk, mirrored = true))
+            exporter.read(ClipExport("worker", filmed, folder, walk, mirrored = true))
         }
     }
 
@@ -155,7 +160,7 @@ class AnimationExporterTest {
     fun `a variant exports its base's clip recoloured into its own folder`() {
         val variant = Profile(variant = VariantOf("worker", listOf(RampSwapPair("skin", "dark"))))
         val variantFolder = ProfileFolder(folder.path.resolveSibling("worker_dark"))
-        val source = ExportSource(
+        val source = ClipExport(
             "worker_dark", variant, variantFolder, walk, base = BaseProfile(profile, folder),
         )
 
@@ -199,7 +204,7 @@ class AnimationExporterTest {
 
         assertEquals(listOf(walk, idle), based.map { it.clip })
         assertTrue(based.all { it.profileId == "worker_dark" && it.folder === variantFolder })
-        assertTrue(based.all(exporter::isRendered))
+        assertTrue(based.all { exporter.missing(it) == null })
     }
 
     @Test
@@ -216,11 +221,64 @@ class AnimationExporterTest {
     }
 
     @Test
-    fun `a clip with no handoff is not rendered`() {
+    fun `a clip with no handoff is missing and is refused`() {
         val unrendered = Clip("carry", "EAST", "IMG_0500.MOV", TimeRange(0, 1_000))
 
-        assertFalse(exporter.isRendered(source(unrendered)))
-        assertTrue(exporter.isRendered(source(walk)))
+        assertEquals("carry_EAST of worker has no handoff yet; render it first", exporter.missing(source(unrendered)))
+        assertNull(exporter.missing(source(walk)))
+        assertFailsWith<IllegalArgumentException> { exporter.read(source(unrendered)) }
+    }
+
+    @Test
+    fun `a model exports its stored frames, durations and loop under a name of its own`() {
+        val frames = listOf(
+            ModelFrame(Raster.of(8, 6) { x, _ -> if (x < 4) red else Argb.TRANSPARENT }, 90),
+            ModelFrame(Raster.of(8, 6) { x, _ -> if (x >= 4) blue else Argb.TRANSPARENT }, 110),
+        )
+        ModelRepository(folder).save(ModelClip("walk", "EAST", frames, loop = false, origin = "walk.png"))
+        val model = ModelExport(folder, "walk_EAST")
+
+        val content = exporter.read(model)
+        val result = exporter.export(model, AnimationOptions(AnimationFormat.APNG, scale = 1))
+
+        assertNull(exporter.missing(model))
+        assertEquals(frames.map { it.raster }, content.frames.frames.map { it.image })
+        assertEquals(listOf(90, 110), content.frames.frames.map { it.durationMs })
+        assertFalse(content.frames.loop)
+        assertFalse(content.isDraft)
+        assertEquals(folder.exportsFolder.resolve("walk_EAST_model.png"), result.file)
+        assertEquals(2 to 2, result.painted to result.total)
+    }
+
+    @Test
+    fun `a model exported as ase reads back as the same frames`() {
+        val translucent = Argb.of(90, 200, 90, 128)
+        val frames = listOf(
+            ModelFrame(
+                Raster.of(5, 4) { x, y -> if (x == y) translucent else if (x > y) red else Argb.TRANSPARENT },
+                70,
+            ),
+            ModelFrame(Raster.of(5, 4) { x, _ -> if (x == 2) white else Argb.TRANSPARENT }, 130),
+        )
+        ModelRepository(folder).save(ModelClip("idle", "SOUTH", frames, loop = true, origin = "idle.png"))
+
+        val options = AnimationOptions(AnimationFormat.ASE, scale = 1)
+        val result = exporter.export(ModelExport(folder, "idle_SOUTH"), options)
+
+        assertEquals("idle_SOUTH_model.ase", result.file.name)
+        val sprite = AseCodec.read(result.file)
+        assertEquals(listOf(70, 130), sprite.frames.map { it.durationMs })
+        assertEquals(listOf("art"), sprite.layers.map { it.name })
+        val shown = sprite.frames.map { Raster.fromArgbArray(5, 4, ArtFrames.layerPixels(sprite, it, 0, true)) }
+        assertEquals(frames.map { it.raster }, shown)
+    }
+
+    @Test
+    fun `a model that is not stored is missing and is refused`() {
+        val absent = ModelExport(folder, "run_EAST")
+
+        assertEquals("There is no model run_EAST", exporter.missing(absent))
+        assertFailsWith<IllegalArgumentException> { exporter.read(absent) }
     }
 
     @Test

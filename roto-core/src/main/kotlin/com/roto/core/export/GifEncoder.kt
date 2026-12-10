@@ -1,12 +1,10 @@
 package com.roto.core.export
 
 import com.roto.core.image.Argb
-import com.roto.core.image.Raster
 import com.roto.core.palette.Palette
 import java.io.ByteArrayOutputStream
 
 private const val OPAQUE_FROM = 128
-private const val MAX_ENTRIES = 256
 private const val SHORT_FRAME_MS = 20
 private const val MS_PER_UNIT = 10L
 private const val MAX_DELAY_UNITS = 0xFFFFL
@@ -49,7 +47,7 @@ class GifEncoder(private val palette: Palette) : AnimationEncoder {
 
     override fun encode(frames: ExportFrames, options: AnimationOptions): ByteArray {
         val prepared = ExportPreparation.prepare(frames, options)
-        val table = ColourTable(palette, transparent = options.background == null, name = frames.name)
+        val table = ExportColourTable(palette, options.background == null, frames.name, "a GIF", ::opaqueOrNull)
         val images = prepared.frames.map { table.indices(it.image) }
         val delays = delays(prepared)
         val canvas = prepared.frames.first().image
@@ -80,7 +78,7 @@ class GifEncoder(private val palette: Palette) : AnimationEncoder {
         }
     }
 
-    private fun writeScreen(out: ByteArrayOutputStream, width: Int, height: Int, table: ColourTable) {
+    private fun writeScreen(out: ByteArrayOutputStream, width: Int, height: Int, table: ExportColourTable) {
         out.writeAscii(SIGNATURE)
         out.writeShort(width)
         out.writeShort(height)
@@ -153,41 +151,6 @@ class GifEncoder(private val palette: Palette) : AnimationEncoder {
     }
 }
 
-/** The global colour table, growing by the colours [indices] meets that it does not yet hold. */
-private class ColourTable(palette: Palette, transparent: Boolean, private val name: String) {
-    val transparentIndex: Int? = if (transparent) 0 else null
-    val entries = mutableListOf<Int>()
-    private val byColour = HashMap<Int, Int>()
-
-    /** The bits of an index into the table once padded to a power of two, at least 1. */
-    val bits: Int
-        get() = maxOf(1, Int.SIZE_BITS - (entries.size - 1).countLeadingZeroBits())
-
-    init {
-        if (transparent) entries += Argb.TRANSPARENT
-        palette.colors.forEach { colour ->
-            byColour.putIfAbsent(colour, entries.size)
-            entries += colour
-        }
-    }
-
-    /** The row-major table indices of [image]'s pixels. */
-    fun indices(image: Raster): ByteArray {
-        val pixels = image.toArgbArray()
-        return ByteArray(pixels.size) { indexOf(pixels[it]).toByte() }
-    }
-
-    private fun indexOf(pixel: Int): Int {
-        if (Argb.alpha(pixel) < OPAQUE_FROM) {
-            return checkNotNull(transparentIndex) { "A frame with a background holds a transparent pixel" }
-        }
-        val colour = Argb.of(Argb.red(pixel), Argb.green(pixel), Argb.blue(pixel))
-        return byColour.getOrPut(colour) {
-            require(entries.size < MAX_ENTRIES) {
-                "$name needs more than $MAX_ENTRIES colours for a GIF: the palette and the colours it lacks"
-            }
-            entries += colour
-            entries.lastIndex
-        }
-    }
-}
+/** [pixel] as a GIF stores it: transparent below alpha 128, otherwise opaque. */
+private fun opaqueOrNull(pixel: Int): Int? =
+    if (Argb.alpha(pixel) < OPAQUE_FROM) null else Argb.of(Argb.red(pixel), Argb.green(pixel), Argb.blue(pixel))

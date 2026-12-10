@@ -34,17 +34,22 @@ interface ExportMemory {
  */
 data class PaletteOffer(val mapping: BackgroundMapping, val unavailable: String?)
 
+private const val READING = "Reading the frames"
+
 private const val CHECKING_FFMPEG = "Checking whether ffmpeg can write this format"
+
+private const val ASE_NOTE =
+    "Choose scale 1 to edit the frames pixel for pixel. The file does not keep the loop setting"
 
 private const val WEBP_CAVEAT = "WebP bytes depend on ffmpeg: they are the same only for a fixed ffmpeg version"
 
-/** What the clip's frames make of an export, whatever the options. */
+/** What the frames make of an export, whatever the options. */
 private data class ExportFacts(val painted: Int, val total: Int, val shortFrames: Boolean)
 
 /**
- * The export dialog's state: the options of one animated export of a clip, and what [exporter] wrote.
- * [source] reads the clip as the profile stores it now, so a saved retime counts. Call [refresh] when the
- * clip may have changed. The scale starts from [memory] and each choice goes back to it. Every rule is
+ * The export dialog's state: the options of one animated export of a clip or a model, and what [exporter]
+ * wrote. [source] reads the clip as the profile stores it now, so a saved retime counts. Call [refresh] when
+ * the source may have changed. The scale starts from [memory] and each choice goes back to it. Every rule is
  * `roto-core`'s, and work runs off the UI thread.
  */
 class ExportModel(
@@ -54,7 +59,7 @@ class ExportModel(
     private val memory: ExportMemory,
     private val reveal: RevealInFolder,
 ) {
-    private var rendered by mutableStateOf(false)
+    private var missing: String? by mutableStateOf(READING)
     private var facts: ExportFacts? by mutableStateOf(null)
 
     /** The formats that cannot be chosen, each with why; those needing `ffmpeg` until it has been asked. */
@@ -64,7 +69,12 @@ class ExportModel(
         private set
 
     /** What the artist should know about the chosen [format], or null when there is nothing to say. */
-    val formatNote: String? get() = WEBP_CAVEAT.takeIf { format == AnimationFormat.WEBP }
+    val formatNote: String?
+        get() = when (format) {
+            AnimationFormat.WEBP -> WEBP_CAVEAT
+            AnimationFormat.ASE -> ASE_NOTE
+            else -> null
+        }
 
     /** The file format. */
     var format: AnimationFormat by mutableStateOf(AnimationOptions().format)
@@ -107,8 +117,8 @@ class ExportModel(
     var message: String? by mutableStateOf(null)
         private set
 
-    /** Why the clip cannot be exported, or null when it can. */
-    val blocked: String? get() = if (rendered) null else RENDER_FIRST
+    /** Why the source cannot be exported, or null when it can. */
+    val blocked: String? get() = missing
 
     /** Why an export must wait, or null when it need not: [blocked], a [colourProblem] or one running. */
     val exportBlocked: String?
@@ -130,11 +140,13 @@ class ExportModel(
     /** The label of the action that shows [result] in the system's file manager. */
     val revealLabel: String get() = reveal.label
 
-    /** Reads the clip and the palette again. */
+    /** Reads the source and the palette again. */
     suspend fun refresh() {
         message = null
-        rendered = offUiThread(::report) { exporter.isRendered(source()) } ?: false
-        facts = if (rendered) {
+        // A list, since offUiThread keeps null for a failure and a readable source has no reason.
+        val read = offUiThread(::report) { listOfNotNull(exporter.missing(source())) }
+        missing = if (read == null) message ?: READING else read.singleOrNull()
+        facts = if (missing == null) {
             offUiThread(::report) {
                 val content = exporter.read(source())
                 ExportFacts(content.painted, content.total, GifEncoder.hasShortFrames(content.frames))
@@ -186,7 +198,7 @@ class ExportModel(
         readOffer()
     }
 
-    /** Writes the clip as the options ask; [result] is the file, or [message] says why there is none. */
+    /** Writes the source as the options ask; [result] is the file, or [message] says why there is none. */
     suspend fun export() {
         if (exportBlocked != null) return
         changed()

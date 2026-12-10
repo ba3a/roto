@@ -1,5 +1,7 @@
 package com.roto.app
 
+import com.roto.core.export.AnimationFormat
+import com.roto.core.image.Argb
 import com.roto.core.image.Raster
 import com.roto.core.model.ModelClip
 import com.roto.core.model.ModelFrame
@@ -222,6 +224,31 @@ class HomeModelTest {
 
         assertTrue(model.state.models.isEmpty())
         assertFalse(models.exists("walk_EAST"))
+    }
+
+    @Test
+    fun `a model exports into the profile's exports folder under a name of its own`() {
+        game.resolve("palette.gpl").writeText("GIMP Palette\n#\n0 0 0 black\n")
+        val repository = ProfileRepository(library, "demo")
+        repository.create("hero")
+        val frame = ModelFrame(Raster.of(2, 2) { _, _ -> Argb.of(0, 0, 0) }, 100)
+        ModelRepository(repository.folder("hero")).save(ModelClip("walk", "EAST", listOf(frame), true, "walk.ase"))
+        val model = HomeModel(store).apply {
+            openProject(game)
+            chooseLibrary(library)
+        }
+        val export = assertNotNull(model.modelExport("walk_EAST"))
+
+        runBlocking {
+            export.refresh()
+            export.chooseFormat(AnimationFormat.ASE)
+            export.export()
+        }
+
+        assertNull(export.message)
+        assertEquals(repository.folder("hero").exportsFolder.resolve("walk_EAST_model.ase"), export.result)
+        assertTrue(Files.isRegularFile(assertNotNull(export.result)))
+        assertNotNull(export.formatNote)
     }
 
     @Test

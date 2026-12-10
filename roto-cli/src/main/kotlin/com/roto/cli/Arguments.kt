@@ -17,7 +17,7 @@ internal enum class Command(val word: String, val summary: String) {
     INIT("init", "Create a project in a folder from a preset"),
     EXPORT("export", "Write the project as a ${PresetBundle.EXTENSION} bundle"),
     IMPORT_MODEL("import-model", "Import a model clip (PNG folder, .ase or .atlas) into a profile"),
-    ANIMATE("animate", "Export a profile's clips as animated files"),
+    ANIMATE("animate", "Export a profile's clips, or one of its models, as animated files"),
 }
 
 /** One run of `roto`. */
@@ -50,13 +50,15 @@ internal data class ImportModelInvocation(
 
 /**
  * `roto animate`: export clips of the profile [profile] of the [project] folder, stored in [library], as
- * [options] ask; [clip] names one `<action>_<facing>`, or null for every filmed clip.
+ * [options] ask; [clip] names one `<action>_<facing>`, [model] names one model instead, and with neither
+ * every filmed clip is exported.
  */
 internal data class AnimateInvocation(
     val profile: String,
     val project: Path,
     val library: Path,
     val clip: String?,
+    val model: String?,
     val options: AnimationOptions,
 ) : Invocation
 
@@ -73,7 +75,7 @@ internal class UsageException(message: String, cause: Throwable? = null) : Excep
  * Reads `roto <command> ...`. `render`, `publish`, `status` and `check` take a profile and `[--project <folder>]
  * [--library <folder>]`; `import-model <profile> <source>` also takes `[--action] [--facing] [--pattern]
  * [--duration <ms>] [--replace]`; `init <folder> --preset <name> --id <id>` creates a project; `export
- * <file>` writes the project of `--project` as a bundle; `animate <profile>` also takes `[--clip] [--format]
+ * <file>` writes the project of `--project` as a bundle; `animate <profile>` also takes `[--clip | --model] [--format]
  * [--scale] [--background <#rrggbb>]`. The project defaults to the working folder;
  * the library to the [LIBRARY_VARIABLE] environment variable, then to the library chosen in the app.
  * Relative paths are taken from the working folder. An option's value may follow it or be joined with `=`.
@@ -91,6 +93,7 @@ internal object Arguments {
     private const val DURATION = "--duration"
     private const val REPLACE = "--replace"
     private const val CLIP = "--clip"
+    private const val MODEL = "--model"
     private const val FORMAT = "--format"
     private const val SCALE = "--scale"
     private const val BACKGROUND = "--background"
@@ -102,7 +105,7 @@ internal object Arguments {
     private val values = mapOf(
         PROJECT to "folder", LIBRARY to "folder", PRESET to "name", ID to "id",
         ACTION to "action", FACING to "facing", PATTERN to "pattern", DURATION to "milliseconds",
-        CLIP to "clip", FORMAT to "format", SCALE to "number", BACKGROUND to "colour",
+        CLIP to "clip", MODEL to "model", FORMAT to "format", SCALE to "number", BACKGROUND to "colour",
     )
 
     private val scales = "${NearestScale.MIN_FACTOR} to ${NearestScale.MAX_FACTOR}"
@@ -119,7 +122,7 @@ internal object Arguments {
         Command.INIT to setOf(PRESET, ID),
         Command.EXPORT to setOf(PROJECT),
         Command.IMPORT_MODEL to setOf(PROJECT, LIBRARY, ACTION, FACING, PATTERN, DURATION, REPLACE),
-        Command.ANIMATE to setOf(PROJECT, LIBRARY, CLIP, FORMAT, SCALE, BACKGROUND),
+        Command.ANIMATE to setOf(PROJECT, LIBRARY, CLIP, MODEL, FORMAT, SCALE, BACKGROUND),
     )
 
     val usage: String = buildString {
@@ -129,8 +132,8 @@ internal object Arguments {
         appendLine("                         [$FACING <name>] [$PATTERN <name pattern>] [$DURATION <ms>] [$REPLACE]")
         appendLine("       roto export <name.${PresetBundle.EXTENSION}> [$PROJECT <folder>]")
         val words = formats.keys.joinToString("|")
-        appendLine("       roto animate <profile> [$CLIP <action_facing>] [$FORMAT $words] [$SCALE <n>]")
-        appendLine("                    [$BACKGROUND <#rrggbb>] [$PROJECT <folder>] [$LIBRARY <folder>]")
+        appendLine("       roto animate <profile> [$CLIP <action_facing> | $MODEL <action_facing>] [$FORMAT $words]")
+        appendLine("                    [$SCALE <n>] [$BACKGROUND <#rrggbb>] [$PROJECT <folder>] [$LIBRARY <folder>]")
         appendLine()
         appendLine("Commands:")
         Command.entries.forEach { appendLine("  ${it.word.padEnd(COLUMN)}${it.summary}") }
@@ -147,9 +150,11 @@ internal object Arguments {
         appendLine("  ${PRESET.padEnd(COLUMN)}The built-in or saved preset to start from")
         appendLine("  ${ID.padEnd(COLUMN)}The new project's id")
         appendLine("  ${CLIP.padEnd(COLUMN)}The one clip or mirrored facing to animate (default: every filmed clip)")
+        appendLine("  ${MODEL.padEnd(COLUMN)}The one model to animate, as it is stored, instead of clips")
         val defaults = AnimationOptions()
         appendLine("  ${FORMAT.padEnd(COLUMN)}The animated file's format (default ${defaults.format.name.lowercase()})")
         appendLine("  ${"".padEnd(COLUMN)}webp needs an ffmpeg with the libwebp_anim encoder")
+        appendLine("  ${"".padEnd(COLUMN)}ase writes an indexed .ase file, which does not keep the loop flag")
         appendLine("  ${SCALE.padEnd(COLUMN)}The whole-number enlargement, $scales (default ${defaults.scale})")
         append("  ${BACKGROUND.padEnd(COLUMN)}The colour behind the figure (default: transparent)")
     }
@@ -249,6 +254,7 @@ internal object Arguments {
         ProfileInvocation(command, profileName(profile), project, library)
 
     private fun animate(profile: String, options: Map<String, String>, project: Path, library: Path): Invocation {
+        if (CLIP in options && MODEL in options) fail("$CLIP and $MODEL cannot be used together")
         val defaults = AnimationOptions()
         val format = options[FORMAT]?.let {
             formats[it] ?: fail("$FORMAT needs one of ${formats.keys.joinToString()}, got '$it'")
@@ -262,7 +268,7 @@ internal object Arguments {
             scale ?: defaults.scale,
             options[BACKGROUND]?.let(::colour),
         )
-        return AnimateInvocation(profileName(profile), project, library, options[CLIP], chosen)
+        return AnimateInvocation(profileName(profile), project, library, options[CLIP], options[MODEL], chosen)
     }
 
     private fun colour(text: String): Int = try {

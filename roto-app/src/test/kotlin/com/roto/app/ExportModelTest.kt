@@ -59,7 +59,7 @@ class ExportModelTest {
     fun `without a handoff the export is blocked and writes nothing`() {
         val model = watch()
 
-        assertEquals("Render the clip first", model.blocked)
+        assertContains(model.blocked.orEmpty(), "has no handoff yet; render it first")
         assertEquals(model.blocked, model.exportBlocked)
         runBlocking { model.export() }
 
@@ -345,7 +345,7 @@ class ExportModelTest {
         val east = watch()
         runBlocking { panel.watch(other) }
         assertNotSame(east, panel.exporting)
-        assertEquals("Render the clip first", assertNotNull(panel.exporting).blocked)
+        assertContains(assertNotNull(panel.exporting).blocked.orEmpty(), "has no handoff yet; render it first")
     }
 
     private fun open() {
