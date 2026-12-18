@@ -30,6 +30,7 @@ import com.roto.app.help.helpPage
 import com.roto.core.settings.Appearance
 import com.roto.core.settings.SettingsStore
 import com.roto.core.settings.WindowSettings
+import java.awt.Desktop
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 import javax.swing.UIManager
@@ -42,6 +43,8 @@ fun main() {
     val library = HelpLibrary.bundled()
     val help = HelpModel(library)
     val keys = KeyBindings()
+    val about = AboutModel()
+    showFromSystemMenu(about)
     application {
         val state = remember { restoredWindowState(model.state.settings.window) }
         val title = model.state.project?.let { "Roto — ${it.config.id}" } ?: "Roto"
@@ -68,7 +71,7 @@ fun main() {
             },
         ) {
             val pickers = remember { SwingPickers(window, model) }
-            AppMenuBar(model, pickers, help, onExit = ::exitApplication)
+            AppMenuBar(model, pickers, help, about, onExit = ::exitApplication)
             LaunchedEffect(model.screen) { help.screenChanged(model.screen.helpPage()) }
             val dark = when (model.state.settings.appearance) {
                 Appearance.System -> isSystemInDarkTheme()
@@ -86,9 +89,17 @@ fun main() {
                             }
                         }
                     }
+                    if (about.open) AboutDialog(about, dark)
                 }
             }
         }
+    }
+}
+
+/** macOS has its own About item in the application menu; it opens the same dialog. */
+private fun showFromSystemMenu(about: AboutModel) {
+    if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_ABOUT)) {
+        Desktop.getDesktop().setAboutHandler { about.show() }
     }
 }
 

@@ -21,6 +21,7 @@ Roto turns reference footage into a palette draft. You polish the draft in your 
 - [Draw a clip](draw.md): the scale, the zones and the draft.
 - [Handoff and publish](handoff.md): render the handoffs, paint them in your editor and publish.
 - [New variant](variant.md): publish a recoloured copy of a profile by swapping ramps.
+- [About Roto](about.md): the version, the links, the license and the details for a bug report.
 
 ## The usual order
 

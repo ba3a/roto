@@ -40,6 +40,15 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     CLIP_SET_UP(HelpPage.HOME, "Set up"),
     CLIP_DRAW(HelpPage.HOME, "Draw"),
 
+    // About
+    ABOUT_OPEN(HelpPage.ABOUT, "About Roto"),
+    ABOUT_WEBSITE(HelpPage.ABOUT, "Open website"),
+    ABOUT_SOURCE(HelpPage.ABOUT, "Open source code"),
+    ABOUT_ISSUES(HelpPage.ABOUT, "Open issue tracker"),
+    ABOUT_LICENCE(HelpPage.ABOUT, "Show license"),
+    ABOUT_COPY(HelpPage.ABOUT, "Copy details"),
+    ABOUT_CLOSE(HelpPage.ABOUT, "Close"),
+
     // Overview
     OVERVIEW_CELL(HelpPage.OVERVIEW, "Cell"),
     OVERVIEW_NEXT(HelpPage.OVERVIEW, "Open Next"),

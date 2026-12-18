@@ -74,6 +74,9 @@ internal object Size {
     /** Width of a choice field: 160 dp. */
     val choice: Dp = 160.dp
 
+    /** Height of the About dialog's logo: 96 dp. */
+    val banner: Dp = 96.dp
+
     /** Side of an icon: 24 dp. */
     val icon: Dp = 24.dp
 

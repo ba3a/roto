@@ -106,7 +106,7 @@ private val COLOUR_FILES = setOf("Theme.kt", "FlipbookPane.kt", "WizardColoursSc
 
 /** First words of the buttons the guidelines allow: a verb, or one of the fixed exit words. */
 private val VERBS = setOf(
-    "Add", "Back", "Cancel", "Choose", "Clear", "Close", "Create", "Dismiss", "Done", "Draw", "Edit", "Export",
+    "Add", "Back", "Cancel", "Choose", "Clear", "Close", "Copy", "Create", "Dismiss", "Done", "Draw", "Edit", "Export",
     "Hand", "Hide", "Import", "Keep", "Next", "Open", "Pair", "Publish", "Remove", "Rename", "Render", "Reset",
     "Save", "Set", "Show", "Suggest", "Trim", "Undo", "Unpair",
 )

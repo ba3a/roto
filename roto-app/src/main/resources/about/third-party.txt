@@ -1,0 +1,10 @@
+# Libraries bundled with Roto: group prefix | name | licence. ThirdPartyTest fails on a group without a line.
+androidx. | AndroidX libraries | Apache License 2.0
+org.jetbrains.compose | Compose Multiplatform | Apache License 2.0
+org.jetbrains.androidx | AndroidX for Compose Multiplatform | Apache License 2.0
+org.jetbrains.kotlin | Kotlin standard library | Apache License 2.0
+org.jetbrains.kotlinx | kotlinx.coroutines, kotlinx.serialization and other kotlinx libraries | Apache License 2.0
+org.jetbrains.skiko | Skiko, which includes Skia | Apache License 2.0; Skia: BSD 3-Clause
+org.jetbrains.runtime | JetBrains Runtime API | Apache License 2.0
+org.jetbrains:annotations | JetBrains annotations | Apache License 2.0
+org.jspecify | JSpecify annotations | Apache License 2.0

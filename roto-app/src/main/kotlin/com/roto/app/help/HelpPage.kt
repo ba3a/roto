@@ -40,7 +40,10 @@ enum class HelpPage(val id: String, val title: String) {
     WIZARD("wizard", "New project"),
 
     /** Making a ramp-swap variant of a profile. */
-    VARIANT("variant", "New variant");
+    VARIANT("variant", "New variant"),
+
+    /** The About dialog. */
+    ABOUT("about", "About Roto");
 
     /** The page's file name. */
     val file: String get() = "$id.md"

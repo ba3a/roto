@@ -13,10 +13,17 @@ import java.nio.file.Path
 /**
  * The window's menus. File makes, opens, reopens and shares projects, opens the settings window and
  * exits; every item but Exit is off while a screen other than home fills the window, so nothing it does
- * can leave a clip half edited. Help shows the [help] pane, on the current screen's page or on the index.
+ * can leave a clip half edited. Help shows the [help] pane, on the current screen's page or on the index,
+ * and opens the [about] dialog.
  */
 @Composable
-fun FrameWindowScope.AppMenuBar(model: HomeModel, pickers: Pickers, help: HelpModel, onExit: () -> Unit) {
+internal fun FrameWindowScope.AppMenuBar(
+    model: HomeModel,
+    pickers: Pickers,
+    help: HelpModel,
+    about: AboutModel,
+    onExit: () -> Unit,
+) {
     val state = model.state
     val home = model.screen == Screen.Home
     val scope = rememberCoroutineScope()
@@ -66,6 +73,8 @@ fun FrameWindowScope.AppMenuBar(model: HomeModel, pickers: Pickers, help: HelpMo
                 onCheckedChange = { help.toggle() },
             )
             Item("All help topics", mnemonic = 'A') { help.open(HelpPage.INDEX) }
+            Separator()
+            Item("About Roto", mnemonic = 'b', onClick = about::show)
         }
     }
 }

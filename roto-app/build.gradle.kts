@@ -48,4 +48,22 @@ compose.desktop {
 // bundles the same files, so its help and the site cannot differ.
 tasks.processResources {
     from(rootProject.file("docs/help")) { into("help") }
+    // The About dialog shows the licence and the site's logo; each has one source.
+    from(rootProject.file("LICENSE")) { into("about") }
+    from(rootProject.file("site/brand")) {
+        include("logo.svg", "logo-dark.svg")
+        into("about")
+    }
+}
+
+// ThirdPartyTest checks the bundled list of libraries against what the app really ships.
+val runtimeModules = configurations.runtimeClasspath.flatMap { it.incoming.artifacts.resolvedArtifacts }
+    .map { artifacts ->
+        artifacts.mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }
+            .map { "${it.group}:${it.module}" }.sorted().joinToString(",")
+    }
+tasks.test {
+    // A local, so the provider holds no reference to this script, which the configuration cache cannot store.
+    val modules = runtimeModules
+    jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Droto.runtimeModules=${modules.get()}") })
 }
