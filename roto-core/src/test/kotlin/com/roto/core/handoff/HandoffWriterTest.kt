@@ -2,6 +2,10 @@ package com.roto.core.handoff
 
 import com.roto.core.ase.AseCel
 import com.roto.core.ase.AseCodec
+import com.roto.core.ase.AseFileBuilder
+import com.roto.core.ase.AseFormatException
+import com.roto.core.ase.AseTag
+import com.roto.core.ase.AseTagDirection
 import com.roto.core.image.Argb
 import com.roto.core.image.IndexedRaster
 import com.roto.core.palette.Palette
@@ -50,6 +54,30 @@ class HandoffWriterTest {
         val rerendered = AseCodec.read(file)
         assertEquals(AseCel(2, art, x = 1, y = 0), rerendered.frames[0].cels.last())
         assertEquals(3, rerendered.frames[0].cels[1].image[0, 0])
+    }
+
+    @Test
+    fun `a tag survives a re-render, through the file`() {
+        HandoffWriter.write(file, render(draftLabel = 2))
+        val tag = AseTag("walk", 0, 1, 3, AseTagDirection.REVERSE, Argb.of(10, 200, 30))
+        AseCodec.write(AseCodec.read(file).copy(tags = listOf(tag)), file)
+
+        HandoffWriter.write(file, render(draftLabel = 3))
+
+        assertEquals(listOf(tag), AseCodec.read(file).tags)
+    }
+
+    @Test
+    fun `a file holding data a write would drop is left exactly as it was`() {
+        Files.createDirectories(file.parent)
+        val blended = AseFileBuilder()
+            .frame(AseFileBuilder.palette(listOf(0)), AseFileBuilder.layer("art", blendMode = 1))
+            .build()
+        file.writeBytes(blended)
+
+        assertFailsWith<AseFormatException> { HandoffWriter.write(file, render(draftLabel = 2)) }
+
+        assertContentEquals(blended, file.readBytes())
     }
 
     @Test

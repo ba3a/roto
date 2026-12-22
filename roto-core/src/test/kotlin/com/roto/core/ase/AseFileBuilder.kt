@@ -78,17 +78,19 @@ internal class AseFileBuilder(
             }
         }
 
-        /** A 0x2018 tags chunk; each tag is name, from, to, repeat. */
+        /** A 0x2018 tags chunk. */
         fun tags(vararg tags: Tag): ByteArray = chunk(0x2018) {
             word(tags.size)
             zeros(8)
             tags.forEach {
                 word(it.from)
                 word(it.to)
-                byte(0)
+                byte(it.direction)
                 word(it.repeat)
                 zeros(6)
-                zeros(3)
+                byte(it.rgb ushr 16 and 0xFF)
+                byte(it.rgb ushr 8 and 0xFF)
+                byte(it.rgb and 0xFF)
                 byte(0)
                 string(it.name)
             }
@@ -113,13 +115,14 @@ internal class AseFileBuilder(
             childLevel: Int = 0,
             opacity: Int = 255,
             uuid: Boolean = false,
+            blendMode: Int = 0,
         ): ByteArray = chunk(0x2004) {
             word(flags)
             word(type)
             word(childLevel)
             word(0)
             word(0)
-            word(0)
+            word(blendMode)
             byte(opacity)
             zeros(3)
             string(name)
@@ -127,23 +130,66 @@ internal class AseFileBuilder(
             if (uuid) zeros(16)
         }
 
-        private fun LittleEndianOutput.celHeader(layer: Int, x: Int, y: Int, opacity: Int, type: Int) {
+        /** A 0x2022 slice chunk with one key. */
+        fun slice(name: String): ByteArray = chunk(0x2022) {
+            dword(1)
+            dword(0)
+            dword(0)
+            string(name)
+            dword(0)
+            dword(0)
+            dword(0)
+            dword(1)
+            dword(1)
+        }
+
+        /** A 0x2020 user data chunk; [argb] is its colour, [properties] adds an empty-bodied property block. */
+        fun userData(text: String? = null, argb: Int? = null, properties: Boolean = false): ByteArray = chunk(0x2020) {
+            dword((if (text != null) 1 else 0) or (if (argb != null) 2 else 0) or (if (properties) 4 else 0))
+            if (text != null) string(text)
+            if (argb != null) {
+                byte(argb ushr 16 and 0xFF)
+                byte(argb ushr 8 and 0xFF)
+                byte(argb and 0xFF)
+                byte(argb ushr 24 and 0xFF)
+            }
+            if (properties) {
+                dword(8)
+                dword(0)
+            }
+        }
+
+        private fun LittleEndianOutput.celHeader(
+            layer: Int,
+            x: Int,
+            y: Int,
+            opacity: Int,
+            type: Int,
+            zIndex: Int = 0,
+        ) {
             word(layer)
             short(x)
             short(y)
             byte(opacity)
             word(type)
-            short(0)
+            short(zIndex)
             zeros(5)
         }
 
-        fun compressedCel(layer: Int, width: Int, height: Int, indices: ByteArray, x: Int = 0, y: Int = 0) =
-            chunk(0x2005) {
-                celHeader(layer, x, y, 255, type = 2)
-                word(width)
-                word(height)
-                bytes(deflate(indices))
-            }
+        fun compressedCel(
+            layer: Int,
+            width: Int,
+            height: Int,
+            indices: ByteArray,
+            x: Int = 0,
+            y: Int = 0,
+            zIndex: Int = 0,
+        ) = chunk(0x2005) {
+            celHeader(layer, x, y, 255, type = 2, zIndex = zIndex)
+            word(width)
+            word(height)
+            bytes(deflate(indices))
+        }
 
         fun rawCel(layer: Int, width: Int, height: Int, indices: ByteArray, opacity: Int = 255) = chunk(0x2005) {
             celHeader(layer, 0, 0, opacity, type = 0)
@@ -175,4 +221,11 @@ internal class AseFileBuilder(
 }
 
 /** One tag for [AseFileBuilder.tags]. */
-internal class Tag(val name: String, val from: Int, val to: Int, val repeat: Int = 0)
+internal class Tag(
+    val name: String,
+    val from: Int,
+    val to: Int,
+    val repeat: Int = 0,
+    val direction: Int = 0,
+    val rgb: Int = 0,
+)

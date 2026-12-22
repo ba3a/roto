@@ -6,7 +6,10 @@ import com.roto.core.ase.AseFileBuilder.Companion.legacyPalette
 import com.roto.core.ase.AseFileBuilder.Companion.linkedCel
 import com.roto.core.ase.AseFileBuilder.Companion.palette
 import com.roto.core.ase.AseFileBuilder.Companion.rawCel
+import com.roto.core.ase.AseFileBuilder.Companion.slice
+import com.roto.core.ase.AseFileBuilder.Companion.tags
 import com.roto.core.ase.AseFileBuilder.Companion.tilemapCel
+import com.roto.core.ase.AseFileBuilder.Companion.userData
 import com.roto.core.image.Argb
 import com.roto.core.image.IndexedRaster
 import java.io.ByteArrayInputStream
@@ -199,7 +202,131 @@ class AseCodecReadTest {
         assertEquals(PALETTE, read(after).palette)
     }
 
+    // --- Tags and user data -----------------------------------------------------------------------
+
+    @Test
+    fun `round trip keeps every tag field`() {
+        val sprite = handoffSprite().copy(
+            tags = AseTagDirection.entries.mapIndexed { index, direction ->
+                AseTag("tag $index", 0, 2, repeat = index, direction = direction, color = Argb.of(10, 200, index))
+            },
+        )
+
+        assertEquals(sprite, roundTrip(sprite))
+    }
+
+    @Test
+    fun `tag direction and colour are read from the tags chunk`() {
+        val bytes = AseFileBuilder()
+            .frame(palette(PALETTE), layer("art"), tags(Tag("walk", 0, 0, 3, direction = 2, rgb = 0x102030)))
+            .build()
+
+        assertEquals(
+            listOf(AseTag("walk", 0, 0, 3, AseTagDirection.PING_PONG, Argb.of(0x10, 0x20, 0x30))),
+            read(bytes).tags,
+        )
+    }
+
+    @Test
+    fun `an unknown tag direction is rejected`() {
+        val bytes = AseFileBuilder()
+            .frame(palette(PALETTE), layer("art"), tags(Tag("walk", 0, 0, direction = 4)))
+            .build()
+
+        assertRefused(bytes, "direction")
+    }
+
+    @Test
+    fun `user data after the tags chunk gives the tags their colours in order`() {
+        val bytes = AseFileBuilder()
+            .frame(
+                palette(PALETTE),
+                userData(),
+                layer("art"),
+                userData(text = ""),
+                tags(Tag("a", 0, 0, rgb = 1), Tag("b", 0, 0, rgb = 2), Tag("c", 0, 0, rgb = 3)),
+                userData(argb = Argb.of(9, 8, 7)),
+                userData(),
+                userData(argb = Argb.of(6, 5, 4)),
+            )
+            .build()
+
+        assertEquals(
+            listOf(Argb.of(9, 8, 7), Argb.of(0, 0, 2), Argb.of(6, 5, 4)),
+            read(bytes).tags.map { it.color },
+        )
+    }
+
+    @Test
+    fun `text or properties in a tag's user data are rejected`() {
+        val tagged = arrayOf(palette(PALETTE), layer("art"), tags(Tag("walk", 0, 0)))
+
+        assertRefused(AseFileBuilder().frame(*tagged, userData(text = "note")).build(), "text")
+        assertRefused(AseFileBuilder().frame(*tagged, userData(properties = true)).build(), "properties")
+    }
+
+    @Test
+    fun `user data past the last tag or after another chunk follows the normal rule`() {
+        val tagged = arrayOf(palette(PALETTE), layer("art"), tags(Tag("walk", 0, 0)))
+        val coloured = userData(argb = Argb.of(1, 2, 3))
+
+        assertRefused(AseFileBuilder().frame(*tagged, userData(), coloured).build(), "colour")
+        assertRefused(AseFileBuilder().frame(*tagged, layer("top"), coloured).build(), "colour")
+    }
+
+    @Test
+    fun `sprite and layer user data with text, a colour or properties are rejected`() {
+        val places = listOf<(ByteArray) -> ByteArray>(
+            { AseFileBuilder().frame(palette(PALETTE), it, layer("art")).build() },
+            { AseFileBuilder().frame(palette(PALETTE), layer("art"), it).build() },
+        )
+        for (place in places) {
+            assertRefused(place(userData(text = "note")), "text")
+            assertRefused(place(userData(argb = Argb.of(1, 2, 3))), "colour")
+            assertRefused(place(userData(properties = true)), "properties")
+        }
+    }
+
+    // --- The files LibreSprite saves ----------------------------------------------------------------
+
+    @Test
+    fun `a plain LibreSprite save is read`() {
+        val sprite = read(sample("libresprite-plain.ase"))
+
+        assertEquals(listOf("reference", "draft", "roto seed", "art"), sprite.layers.map { it.name })
+        assertEquals(4, sprite.frames.size)
+        assertEquals(emptyList(), sprite.tags)
+    }
+
+    @Test
+    fun `a tagged LibreSprite save is read and its tags survive a round trip`() {
+        val sprite = read(sample("libresprite-tagged.ase"))
+
+        assertEquals(listOf("walk"), sprite.tags.map { it.name })
+        assertEquals(0 to 3, sprite.tags.single().let { it.from to it.to })
+        assertEquals(sprite, roundTrip(sprite))
+    }
+
     // --- Rejections -------------------------------------------------------------------------------
+
+    @Test
+    fun `a layer blend mode other than normal is rejected`() {
+        val bytes = AseFileBuilder().frame(palette(PALETTE), layer("shade", blendMode = 1)).build()
+
+        assertRefused(bytes, "'shade': blend mode")
+    }
+
+    @Test
+    fun `slices are rejected`() {
+        assertRefused(AseFileBuilder().frame(palette(PALETTE), layer("art"), slice("head")).build(), "slices")
+    }
+
+    @Test
+    fun `a cel z-index is rejected`() {
+        val cel = compressedCel(0, 1, 1, ONE, zIndex = -1)
+
+        assertRefused(AseFileBuilder().frame(palette(PALETTE), layer("art"), cel).build(), "z-index")
+    }
 
     @Test
     fun `non indexed sprites are rejected with a clear message`() {
@@ -263,6 +390,13 @@ class AseCodecReadTest {
         assertFailsWith<AseFormatException> { read(valid.copyOf(valid.size - 10)) }
         assertFailsWith<AseFormatException> { read(valid.copyOf(60)) }
     }
+
+    private fun assertRefused(bytes: ByteArray, feature: String) {
+        val error = assertFailsWith<AseFormatException> { read(bytes) }
+        assertContains(error.message.orEmpty(), feature)
+    }
+
+    private fun sample(name: String): ByteArray = javaClass.getResourceAsStream("/ase/$name")!!.use { it.readBytes() }
 
     private fun read(bytes: ByteArray): AseSprite = AseCodec.read(ByteArrayInputStream(bytes))
 

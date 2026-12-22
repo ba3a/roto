@@ -16,7 +16,7 @@ import com.roto.core.image.IndexedRaster
  * @property layers the layers, bottom to top; at least one
  * @property frames the animation frames, in order; at least one
  * @property transparentIndex the palette entry shown as transparent on non-background layers
- * @property tags the named frame ranges the artist set; read from a file, never written back
+ * @property tags the named frame ranges the artist set
  */
 data class AseSprite(
     val width: Int,
@@ -73,12 +73,37 @@ data class AseSprite(
  * @property from the first frame, 0-based
  * @property to the last frame, at least [from]
  * @property repeat how many times the editor plays the run; `0` means forever
+ * @property direction the order the editor plays the run in
+ * @property color the tag's colour in the editor's timeline, as an opaque [Argb]
  */
-data class AseTag(val name: String, val from: Int, val to: Int, val repeat: Int = 0) {
+data class AseTag(
+    val name: String,
+    val from: Int,
+    val to: Int,
+    val repeat: Int = 0,
+    val direction: AseTagDirection = AseTagDirection.FORWARD,
+    val color: Int = Argb.of(0, 0, 0),
+) {
     init {
+        require(Argb.alpha(color) == Argb.OPAQUE_ALPHA) { "Tag '$name' colour is not opaque" }
         require(from >= 0 && to >= from) { "Tag '$name' has frame range $from..$to" }
         require(repeat >= 0) { "Tag '$name' repeats $repeat times" }
     }
+}
+
+/** The order an editor plays a tag's frames in. The declaration order is the file's value. */
+enum class AseTagDirection {
+    /** First frame to last. */
+    FORWARD,
+
+    /** Last frame to first. */
+    REVERSE,
+
+    /** Forward, then back. */
+    PING_PONG,
+
+    /** Backward, then forward. */
+    PING_PONG_REVERSE,
 }
 
 /**

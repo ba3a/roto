@@ -4,6 +4,7 @@ import com.roto.core.ase.AseCel
 import com.roto.core.ase.AseFrame
 import com.roto.core.ase.AseLayer
 import com.roto.core.ase.AseSprite
+import com.roto.core.ase.AseTag
 import com.roto.core.image.Argb
 import com.roto.core.image.IndexedRaster
 import com.roto.core.palette.HexColor
@@ -20,7 +21,9 @@ import com.roto.core.palette.HexColor
  * name, flags, cels and positions, and the same colours — its indices are remapped by colour when the
  * palette has changed. Where that is impossible the merge refuses rather than alter the art: the
  * canvas changed size, a colour the art uses left the palette, or fewer key frames would drop a frame
- * that holds art.
+ * that holds art or the start of a tag.
+ *
+ * The artist's tags are kept; one that ends past the last frame now ends on it.
  */
 object HandoffMerge {
 
@@ -60,7 +63,8 @@ object HandoffMerge {
             )
             AseFrame(frame.durationMs, roto + (previous?.artistCels(index, rotoLayers.size) ?: emptyList()))
         }
-        return AseSprite(render.width, render.height, palette, layers, frames, transparentIndex = 0)
+        val tags = previous?.tags.orEmpty()
+        return AseSprite(render.width, render.height, palette, layers, frames, transparentIndex = 0, tags = tags)
     }
 
     /** What an existing handoff holds that a re-render must keep. */
@@ -69,6 +73,14 @@ object HandoffMerge {
         private val artistIndices =
             sprite.layers.indices.filter { sprite.layers[it].name !in setOf(MODEL, REFERENCE, DRAFT) }
         private val remap: IntArray
+
+        val tags: List<AseTag> = sprite.tags.map { tag ->
+            require(tag.from < render.frames.size) {
+                "Tag '${tag.name}' starts at frame ${tag.from + 1}, but the clip now has only " +
+                    "${render.frames.size} key frames; move the markers back or remove the tag"
+            }
+            tag.copy(to = minOf(tag.to, render.frames.lastIndex))
+        }
 
         val artistLayers: List<AseLayer> =
             artistIndices.map { sprite.layers[it] }.ifEmpty { listOf(AseLayer(ART)) }

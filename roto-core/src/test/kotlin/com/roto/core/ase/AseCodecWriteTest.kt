@@ -65,6 +65,36 @@ class AseCodecWriteTest {
     }
 
     @Test
+    fun `tags are written in the first frame after the layers, only when there are tags`() {
+        val tags = listOf(
+            AseTag("walk", 0, 1, 2, AseTagDirection.PING_PONG_REVERSE, Argb.of(10, 20, 30)),
+            AseTag("idle", 1, 1),
+        )
+        val frames = AseLayout(encode(sampleSprite().copy(tags = tags))).frames
+
+        assertEquals(
+            listOf(0x2019, 0x0004, 0x2004, 0x2004, 0x2004, 0x2018, 0x2005, 0x2005),
+            frames[0].chunks.map { it.type },
+        )
+        assertEquals(listOf(0x2005), frames[1].chunks.map { it.type })
+        val data = chunkOfType(frames[0], 0x2018).data
+        assertEquals(2, data.u16(), "number of tags")
+        data.skip(8)
+        val written = List(2) {
+            val from = data.u16()
+            val to = data.u16()
+            val direction = AseTagDirection.entries[data.u8()]
+            val repeat = data.u16()
+            data.skip(6)
+            val color = Argb.of(red = data.u8(), green = data.u8(), blue = data.u8())
+            assertEquals(0, data.u8(), "extra byte")
+            AseTag(data.string(), from, to, repeat, direction, color)
+        }
+        assertEquals(tags, written)
+        assertEquals(0, data.remaining())
+    }
+
+    @Test
     fun `frame durations are written per frame`() {
         val frames = AseLayout(encode(sampleSprite())).frames
 

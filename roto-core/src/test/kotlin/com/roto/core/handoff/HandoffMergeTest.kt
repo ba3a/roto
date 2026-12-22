@@ -3,6 +3,8 @@ package com.roto.core.handoff
 import com.roto.core.ase.AseCel
 import com.roto.core.ase.AseLayer
 import com.roto.core.ase.AseSprite
+import com.roto.core.ase.AseTag
+import com.roto.core.ase.AseTagDirection
 import com.roto.core.image.Argb
 import com.roto.core.image.IndexedRaster
 import com.roto.core.palette.Palette
@@ -116,6 +118,24 @@ class HandoffMergeTest {
         assertContains(error.message.orEmpty(), "Frame 3 holds art")
         val unpainted = painted(HandoffMerge.merge(null, render(frames = 3)), frame = 1)
         assertEquals(2, HandoffMerge.merge(unpainted, render(frames = 2)).frames.size)
+    }
+
+    @Test
+    fun `re-rendering keeps the tags and clamps their end to the last frame`() {
+        val walk = AseTag("walk", 0, 2, 2, AseTagDirection.PING_PONG, Argb.of(1, 2, 3))
+        val saved = HandoffMerge.merge(null, render(frames = 3)).copy(tags = listOf(walk))
+
+        assertEquals(listOf(walk), HandoffMerge.merge(saved, render(frames = 3)).tags)
+        assertEquals(listOf(walk.copy(to = 1)), HandoffMerge.merge(saved, render(frames = 2)).tags)
+    }
+
+    @Test
+    fun `a tag that would start past the last frame is refused by name`() {
+        val saved = HandoffMerge.merge(null, render(frames = 3)).copy(tags = listOf(AseTag("turn", 2, 2)))
+
+        val error = assertFailsWith<IllegalArgumentException> { HandoffMerge.merge(saved, render(frames = 2)) }
+
+        assertContains(error.message.orEmpty(), "Tag 'turn'")
     }
 
     @Test

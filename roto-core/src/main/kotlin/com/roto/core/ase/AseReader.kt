@@ -10,10 +10,12 @@ import java.util.zip.Inflater
  *
  * Built to read back what [AseWriter] wrote after an artist has opened and saved it in Aseprite or
  * LibreSprite, so it accepts what those editors add on save — linked and uncompressed cels, colour
- * profile, user-data and other chunks that carry nothing [AseSprite] models (skipped), palette
- * entry names, layer UUIDs, either palette chunk generation. What it cannot represent faithfully it
- * rejects with an [AseFormatException] naming the feature: non-indexed colour, group and tilemap
- * layers, tilemap cels, a palette that changes between frames.
+ * profile, empty user data and other chunks that carry nothing [AseSprite] models (skipped), palette
+ * entry names, layer UUIDs, either palette chunk generation. What it cannot represent faithfully, so
+ * that a write would drop it, it rejects with an [AseFormatException] naming the feature: non-indexed
+ * colour, group and tilemap layers, tilemap cels, a palette that changes between frames, layer blend
+ * modes, cel z-indices, slices, and user data with text, a colour or properties. The one exception is
+ * a tag's colour, which editors keep in the user data after the tags chunk.
  */
 internal object AseReader {
 
@@ -44,6 +46,9 @@ internal object AseReader {
         val layers = mutableListOf<AseLayer>()
         val frames = mutableListOf<AseFrame>()
         val tags = mutableListOf<AseTag>()
+
+        /** The tags that the next user-data chunks belong to, in order. */
+        val tagsAwaitingUserData = ArrayDeque<Int>()
         var palette: IntArray? = null
         var legacyPalette: IntArray? = null
 
@@ -106,6 +111,8 @@ internal object AseReader {
         document: Document,
         cels: MutableList<AseCel>,
     ) {
+        // Only the user data that directly follows a tags chunk belongs to its tags.
+        if (type != AseFormat.CHUNK_USER_DATA) document.tagsAwaitingUserData.clear()
         when (type) {
             AseFormat.CHUNK_PALETTE -> {
                 requireFirstFrame(frameIndex, "palette")
@@ -116,9 +123,15 @@ internal object AseReader {
                 document.legacyPalette = readLegacyPalette(data, sixBit = type == AseFormat.CHUNK_OLD_PALETTE_64)
             }
             AseFormat.CHUNK_LAYER -> document.layers += readLayer(data, document.header.flags)
-            AseFormat.CHUNK_TAGS -> document.tags += readTags(data)
+            AseFormat.CHUNK_TAGS -> {
+                val first = document.tags.size
+                document.tags += readTags(data)
+                document.tagsAwaitingUserData += first until document.tags.size
+            }
+            AseFormat.CHUNK_USER_DATA -> readUserData(data, document)
+            AseFormat.CHUNK_SLICE -> throw AseFormatException("Frame $frameIndex: slices are not supported")
             AseFormat.CHUNK_CEL -> cels += readCel(data, frameIndex, document.frames)
-            // Colour profile, user data, cel extras, slices and the rest describe nothing AseSprite holds.
+            // Colour profile, cel extras and the rest describe nothing AseSprite holds.
             else -> Unit
         }
     }
@@ -180,11 +193,36 @@ internal object AseReader {
         return List(count) {
             val from = data.word()
             val to = data.word()
-            // Direction is nothing AseTag holds.
-            data.skip(count = 1)
+            val direction = data.byte()
             val repeat = data.word()
-            data.skip(AseFormat.TAG_RESERVED + AseFormat.TAG_COLOUR_AND_EXTRA)
-            AseTag(data.string(), from, to, repeat)
+            data.skip(AseFormat.TAG_RESERVED)
+            val color = Argb.of(red = data.byte(), green = data.byte(), blue = data.byte())
+            // Extra byte.
+            data.skip(count = 1)
+            val name = data.string()
+            checkFormat(direction < AseTagDirection.entries.size) {
+                "Tag '$name': direction $direction is not supported"
+            }
+            AseTag(name, from, to, repeat, AseTagDirection.entries[direction], color)
+        }
+    }
+
+    private fun readUserData(data: LittleEndianInput, document: Document) {
+        val tag = document.tagsAwaitingUserData.removeFirstOrNull()
+        val owner = tag?.let { "Tag '${document.tags[it].name}'" } ?: "A sprite, layer or cel"
+        val flags = data.dword()
+        checkFormat(flags and AseFormat.USER_DATA_HAS_TEXT == 0 || data.string().isEmpty()) {
+            "$owner has user data text, which is not supported"
+        }
+        if (flags and AseFormat.USER_DATA_HAS_COLOUR != 0) {
+            checkFormat(tag != null) { "$owner has a user data colour, which is not supported" }
+            val color = Argb.of(red = data.byte(), green = data.byte(), blue = data.byte())
+            // Alpha: a tag's colour is opaque.
+            data.skip(count = 1)
+            document.tags[tag!!] = document.tags[tag].copy(color = color)
+        }
+        checkFormat(flags and AseFormat.USER_DATA_HAS_PROPERTIES == 0) {
+            "$owner has user data properties, which are not supported"
         }
     }
 
@@ -192,13 +230,17 @@ internal object AseReader {
         val flags = data.word()
         val type = data.word()
         val childLevel = data.word()
-        // Default width and height, then blend mode: nothing AseLayer holds.
-        data.skip(count = 6)
+        // Default width and height: nothing AseLayer holds.
+        data.skip(count = 4)
+        val blendMode = data.word()
         val opacity = data.byte()
         data.skip(AseFormat.LAYER_RESERVED)
         val name = data.string()
         checkFormat(type == AseFormat.LAYER_TYPE_NORMAL && childLevel == 0) {
             "Layer '$name': group and tilemap layers are not supported"
+        }
+        checkFormat(blendMode == AseFormat.BLEND_MODE_NORMAL) {
+            "Layer '$name': blend mode $blendMode is not supported, only normal"
         }
         if (headerFlags and AseFormat.FLAG_LAYER_UUID != 0) data.skip(AseFormat.UUID_SIZE)
         return AseLayer(
@@ -215,8 +257,10 @@ internal object AseReader {
         val y = data.short()
         val opacity = data.byte()
         val type = data.word()
-        // Z-index (stacking is taken from layer order) and reserved bytes.
-        data.skip(count = 2 + AseFormat.CEL_RESERVED)
+        val zIndex = data.short()
+        data.skip(AseFormat.CEL_RESERVED)
+        // Stacking is taken from layer order.
+        checkFormat(zIndex == 0) { "Frame $frameIndex layer $layerIndex: cel z-index $zIndex is not supported" }
         return when (type) {
             AseFormat.CEL_TYPE_RAW_IMAGE, AseFormat.CEL_TYPE_COMPRESSED_IMAGE -> {
                 val width = data.word()

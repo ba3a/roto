@@ -34,9 +34,14 @@ internal object AseFormat {
     const val CHUNK_CEL = 0x2005
     const val CHUNK_TAGS = 0x2018
     const val CHUNK_PALETTE = 0x2019
+    const val CHUNK_USER_DATA = 0x2020
+    const val CHUNK_SLICE = 0x2022
     const val TAG_RESERVED = 6
-    const val TAG_COLOUR_AND_EXTRA = 4
     const val TAGS_RESERVED = 8
+
+    const val USER_DATA_HAS_TEXT = 1
+    const val USER_DATA_HAS_COLOUR = 2
+    const val USER_DATA_HAS_PROPERTIES = 4
 
     const val LAYER_FLAG_VISIBLE = 1
     const val LAYER_FLAG_EDITABLE = 2

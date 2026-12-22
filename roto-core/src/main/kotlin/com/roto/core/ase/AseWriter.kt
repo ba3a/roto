@@ -7,7 +7,7 @@ import java.util.zip.Deflater
 /**
  * Encodes an [AseSprite] as an indexed-colour `.ase` file.
  *
- * The first frame carries the palette and every layer chunk, as Aseprite itself writes them; each
+ * The first frame carries the palette, every layer chunk and the tags, if any; each
  * frame then carries one compressed cel per layer that has one, in layer order. The palette is
  * written twice — the current palette chunk, then the old one — so readers that predate the
  * current chunk still get the colours.
@@ -59,6 +59,7 @@ internal object AseWriter {
         add(paletteChunk(sprite.palette))
         add(oldPaletteChunk(sprite.palette))
         sprite.layers.forEach { add(layerChunk(it)) }
+        if (sprite.tags.isNotEmpty()) add(tagsChunk(sprite.tags))
     }
 
     private fun encodeFrame(frame: AseFrame, leadingChunks: List<ByteArray>): ByteArray {
@@ -115,6 +116,24 @@ internal object AseWriter {
         byte(layer.opacity)
         zeros(AseFormat.LAYER_RESERVED)
         string(layer.name)
+    }
+
+    private fun tagsChunk(tags: List<AseTag>): ByteArray = chunk(AseFormat.CHUNK_TAGS) {
+        word(tags.size)
+        zeros(AseFormat.TAGS_RESERVED)
+        for (tag in tags) {
+            word(tag.from)
+            word(tag.to)
+            byte(tag.direction.ordinal)
+            word(tag.repeat)
+            zeros(AseFormat.TAG_RESERVED)
+            byte(Argb.red(tag.color))
+            byte(Argb.green(tag.color))
+            byte(Argb.blue(tag.color))
+            // Extra byte.
+            byte(0)
+            string(tag.name)
+        }
     }
 
     private fun celChunk(cel: AseCel): ByteArray = chunk(AseFormat.CHUNK_CEL) {
