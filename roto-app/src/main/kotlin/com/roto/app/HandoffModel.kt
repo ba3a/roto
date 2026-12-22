@@ -24,6 +24,10 @@ import com.roto.core.review.ArtLint
 import com.roto.core.review.Flipbook
 import com.roto.core.review.LintContexts
 import com.roto.core.review.LintReport
+import com.roto.core.seed.ClipSeeder
+import com.roto.core.seed.HalfCycle
+import com.roto.core.seed.LimbPair
+import com.roto.core.seed.SeedSettings
 import java.io.IOException
 import java.nio.file.Path
 import kotlin.time.TimeMark
@@ -31,6 +35,47 @@ import kotlin.time.TimeSource
 
 /** Why nothing can be played, edited or exported before a render. */
 internal const val RENDER_FIRST = "Render the clip first"
+
+/**
+ * The way the second half of a walk is seeded, as the artist picks it.
+ *
+ * @property label the choice as the screen names it
+ * @property way what the profile stores for it
+ */
+enum class HalfCycleChoice(val label: String, val way: HalfCycle?) {
+    /** No half-cycle seed. */
+    OFF("Off", null),
+
+    /** Near and far limb colours change places. */
+    SWAP("Swap", HalfCycle.SWAP),
+
+    /** The art is mirrored. */
+    FLIP("Flip", HalfCycle.FLIP),
+}
+
+/** The near and far ramps the two choices of a swap start on; the same ramp when [ramps] has only one. */
+internal fun firstPair(ramps: List<String>): Pair<String, String> {
+    val near = ramps.firstOrNull().orEmpty()
+    return near to (ramps.getOrNull(1) ?: near)
+}
+
+/** Why the ramps [near] and [far] cannot be added to a swap that has [pairs], or null when they can. */
+internal fun pairBlocked(near: String, far: String, pairs: List<LimbPair>): String? = when {
+    near.isEmpty() || far.isEmpty() -> "The project has no ramps"
+    near == far -> "Choose two different ramps"
+    LimbPair(near, far) in pairs -> "The pair is already added"
+    else -> null
+}
+
+/**
+ * What the last seed of a clip said: its report, or why it was not made. A change to the shortcuts that
+ * was not saved is told the same way.
+ *
+ * @property clipId the id of the clip
+ * @property text the report, or the reason
+ * @property failed whether [text] is a failure
+ */
+data class SeedOutcome(val clipId: String, val text: String, val failed: Boolean = false)
 
 /**
  * One clip on the panel: how far its [art] has come, the facing it [mirrorsInto], if it may be mirrored,
@@ -44,6 +89,14 @@ internal const val RENDER_FIRST = "Render the clip first"
 data class HandoffClip(val clip: Clip, val art: ArtProgress, val mirrorsInto: String?, val godotSpeed: Int? = null) {
     /** Why the flipbook and the editor cannot open, or null when they can: the clip has no handoff yet. */
     val notRendered: String? get() = if (art == ArtProgress.NoHandoff) RENDER_FIRST else null
+
+    /** Why the clip cannot be seeded, or null when it can: it needs a readable handoff with painted art. */
+    val notSeedable: String?
+        get() = when (art) {
+            ArtProgress.NoHandoff -> RENDER_FIRST
+            is ArtProgress.Painted -> if (art.painted == 0) "Paint a frame first" else null
+            is ArtProgress.Unreadable -> art.reason
+        }
 }
 
 /**
@@ -66,6 +119,8 @@ data class RefusedSpeed(val clipId: String, val message: String)
  * @property message the last thing that went wrong
  * @property publishedFolder the folder the last publish wrote into, or null
  * @property refusedSpeed the last typed Godot speed, if it was refused
+ * @property ramps the names of the project's ramps, to pair for a swap
+ * @property seeded what the last seed said, or null
  */
 data class HandoffState(
     val clips: List<HandoffClip> = emptyList(),
@@ -75,6 +130,8 @@ data class HandoffState(
     val message: String? = null,
     val publishedFolder: Path? = null,
     val refusedSpeed: RefusedSpeed? = null,
+    val ramps: List<String> = emptyList(),
+    val seeded: SeedOutcome? = null,
 ) {
     /** The clips a publish takes: those with art on every frame. */
     val finished: List<Clip> get() = clips.filter { it.art.finished }.map { it.clip }
@@ -89,7 +146,8 @@ data class HandoffState(
 
 /**
  * The handoff panel's state and what can be done to it: render clips into their handoffs, open one
- * in the artist's [editor], opt a clip in to mirroring, and publish whatever is finished. A publish
+ * in the artist's [editor], seed its unpainted frames, choose its shortcuts, opt a clip in to mirroring,
+ * and publish whatever is finished. A publish
  * can be repeated freely, so it takes the clips that are done and leaves the rest for later. The
  * handoffs are the artist's to change at any time, so [refresh] reads them again. The export of the
  * watched clip keeps its scale in [exportMemory]. Every rule is `roto-core`'s, and work runs off the
@@ -232,6 +290,8 @@ class HandoffModel(
             }
         }
         if (clips != null) state = state.copy(clips = clips)
+        val ramps = working { ProjectPalette.load(project).ramps.ramps.map { it.name } }
+        if (ramps != null) state = state.copy(ramps = ramps)
     }
 
     /** The Godot speed to ask for; a clip whose handoff or retime a publish would refuse has none. */
@@ -277,6 +337,48 @@ class HandoffModel(
         state = state.copy(progress = ProgressLine.format("Rendering", done, total, renderStart.elapsedNow()))
     }
 
+    /** Seeds [clip]'s unpainted frames with the settings the profile holds now, and keeps the report. */
+    suspend fun seed(clip: Clip) {
+        if (state.running != null) return
+        state = state.copy(running = "Seeding…", report = null, publishedFolder = null, message = null, seeded = null)
+        val report = seeding(clip) {
+            val seeder = ClipSeeder(project)
+            val profile = load()
+            val stored = seeder.clips(profile, folder, clip.id).single()
+            seeder.seed(profile, folder, stored).lines.joinToString("\n")
+        }
+        state = state.copy(running = null)
+        if (report != null) state = state.copy(seeded = SeedOutcome(clip.id, report))
+        refresh()
+    }
+
+    /** Stores [choice] as the way [clip]'s second half is seeded. The ramp pairs stay as they are. */
+    suspend fun chooseHalfCycle(clip: Clip, choice: HalfCycleChoice) =
+        changeSeed(clip) { it.copy(halfCycle = choice.way) }
+
+    /** Adds the ramps [near] and [far] to [clip]'s pairs. */
+    suspend fun addPair(clip: Clip, near: String, far: String) = changeSeed(clip) {
+        val pair = LimbPair(near, far)
+        if (pair in it.pairs) it else it.copy(pairs = it.pairs + pair)
+    }
+
+    /** Removes the pair at [index] from [clip]'s pairs. */
+    suspend fun removePair(clip: Clip, index: Int) =
+        changeSeed(clip) { it.copy(pairs = it.pairs.filterIndexed { i, _ -> i != index }) }
+
+    private suspend fun changeSeed(clip: Clip, change: (SeedSettings) -> SeedSettings) {
+        if (state.running != null) return
+        state = state.copy(message = null, seeded = null)
+        seeding(clip) {
+            target.repository.updateClip(target.profileId, clip.id) { it.copy(seed = change(it.seed)) }
+        }
+        refresh()
+    }
+
+    /** Runs [work] off the UI thread; a failure is told beside [clip]. */
+    private suspend fun <T : Any> seeding(clip: Clip, work: () -> T): T? =
+        offUiThread({ state = state.copy(seeded = SeedOutcome(clip.id, it.orEmpty(), failed = true)) }, work)
+
     /** Publishes the finished clips and runs the project's `afterPublish`. */
     suspend fun publish() {
         val clips = state.finished
@@ -320,7 +422,7 @@ class HandoffModel(
 
     private suspend fun run(activity: String, work: () -> String) {
         if (state.running != null) return
-        state = state.copy(running = activity, report = null, publishedFolder = null, message = null)
+        state = state.copy(running = activity, report = null, publishedFolder = null, message = null, seeded = null)
         val report = working(work)
         state = state.copy(running = null, progress = null, report = report)
         refresh()

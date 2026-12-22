@@ -2,6 +2,7 @@ package com.roto.core.seed
 
 import com.roto.core.ase.AseCel
 import com.roto.core.ase.AseLayer
+import com.roto.core.seed.SeedFixtures.FLIP
 import com.roto.core.seed.SeedFixtures.RAMPS
 import com.roto.core.seed.SeedFixtures.SWAP
 import com.roto.core.seed.SeedFixtures.art
@@ -13,14 +14,14 @@ import kotlin.test.assertFailsWith
 
 class SeederTest {
 
-    private fun seed(source: SeedSource, halfCycle: HalfCycle? = SWAP, loop: Boolean = true) =
-        Seeder.seed("walk_EAST", source, halfCycle, { RAMPS }, loop)
+    private fun seed(source: SeedSource, settings: SeedSettings = SWAP, loop: Boolean = true) =
+        Seeder.seed("walk_EAST", source, settings, { RAMPS }, loop)
 
     private fun source(sprite: com.roto.core.ase.AseSprite) = SeedSource.read(sprite, "walk_EAST")
 
     @Test
     fun `an 8 frame walk with 4 painted frames gets 4 seeds, by swap or flip`() {
-        listOf(SWAP, HalfCycle.Flip).forEach { way ->
+        listOf(SWAP, FLIP).forEach { way ->
             val result = seed(source(sprite()), way)
 
             assertEquals(List(4) { null } + (4..7).map { art(it) }, result.images)
@@ -67,7 +68,8 @@ class SeederTest {
 
         assertEquals("walk_EAST: 0 of 8 frames seeded", result.report.lines.first())
         assertContains(result.report.lines, "  half-cycle skipped: the clip does not loop")
-        assertContains(seed(source(sprite()), null).report.lines, "  half-cycle skipped: it is off for this clip")
+        val off = seed(source(sprite()), SeedSettings(pairs = SWAP.pairs))
+        assertContains(off.report.lines, "  half-cycle skipped: it is off for this clip")
     }
 
     @Test

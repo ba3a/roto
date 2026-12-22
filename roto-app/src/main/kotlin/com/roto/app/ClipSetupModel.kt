@@ -84,6 +84,9 @@ data class SetupState(
     /** The key frames as they stand: the artist's markers once set, otherwise the proposal. */
     val keyFrames: KeyFrames? get() = (clip.markers ?: proposal)?.let { KeyFrames(it) }
 
+    /** Why the steps per cycle cannot be chosen, or null when they can: only a loop has a cycle. */
+    val stepsBlocked: String? get() = if (clip.loop) null else "Turn on Loops first"
+
     /** Brush fixes go on key frames only: the frames that get drawn. */
     val canBrush: Boolean get() = keyFrames?.frames?.contains(frame) == true
 
@@ -250,6 +253,9 @@ class ClipSetupModel(clip: Clip, private val target: ClipTarget) {
 
     /** Sets whether the published animation repeats. */
     fun setLoop(loop: Boolean) = edit { it.copy(loop = loop) }
+
+    /** Sets how many times the silhouette repeats in one cycle: 2 for a walk or a run seen from the side. */
+    fun setStepsPerCycle(steps: Int) = edit { it.copy(cycle = it.cycle.copy(repeatsPerCycle = steps)) }
 
     /** Takes [brush] in hand. */
     fun changeBrush(brush: Brush) {

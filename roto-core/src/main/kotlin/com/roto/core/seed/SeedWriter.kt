@@ -29,7 +29,7 @@ object SeedWriter {
         val read = Files.readAllBytes(file)
         val sprite = AseCodec.read(ByteArrayInputStream(read))
         val source = SeedSource.read(sprite, clip.id)
-        val result = Seeder.seed(clip.id, source, clip.seed.halfCycle, ramps, clip.loop)
+        val result = Seeder.seed(clip.id, source, clip.seed, ramps, clip.loop)
         val seeded = withSeed(sprite, result.images)
         if (seeded == sprite) return result.report
         val unchanged = {

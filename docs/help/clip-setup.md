@@ -9,7 +9,7 @@ This screen turns a clip into clean figure masks and chooses its key frames. The
 1. Choose the Mask view. The figure shows clear and the wall shows tinted.
 2. Choose the clean plate. The plate is the picture of the empty wall that every frame is compared with.
 3. Change the mask settings until the whole figure is clear and the wall is not.
-4. Check the key frames on the filmstrip. Drag, add or remove markers until each pose you want is a key frame.
+4. For a walk or a run seen from the side, set Steps per cycle to 2. Check the key frames on the filmstrip. Drag, add or remove markers until each pose you want is a key frame.
 5. Go to a key frame. Use the brush to fix any part of the mask that is still wrong.
 6. Press Done.
 
@@ -27,6 +27,7 @@ This screen turns a clip into clean figure masks and chooses its key frames. The
 | Add marker | Adds a key-frame marker on the frame under the playhead. It is off when a marker is already there. |
 | Remove marker | Removes the selected marker. The last marker ends the last key frame, and at least one key frame must stay. |
 | Loops | Says that the published animation repeats. The manifest records it. Photos never loop. |
+| Steps per cycle | Sets how many steps one animation cycle holds: 2 for a walk or a run, where the outline repeats at each step. A change proposes the key frames again, and your own markers stay. It is off for a clip that does not loop. |
 | Match timing of | Replaces your markers with key frames timed like a model of the same action, laid over the walk cycle. It shows only when the profile has such a model. Move the markers after, as usual. |
 | Reset to proposal | Drops your markers and uses the key frames that Roto proposes from the walk cycle. |
 | Median of the clip | Builds the plate from the middle value of every pixel over the whole clip. It works when the figure moves. |

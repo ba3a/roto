@@ -4,6 +4,7 @@ import com.roto.core.image.Argb
 import com.roto.core.image.IndexedRaster
 import com.roto.core.palette.Ramp
 import com.roto.core.palette.RampSet
+import com.roto.core.seed.SeedFixtures.FLIP
 import com.roto.core.seed.SeedFixtures.PALETTE
 import com.roto.core.seed.SeedFixtures.RAMPS
 import com.roto.core.seed.SeedFixtures.SWAP
@@ -17,6 +18,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class HalfCycleSeedTest {
+
+    private fun skip(drafts: List<IndexedRaster>, empty: Int, loop: Boolean, settings: SeedSettings) =
+        HalfCycleSeed.skipReason(drafts, empty, loop, requireNotNull(settings.halfCycle), settings.pairs)
 
     private fun swap(ramps: RampSet = RAMPS, pairs: List<LimbPair> = SWAP.pairs) = LimbSwap(ramps, pairs)
 
@@ -48,10 +52,10 @@ class HalfCycleSeedTest {
     fun `an odd number of key frames, a clip that does not loop and a swap with no pairs are skipped`() {
         val drafts = List(8) { art(it) }
 
-        assertNull(HalfCycleSeed.skipReason(drafts, 0, loop = true, SWAP))
-        assertContains(HalfCycleSeed.skipReason(drafts.take(5), 0, loop = true, SWAP).orEmpty(), "odd number")
-        assertContains(HalfCycleSeed.skipReason(drafts, 0, loop = false, SWAP).orEmpty(), "does not loop")
-        assertContains(HalfCycleSeed.skipReason(drafts, 0, true, HalfCycle.Swap(emptyList())).orEmpty(), "pairs")
+        assertNull(skip(drafts, 0, loop = true, SWAP))
+        assertContains(skip(drafts.take(5), 0, loop = true, SWAP).orEmpty(), "odd number")
+        assertContains(skip(drafts, 0, loop = false, SWAP).orEmpty(), "does not loop")
+        assertContains(skip(drafts, 0, true, SeedSettings(HalfCycle.SWAP)).orEmpty(), "pairs")
     }
 
     /** A 10x10 draft with its first [pixels] pixels filled. */
@@ -59,11 +63,11 @@ class HalfCycleSeedTest {
 
     @Test
     fun `halves that overlap by 70 percent pass and by just under do not`() {
-        assertNull(HalfCycleSeed.skipReason(listOf(filled(100), filled(70)), 0, loop = true, SWAP))
+        assertNull(skip(listOf(filled(100), filled(70)), 0, loop = true, SWAP))
 
         assertEquals(
             "The two halves differ (69 %). Check Steps per cycle",
-            HalfCycleSeed.skipReason(listOf(filled(100), filled(69)), 0, loop = true, SWAP),
+            skip(listOf(filled(100), filled(69)), 0, loop = true, SWAP),
         )
     }
 
@@ -72,15 +76,15 @@ class HalfCycleSeedTest {
         // Pairs 40 % and 100 %: a mean of exactly 70 %.
         val drafts = listOf(filled(100), filled(0), filled(40), filled(0))
 
-        assertNull(HalfCycleSeed.skipReason(drafts, 0, loop = true, SWAP))
+        assertNull(skip(drafts, 0, loop = true, SWAP))
     }
 
     @Test
     fun `flip compares one silhouette mirrored`() {
         val drafts = listOf(raster("11...."), raster("....11"))
 
-        assertNull(HalfCycleSeed.skipReason(drafts, 0, loop = true, HalfCycle.Flip))
-        assertContains(HalfCycleSeed.skipReason(drafts, 0, loop = true, SWAP).orEmpty(), "(0 %)")
+        assertNull(skip(drafts, 0, loop = true, FLIP))
+        assertContains(skip(drafts, 0, loop = true, SWAP).orEmpty(), "(0 %)")
     }
 
     @Test

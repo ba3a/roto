@@ -564,7 +564,7 @@ class CliTest {
 
     /** An 8 frame handoff with its first half painted, for a clip that seeds by flip. */
     private fun halfPainted(): Path {
-        val seeding = CLIP.copy(loop = true, seed = SeedSettings(HalfCycle.Flip))
+        val seeding = CLIP.copy(loop = true, seed = SeedSettings(HalfCycle.FLIP))
         repository.save("hero", PROFILE.copy(clips = listOf(seeding)))
         val image = IndexedRaster.of(4, 4) { x, _ -> if (x == 1 || x == 2) 1 else 0 }
         val sprite = AseSprite(

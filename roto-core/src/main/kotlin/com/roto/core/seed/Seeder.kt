@@ -15,21 +15,28 @@ class SeedResult(val images: List<IndexedRaster?>, val report: SeedReport)
 object Seeder {
 
     /**
-     * Seeds [clip] from [source] as [halfCycle] says; [ramps] is read only for a swap. A swap the
+     * Seeds [clip] from [source] as [settings] say; [ramps] is read only for a swap. A swap the
      * ramps or the file's palette do not allow is an [IllegalArgumentException].
      */
-    fun seed(clip: String, source: SeedSource, halfCycle: HalfCycle?, ramps: () -> RampSet, loop: Boolean): SeedResult {
+    fun seed(
+        clip: String,
+        source: SeedSource,
+        settings: SeedSettings,
+        ramps: () -> RampSet,
+        loop: Boolean,
+    ): SeedResult {
         val count = source.frames.size
         val none = List<IndexedRaster?>(count) { null }
         val unpainted = source.frames.indices.filter { source.frames[it].art == null }
         if (unpainted.isEmpty()) return SeedResult(none, SeedReport(clip, count, nothingToSeed = true))
-        val limbs = (halfCycle as? HalfCycle.Swap)?.takeIf { it.pairs.isNotEmpty() }
-            ?.let { LimbSwap(ramps(), it.pairs) }
+        val halfCycle = settings.halfCycle
+        val limbs = settings.pairs.takeIf { halfCycle == HalfCycle.SWAP && it.isNotEmpty() }
+            ?.let { LimbSwap(ramps(), it) }
         val drafts = source.frames.map { it.draft }
         val skipped = if (halfCycle == null) {
             "it is off for this clip"
         } else {
-            HalfCycleSeed.skipReason(drafts, source.transparentIndex, loop, halfCycle)
+            HalfCycleSeed.skipReason(drafts, source.transparentIndex, loop, halfCycle, settings.pairs)
         }
         val sources = if (skipped != null) {
             emptyMap()

@@ -86,8 +86,8 @@ Frame `i` and frame `i + N/2` of a walk of `N` key frames show the same pose wit
 either half seeds the other. A clip turns it on in `profile.json`:
 
 ```text
-"seed": { "halfCycle": { "type": "swap", "pairs": [ { "near": "trousers", "far": "trousers_far" } ] } }
-"seed": { "halfCycle": { "type": "flip" } }
+"seed": { "halfCycle": "swap", "pairs": [ { "near": "trousers", "far": "trousers_far" } ] }
+"seed": { "halfCycle": "flip" }
 ```
 
 - `swap`, for a side view: far colours become near everywhere, and near colours become far where you
@@ -95,9 +95,11 @@ either half seeds the other. A clip turns it on in `profile.json`:
   A colour in both a near and a far ramp must stay as it is, or the run refuses.
 - `flip`, for a front or back view: the art is mirrored and no colour changes.
 
+Only `swap` reads `pairs`. They stay in the profile when you turn the shortcut off or choose `flip`.
+
 The key frames must cover two steps. By default they cover one repeat of the silhouette, which for a
-side-view walk is one step. Set `"cycle": { "repeatsPerCycle": 2 }` on the clip in `profile.json`, then
-render again.
+side-view walk is one step. Set **Steps per cycle** to 2 in clip setup (`"cycle": { "repeatsPerCycle": 2 }`
+on the clip in `profile.json`), then render again.
 
 It is skipped, with the reason, when the clip does not loop, `N` is odd, or the draft silhouettes of the
 two halves overlap by less than 70 % on average.

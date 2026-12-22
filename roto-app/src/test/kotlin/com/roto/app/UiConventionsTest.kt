@@ -108,7 +108,7 @@ private val COLOUR_FILES = setOf("Theme.kt", "FlipbookPane.kt", "WizardColoursSc
 private val VERBS = setOf(
     "Add", "Back", "Cancel", "Choose", "Clear", "Close", "Copy", "Create", "Dismiss", "Done", "Draw", "Edit", "Export",
     "Hand", "Hide", "Import", "Keep", "Next", "Open", "Pair", "Publish", "Remove", "Rename", "Render", "Reset",
-    "Save", "Set", "Show", "Suggest", "Trim", "Undo", "Unpair",
+    "Save", "Seed", "Set", "Show", "Suggest", "Trim", "Undo", "Unpair",
 )
 
 private fun dpLiterals(name: String, text: String): List<String> =

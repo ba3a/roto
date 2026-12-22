@@ -5,6 +5,7 @@ import com.roto.app.ClipBench.Companion.FRAMES
 import com.roto.app.ClipBench.Companion.LEFT
 import com.roto.app.ClipBench.Companion.PROPOSAL
 import com.roto.app.ClipBench.Companion.frame
+import com.roto.core.cycle.CycleSettings
 import com.roto.core.image.Argb
 import com.roto.core.mask.BrushMode
 import com.roto.core.mask.MaskSettings
@@ -72,6 +73,43 @@ class ClipSetupModelTest {
 
         assertContains(setup.state.message!!, "moov atom")
         assertEquals(0, setup.state.frameCount)
+    }
+
+    @Test
+    fun `two steps per cycle make the proposal cover two repeats`() {
+        // The block keeps one silhouette, so it repeats at the shortest period looked for: 2 frames.
+        home.setUp(CLIP.copy(loop = true, cycle = CycleSettings(minPeriodMs = 60)))
+        setup = assertNotNull((home.screen as? Screen.SettingUp)?.model)
+        loaded()
+        runBlocking { setup.loadProposal() }
+        val one = assertNotNull(setup.state.proposal)
+
+        setup.setStepsPerCycle(2)
+        runBlocking { setup.loadProposal() }
+
+        val two = assertNotNull(setup.state.proposal)
+        assertEquals(2, setup.state.clip.cycle.repeatsPerCycle)
+        assertEquals(2, one.last() - one.first())
+        assertEquals(4, two.last() - two.first())
+    }
+
+    @Test
+    fun `steps per cycle leaves the artist's markers and needs a looping clip`() {
+        loaded()
+        assertEquals("Turn on Loops first", setup.state.stepsBlocked)
+        setup.setLoop(true)
+        assertNull(setup.state.stepsBlocked)
+        runBlocking { setup.loadProposal() }
+        setup.markers.add()
+        setup.selectFrame(1)
+        setup.markers.add()
+        val markers = assertNotNull(setup.state.clip.markers)
+
+        setup.setStepsPerCycle(2)
+        runBlocking { setup.save() }
+
+        assertEquals(markers, setup.state.clip.markers)
+        assertEquals(2, bench.storedClip().cycle.repeatsPerCycle)
     }
 
     @Test

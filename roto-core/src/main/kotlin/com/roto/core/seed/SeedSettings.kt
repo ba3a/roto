@@ -8,30 +8,22 @@ import kotlinx.serialization.Serializable
  * `seed`. No stage reads it, so it is in no cache key.
  *
  * @property halfCycle how the second half of a walk is made from the first, or null when it is off
+ * @property pairs the ramps of the near and far limbs. Only a swap reads them, and with none it seeds
+ * nothing. They are kept whatever [halfCycle] is, so choosing another way does not lose them.
  */
 @Serializable
-data class SeedSettings(val halfCycle: HalfCycle? = null)
+data class SeedSettings(val halfCycle: HalfCycle? = null, val pairs: List<LimbPair> = emptyList())
 
-/**
- * How a frame's art is made from the frame half a cycle away. Stored as an object whose `type` names
- * the kind.
- */
+/** How a frame's art is made from the frame half a cycle away. */
 @Serializable
-sealed interface HalfCycle {
-
-    /**
-     * For a side view: near and far limb colours change places.
-     *
-     * @property pairs the ramps of the near and far limbs; with none, nothing is seeded
-     */
-    @Serializable
+enum class HalfCycle {
+    /** For a side view: near and far limb colours change places. */
     @SerialName("swap")
-    data class Swap(val pairs: List<LimbPair> = emptyList()) : HalfCycle
+    SWAP,
 
     /** For a front or back view: the art is mirrored, and no colour changes. */
-    @Serializable
     @SerialName("flip")
-    data object Flip : HalfCycle
+    FLIP,
 }
 
 /**
@@ -43,7 +35,7 @@ sealed interface HalfCycle {
 @Serializable
 data class LimbPair(val near: String, val far: String) {
     init {
-        require(near.isNotBlank() && far.isNotBlank()) { "seed.halfCycle.pairs must name a near and a far ramp" }
-        require(near != far) { "seed.halfCycle.pairs names ramp '$near' as both near and far" }
+        require(near.isNotBlank() && far.isNotBlank()) { "seed.pairs must name a near and a far ramp" }
+        require(near != far) { "seed.pairs names ramp '$near' as both near and far" }
     }
 }

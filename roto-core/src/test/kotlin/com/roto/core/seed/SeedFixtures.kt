@@ -31,7 +31,8 @@ internal object SeedFixtures {
         ),
     )
 
-    val SWAP = HalfCycle.Swap(listOf(LimbPair("trousers", "trousers_far")))
+    val SWAP = SeedSettings(HalfCycle.SWAP, listOf(LimbPair("trousers", "trousers_far")))
+    val FLIP = SeedSettings(HalfCycle.FLIP, SWAP.pairs)
 
     const val FRAMES = 8
     const val WIDTH = 6

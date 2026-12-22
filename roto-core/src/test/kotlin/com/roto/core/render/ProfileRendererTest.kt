@@ -305,7 +305,7 @@ class ProfileRendererTest {
         // The seed layer goes below art, so only the layer's index may change.
         fun artPixels() = artCels().map { cels -> cels.map { it.copy(layerIndex = 0) } }
         val saved = artPixels()
-        val seeding = CLIP.copy(loop = true, seed = SeedSettings(HalfCycle.Flip))
+        val seeding = CLIP.copy(loop = true, seed = SeedSettings(HalfCycle.FLIP))
         val profile = PROFILE.copy(clips = listOf(seeding))
 
         repeat(2) {

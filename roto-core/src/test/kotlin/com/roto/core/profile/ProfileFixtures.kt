@@ -52,14 +52,14 @@ internal fun sampleProfile() = Profile(
             mirror = true,
             retime = Retime(speedPercent = 150, keep = listOf(0, 2, 2, 5)),
             godotSpeed = 24,
-            seed = SeedSettings(HalfCycle.Swap(listOf(LimbPair(near = "suit", far = "skin")))),
+            seed = SeedSettings(HalfCycle.SWAP, listOf(LimbPair(near = "suit", far = "skin"))),
         ),
         Clip(
             action = "walk",
             facing = "NORTH",
             source = "IMG_0413.MOV",
             trim = TimeRange(0, 3_000),
-            seed = SeedSettings(HalfCycle.Flip),
+            seed = SeedSettings(HalfCycle.FLIP, listOf(LimbPair(near = "skin", far = "suit"))),
         ),
         Clip(
             action = "idle",

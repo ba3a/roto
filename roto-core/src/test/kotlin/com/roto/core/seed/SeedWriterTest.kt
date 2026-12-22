@@ -38,7 +38,7 @@ class SeedWriterTest {
     private lateinit var tempRoot: Path
     private lateinit var file: Path
 
-    private val clip = Clip("walk", "EAST", "a.mov", TimeRange(0, 10), seed = SeedSettings(SWAP))
+    private val clip = Clip("walk", "EAST", "a.mov", TimeRange(0, 10), seed = SWAP)
 
     @BeforeTest
     fun setUp() {

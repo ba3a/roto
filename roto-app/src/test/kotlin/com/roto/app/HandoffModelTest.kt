@@ -22,6 +22,9 @@ import com.roto.core.publish.ArtProgress
 import com.roto.core.publish.FramePick
 import com.roto.core.publish.Mirror
 import com.roto.core.publish.Retime
+import com.roto.core.seed.HalfCycle
+import com.roto.core.seed.LimbPair
+import com.roto.core.seed.SeedSettings
 import com.roto.core.template.PathTemplate
 import com.roto.core.video.Ffmpeg
 import com.roto.core.zone.Zone
@@ -69,6 +72,104 @@ class HandoffModelTest {
     fun tearDown() {
         tempRoot.toFile().deleteRecursively()
     }
+
+    @Test
+    fun `seeding waits for a handoff and for painted art`() {
+        assertEquals("Render the clip first", panel.state.clips.single().notSeedable)
+
+        render()
+        assertEquals("Paint a frame first", panel.state.clips.single().notSeedable)
+
+        paint(zoned, frames = 1)
+        refresh()
+        assertNull(panel.state.clips.single().notSeedable)
+
+        bench.repository.folder("hero").handoffFile(zoned).writeBytes(byteArrayOf(1, 2, 3))
+        refresh()
+        val row = panel.state.clips.single()
+        assertEquals(assertIs<ArtProgress.Unreadable>(row.art).reason, row.notSeedable)
+    }
+
+    @Test
+    fun `a seed shows its report beside the clip until the next render`() {
+        render()
+        paint(zoned, frames = 1)
+
+        seed()
+
+        val outcome = assertNotNull(panel.state.seeded)
+        assertEquals(zoned.id, outcome.clipId)
+        assertFalse(outcome.failed)
+        assertContains(outcome.text, "walk_EAST: 0 of ")
+        assertContains(outcome.text, "half-cycle skipped: it is off for this clip")
+        assertNull(panel.state.running)
+
+        render()
+        assertNull(panel.state.seeded)
+    }
+
+    @Test
+    fun `a seed that cannot be made says why beside the clip`() {
+        seed()
+
+        val outcome = assertNotNull(panel.state.seeded)
+        assertTrue(outcome.failed)
+        assertContains(outcome.text, "Render the clip first")
+        assertNull(panel.state.running)
+    }
+
+    @Test
+    fun `the half-cycle choice and ramp pairs are saved in the profile and read back`() {
+        val pair = LimbPair("skin", "suit")
+
+        runBlocking { panel.chooseHalfCycle(zoned, HalfCycleChoice.SWAP) }
+        runBlocking { panel.addPair(zoned, pair.near, pair.far) }
+
+        assertEquals(SeedSettings(HalfCycle.SWAP, listOf(pair)), bench.storedClip().seed)
+        assertEquals(bench.storedClip().seed, panel.state.clips.single().clip.seed)
+
+        runBlocking { panel.removePair(zoned, 0) }
+        assertEquals(SeedSettings(HalfCycle.SWAP), bench.storedClip().seed)
+    }
+
+    @Test
+    fun `choosing Off or Flip keeps the ramp pairs for the next Swap`() {
+        val pairs = listOf(LimbPair("skin", "suit"))
+        runBlocking { panel.chooseHalfCycle(zoned, HalfCycleChoice.SWAP) }
+        runBlocking { panel.addPair(zoned, "skin", "suit") }
+
+        listOf(HalfCycleChoice.OFF, HalfCycleChoice.FLIP, HalfCycleChoice.SWAP).forEach { choice ->
+            runBlocking { panel.chooseHalfCycle(zoned, choice) }
+
+            assertEquals(SeedSettings(choice.way, pairs), bench.storedClip().seed)
+        }
+    }
+
+    @Test
+    fun `a ramp pair needs two different ramps`() {
+        assertEquals("Choose two different ramps", pairBlocked("skin", "skin", emptyList()))
+        assertEquals("The project has no ramps", pairBlocked("", "", emptyList()))
+        assertNull(pairBlocked("skin", "suit", emptyList()))
+        assertNull(pairBlocked("suit", "skin", listOf(LimbPair("skin", "suit"))))
+        assertEquals("The pair is already added", pairBlocked("skin", "suit", listOf(LimbPair("skin", "suit"))))
+    }
+
+    @Test
+    fun `the two ramp choices start on different ramps, and on the only one a project has`() {
+        assertEquals("skin" to "suit", firstPair(listOf("skin", "suit", "hair")))
+        assertEquals("skin" to "skin", firstPair(listOf("skin")))
+        assertEquals("" to "", firstPair(emptyList()))
+    }
+
+    @Test
+    fun `a pair already in the swap is not added again`() {
+        runBlocking { panel.chooseHalfCycle(zoned, HalfCycleChoice.SWAP) }
+        repeat(2) { runBlocking { panel.addPair(zoned, "skin", "suit") } }
+
+        assertEquals(listOf(LimbPair("skin", "suit")), bench.storedClip().seed.pairs)
+    }
+
+    private fun seed() = runBlocking { panel.seed(zoned) }
 
     @Test
     fun `a clip starts unrendered, with nothing to publish`() {

@@ -22,13 +22,19 @@ object HalfCycleSeed {
 
     /**
      * Why a clip with these [drafts], one per key frame with [empty] as background, cannot be seeded
-     * [way], or null when it can.
+     * [way], or null when it can. Only a swap reads [pairs].
      */
-    fun skipReason(drafts: List<IndexedRaster>, empty: Int, loop: Boolean, way: HalfCycle): String? = when {
+    fun skipReason(
+        drafts: List<IndexedRaster>,
+        empty: Int,
+        loop: Boolean,
+        way: HalfCycle,
+        pairs: List<LimbPair>,
+    ): String? = when {
         !loop -> "the clip does not loop"
         drafts.size % 2 != 0 -> "the clip has an odd number of key frames (${drafts.size})"
-        way is HalfCycle.Swap && way.pairs.isEmpty() -> "no ramp pairs are chosen"
-        else -> differing(drafts, empty, way == HalfCycle.Flip)
+        way == HalfCycle.SWAP && pairs.isEmpty() -> "no ramp pairs are chosen"
+        else -> differing(drafts, empty, way == HalfCycle.FLIP)
     }
 
     /** [art] mirrored as a mirrored publish would be. */

@@ -46,6 +46,7 @@ private const val MAX_THRESHOLD = 0.4f
 private const val MIN_THRESHOLD = 0.005f
 private const val MAX_BRUSH = 32
 private const val THOUSANDTHS = 1000.0
+private val STEPS_PER_CYCLE = listOf("1", "2")
 
 /** One clip's setup: the preview and marked filmstrip on the left, plate, mask and brush on the right. */
 @Composable
@@ -60,7 +61,7 @@ fun ClipSetupScreen(model: ClipSetupModel, pickers: Pickers, onClose: () -> Unit
         delay(PREVIEW_DELAY_MS)
         model.refresh()
     }
-    LaunchedEffect(model, state.frameCount, state.clip.mask, state.clip.plate, state.clip.loop) {
+    LaunchedEffect(model, state.frameCount, state.clip.mask, state.clip.plate, state.clip.loop, state.clip.cycle) {
         delay(PROPOSAL_DELAY_MS)
         if (state.frameCount > 0) model.loadProposal()
     }
@@ -110,7 +111,17 @@ private fun SetupPreview(model: ClipSetupModel, modifier: Modifier) {
 private fun MarkerStrip(model: ClipSetupModel) {
     val state = model.state
     val thumbnails = remember(state.strip) { state.strip?.map { it.toImageBitmap() } ?: emptyList() }
-    Text(frameLabel(state), style = MaterialTheme.typography.bodyMedium)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        Text(frameLabel(state), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Choice(
+            "Steps per cycle",
+            state.clip.cycle.repeatsPerCycle.toString(),
+            STEPS_PER_CYCLE,
+            enabled = state.stepsBlocked == null,
+            help = HelpControl.STEPS_PER_CYCLE,
+            disabledReason = state.stepsBlocked,
+        ) { model.setStepsPerCycle(it.toInt()) }
+    }
     Filmstrip(thumbnails, state.frameCount.toLong(), model.markers, SETUP_STRIP) { position ->
         val boundaries = state.keyFrames?.boundaries.orEmpty()
         boundaries.forEachIndexed { index, boundary ->

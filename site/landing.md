@@ -145,7 +145,7 @@ roto status worker --project my-game
 roto check worker --project my-game
 ```
 
-Get a proposal for the frames you have not painted yet, on a locked `roto seed` layer. The second half of a walk comes from the first, once the clip's `seed` setting in `profile.json` asks for it. The key frames must cover two steps: for a side view, set the clip's `cycle.repeatsPerCycle` to 2 and render again.
+Get a proposal for the frames you have not painted yet, on a locked `roto seed` layer. The second half of a walk comes from the first, once the clip's half-cycle shortcut in the app (the `seed` setting in `profile.json`) asks for it. The key frames must cover two steps: for a side view, set **Steps per cycle** in clip setup to 2 and render again. In the app, press **Seed** on the clip in the handoff screen; on the command line:
 
 ```bash
 roto seed worker --project my-game

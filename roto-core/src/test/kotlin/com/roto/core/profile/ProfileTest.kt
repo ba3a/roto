@@ -112,7 +112,7 @@ class ProfileTest {
 
     @Test
     fun `a new cut or photo keeps the seed settings`() {
-        val seeded = Clip("walk", "EAST", "a.mov", TimeRange(0, 10), seed = SeedSettings(HalfCycle.Flip))
+        val seeded = Clip("walk", "EAST", "a.mov", TimeRange(0, 10), seed = SeedSettings(HalfCycle.FLIP))
 
         assertEquals(seeded.seed, seeded.recut("b.mov", TimeRange(0, 20)).seed)
         assertEquals(seeded.seed, seeded.reshot("a.jpg", "wall.jpg").seed)

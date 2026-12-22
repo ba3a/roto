@@ -70,8 +70,8 @@ class ProfileCodecTest {
         assertContains(text, "\"type\": \"emptyRange\"")
         assertContains(text, "\"type\": \"clipMedian\"")
         assertContains(text, "\"type\": \"photo\"")
-        assertContains(text, "\"type\": \"swap\"")
-        assertContains(text, "\"type\": \"flip\"")
+        assertContains(text, "\"halfCycle\": \"swap\"")
+        assertContains(text, "\"halfCycle\": \"flip\"")
         assertContains(text, "\"trim\": null")
         // The id is derived from action and facing, so it is not stored.
         assertFalse("\"id\"" in text)
@@ -130,7 +130,7 @@ class ProfileCodecTest {
         assertContains(negative.message.orEmpty(), "walk_EAST")
         assertContains(negative.message.orEmpty(), "-3")
         assertFailsWith<ProfileException> { read(valid.replace("photos/wall.jpg", "../wall.jpg")) }
-        assertFailsWith<ProfileException> { read(valid.replace("\"type\": \"flip\"", "\"type\": \"turn\"")) }
+        assertFailsWith<ProfileException> { read(valid.replace("\"halfCycle\": \"flip\"", "\"halfCycle\": \"turn\"")) }
         assertFailsWith<ProfileException> { read(valid.replace("\"near\": \"suit\"", "\"near\": \"skin\"")) }
     }
 

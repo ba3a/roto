@@ -71,7 +71,7 @@ class ClipSeederTest {
     @Test
     fun `a pair naming a missing ramp is refused with the clip`() {
         render()
-        val clip = CLIP.copy(seed = SeedSettings(HalfCycle.Swap(listOf(LimbPair("skin", "boots")))))
+        val clip = CLIP.copy(seed = SeedSettings(HalfCycle.SWAP, listOf(LimbPair("skin", "boots"))))
 
         val error = assertFailsWith<SeedException> { seeder.seed(PROFILE, walk.folder, clip) }
 
