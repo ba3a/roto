@@ -120,7 +120,8 @@ or one in your presets) with no edits; `export` writes the project given by `--p
 copy its cels to `art` and correct them. It never changes your `art`. The second half of a walk comes
 from the first when the clip's half-cycle shortcut is Swap or Flip (`seed.halfCycle` in `profile.json`).
 A part drawn once on a layer named `part <name>`, such as `part head`, is placed on the other frames where
-the draft under it moved.
+the draft under it moved. A clip without that layer borrows the part from another clip of the same facing,
+and the report names it (`head from walk_side`).
 Painted pixels are also carried over to the frames where the draft did not change, unless the clip's
 **Carry over** is off (`seed.carryOver` in `profile.json`).
 The app's handoff screen sets it and has a **Seed** button for each clip. The key frames must cover two

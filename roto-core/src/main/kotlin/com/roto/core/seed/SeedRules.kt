@@ -15,6 +15,9 @@ object SeedRules {
     /** A part is searched for within the canvas height divided by this, on each axis. */
     const val SEARCH_RADIUS_DIVISOR = 8
 
+    /** A borrowed part is first searched for within the canvas height divided by this, on each axis. */
+    const val BORROWED_RADIUS_DIVISOR = 4
+
     /** The least pixels of a connected region that carry-over keeps. */
     const val MIN_CARRIED_REGION = 8
 }

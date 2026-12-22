@@ -66,6 +66,9 @@ class SeedSource(
                 sprite.frames.any { holds(sprite, image(sprite, it, layer)) }
         }
 
+        /** The names of the part layers of [sprite], bottom to top, with or without cels. */
+        fun partNames(sprite: AseSprite): List<String> = sprite.layers.mapNotNull { partName(it.name) }
+
         /**
          * Reads [sprite], the handoff of [clip]. A missing `art` or `draft` layer, or two marker layers
          * of one name, is an [IllegalArgumentException].

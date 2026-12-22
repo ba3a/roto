@@ -1,5 +1,6 @@
 package com.roto.core.seed
 
+import com.roto.core.ase.AseCodec
 import com.roto.core.palette.ProjectPalette
 import com.roto.core.profile.Clip
 import com.roto.core.profile.Profile
@@ -35,12 +36,24 @@ class ClipSeeder(private val project: Project) {
         refuseVariant(profile)
         requireHandoff(folder, clip)
         return try {
-            SeedWriter.write(folder.handoffFile(clip), clip, { ProjectPalette.load(project).ramps })
+            SeedWriter.write(
+                folder.handoffFile(clip),
+                clip,
+                { ProjectPalette.load(project).ramps },
+                PartLibrary.lenders(profile, folder, clip),
+            )
         } catch (e: IOException) {
             throw SeedException("${clip.id}: ${e.message}", e)
         } catch (e: IllegalArgumentException) {
             throw SeedException("${clip.id}: ${e.message}", e)
         }
+    }
+
+    /** Whether [clip] has a part to seed from without art: a drawn part layer of its own, or a lent one. */
+    fun hasPart(profile: Profile, folder: ProfileFolder, clip: Clip): Boolean {
+        val sprite = AseCodec.read(folder.handoffFile(clip))
+        return SeedSource.holdsPart(sprite) ||
+            PartLibrary.borrow(sprite, PartLibrary.lenders(profile, folder, clip)).parts.isNotEmpty()
     }
 
     private fun refuseVariant(profile: Profile) {

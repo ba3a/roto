@@ -145,7 +145,7 @@ roto status worker --project my-game
 roto check worker --project my-game
 ```
 
-Get a proposal for the frames you have not painted yet, on a locked `roto seed` layer. The second half of a walk comes from the first, once the clip's half-cycle shortcut in the app (the `seed` setting in `profile.json`) asks for it. A part drawn once on a layer named `part <name>`, such as `part head`, is placed on the other frames where the draft under it moved. Your painted pixels are also copied to the frames where the draft did not change, unless you turn off **Carry over** for the clip. For the half-cycle seed, the key frames must cover two steps: for a side view, set **Steps per cycle** in clip setup to 2 and render again. In the app, press **Seed** on the clip in the handoff screen; on the command line:
+Get a proposal for the frames you have not painted yet, on a locked `roto seed` layer. The second half of a walk comes from the first, once the clip's half-cycle shortcut in the app (the `seed` setting in `profile.json`) asks for it. A part drawn once on a layer named `part <name>`, such as `part head`, is placed on the other frames where the draft under it moved. The other clips of the same facing use it too, and the report names the lender, such as `head from walk_RIGHT`. Your painted pixels are also copied to the frames where the draft did not change, unless you turn off **Carry over** for the clip. For the half-cycle seed, the key frames must cover two steps: for a side view, set **Steps per cycle** in clip setup to 2 and render again. In the app, press **Seed** on the clip in the handoff screen; on the command line:
 
 ```bash
 roto seed worker --project my-game

@@ -22,14 +22,23 @@ import java.nio.file.Path
 object SeedWriter {
 
     /**
-     * Seeds [file], the handoff of [clip], and reports what was done. [beforeCheck] runs after the new
+     * Seeds [file], the handoff of [clip], and reports what was done. [lenders] are the other clips it
+     * may borrow parts from. [beforeCheck] runs after the new
      * file is written and before the old one is compared with what was read.
      */
-    fun write(file: Path, clip: Clip, ramps: () -> RampSet, beforeCheck: () -> Unit = {}): SeedReport {
+    internal fun write(
+        file: Path,
+        clip: Clip,
+        ramps: () -> RampSet,
+        lenders: List<Lender> = emptyList(),
+        beforeCheck: () -> Unit = {},
+    ): SeedReport {
         val read = Files.readAllBytes(file)
         val sprite = AseCodec.read(ByteArrayInputStream(read))
         val source = SeedSource.read(sprite, clip.id)
-        val result = Seeder.seed(clip.id, source, clip.seed, ramps, clip.loop)
+        val result = Seeder.seed(clip.id, source, clip.seed, ramps, clip.loop) {
+            PartLibrary.borrow(sprite, lenders)
+        }
         val seeded = withSeed(sprite, result.images)
         if (seeded == sprite) return result.report
         val unchanged = {

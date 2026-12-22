@@ -8,7 +8,7 @@ private const val PERCENT = 100
 /**
  * What a part gives one frame.
  *
- * @property pose the frame whose drawing of the part is used
+ * @property pose the frame whose drawing of the part is used; 0 for a borrowed part
  * @property image the drawing moved to the frame, at canvas size, or null when its place was not found
  * @property cost the match's share of a full mismatch, in percent, rounded up
  */
@@ -40,12 +40,42 @@ internal object PartStamps {
             val maps = LabelMaps(drafts[path.pose], drafts[frame], empty)
             val found = OffsetMatch.best(maps, window(pose, empty), centre, radius)
             // The pose's own frame holds the part as drawn, whatever its window compares.
-            val good = path.distance == 0 || found.cost * PERCENT <= found.full * SeedRules.MAX_MISMATCH_PERCENT
+            val good = path.distance == 0 || good(found)
             centres[frame] = if (good) found.offset else centre
-            val share = if (found.full == 0) 0 else (found.cost * PERCENT + found.full - 1) / found.full
-            stamps[frame] = Stamp(path.pose, if (good) moved(pose, found.offset, empty) else null, share)
+            stamps[frame] = stamp(path.pose, pose, found, good, empty)
         }
         return stamps.toList()
+    }
+
+    /**
+     * The stamp of every frame for [pose], a part borrowed with the draft [poseDraft] under it. The
+     * frames are searched in order: from no offset with the wide radius until one is found, then around
+     * the last offset found.
+     */
+    fun placeBorrowed(
+        pose: IndexedRaster,
+        poseDraft: IndexedRaster,
+        drafts: List<IndexedRaster>,
+        empty: Int,
+    ): List<Stamp?> {
+        var last: Offset? = null
+        val window = window(pose, empty)
+        return drafts.map { draft ->
+            val divisor = if (last == null) SeedRules.BORROWED_RADIUS_DIVISOR else SeedRules.SEARCH_RADIUS_DIVISOR
+            val maps = LabelMaps(poseDraft, draft, empty)
+            val found = OffsetMatch.best(maps, window, last ?: Offset(0, 0), draft.height / divisor)
+            val good = good(found)
+            if (good) last = found.offset
+            stamp(0, pose, found, good, empty)
+        }
+    }
+
+    private fun good(found: OffsetMatched): Boolean =
+        found.cost * PERCENT <= found.full * SeedRules.MAX_MISMATCH_PERCENT
+
+    private fun stamp(frame: Int, pose: IndexedRaster, found: OffsetMatched, good: Boolean, empty: Int): Stamp {
+        val share = if (found.full == 0) 0 else (found.cost * PERCENT + found.full - 1) / found.full
+        return Stamp(frame, if (good) moved(pose, found.offset, empty) else null, share)
     }
 
     /**

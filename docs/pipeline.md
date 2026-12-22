@@ -123,6 +123,22 @@ at least one of the 9 is figure. Connected regions under 8 px are dropped, and s
 part covers on the source frame when that part is stamped on the target. A higher draft **Hold** gives more
 unchanged pixels. It is on unless `profile.json` says `"seed": { "carryOver": false }`.
 
+### Part library
+
+A clip without a layer `part <name>` takes it from the first other clip of the same profile and facing,
+in profile order, whose handoff has a cel on that layer. An empty layer of that name opts out. The pose
+is the lender's first, matched against the lender's draft, and colours are matched by value. The frames
+are searched in order: within 1/4 of the canvas height of no offset until a match succeeds, then within
+1/8 of the last match. Borrowed parts lie under the clip's own. A lender that cannot be read, has another
+canvas size or uses a colour this file's palette lacks is skipped and named. The report names each lender:
+
+```text
+idle_side: 5 of 6 frames seeded: 5 parts, 5 carry-over; head from walk_side
+  frame 4: head not found (cost 48 %)
+```
+
+Zone names and ramps should match between the clips, or the drafts differ and the match fails.
+
 ### Order
 
 A half-cycle seed with a painted partner is used alone. Otherwise the carry-over is laid down and the parts

@@ -54,7 +54,7 @@ class SeedWriterTest {
     private fun write(sprite: AseSprite) = AseCodec.write(sprite, file)
 
     private fun seed(clip: Clip = this.clip, beforeCheck: () -> Unit = {}) =
-        SeedWriter.write(file, clip, { RAMPS }, beforeCheck)
+        SeedWriter.write(file, clip, { RAMPS }, beforeCheck = beforeCheck)
 
     private fun artCels(sprite: AseSprite): List<AseCel?> {
         val layer = sprite.layers.indexOfFirst { it.name == "art" }

@@ -28,7 +28,6 @@ import com.roto.core.seed.ClipSeeder
 import com.roto.core.seed.HalfCycle
 import com.roto.core.seed.LimbPair
 import com.roto.core.seed.SeedSettings
-import com.roto.core.seed.SeedSource
 import java.io.IOException
 import java.nio.file.Path
 import kotlin.time.TimeMark
@@ -81,12 +80,13 @@ data class SeedOutcome(val clipId: String, val text: String, val failed: Boolean
 /**
  * One clip on the panel: how far its [art] has come, the facing it [mirrorsInto], if it may be mirrored,
  * the [godotSpeed] to ask the artist for, if the project needs one, and whether it [hasPart] to stamp.
+ * The part may be its own or another clip's.
  *
  * @property clip the clip
  * @property art how far its handoff has been painted
  * @property mirrorsInto the facing it may be mirrored into, or null
  * @property godotSpeed the stored or suggested Godot speed, or null when there is nothing to ask
- * @property hasPart whether its handoff has a drawn part layer; read only while nothing is painted
+ * @property hasPart whether a drawn part is there to stamp; read only while nothing is painted
  */
 data class HandoffClip(
     val clip: Clip,
@@ -295,7 +295,7 @@ class HandoffModel(
             profile.clips.map { clip ->
                 val art = ArtProgress.of(folder.handoffFile(clip), clip.id)
                 val mirrorsInto = Mirror.target(project.config, profile, clip)
-                HandoffClip(clip, art, mirrorsInto, godotSpeedOf(clip, art), hasPartOf(clip, art))
+                HandoffClip(clip, art, mirrorsInto, godotSpeedOf(clip, art), hasPartOf(profile, clip, art))
             }
         }
         if (clips != null) state = state.copy(clips = clips)
@@ -304,9 +304,8 @@ class HandoffModel(
     }
 
     /** Whether a clip with nothing painted has a part to seed from. */
-    private fun hasPartOf(clip: Clip, art: ArtProgress): Boolean =
-        art is ArtProgress.Painted && art.painted == 0 &&
-            SeedSource.holdsPart(AseCodec.read(folder.handoffFile(clip)))
+    private fun hasPartOf(profile: Profile, clip: Clip, art: ArtProgress): Boolean =
+        art is ArtProgress.Painted && art.painted == 0 && ClipSeeder(project).hasPart(profile, folder, clip)
 
     /** The Godot speed to ask for; a clip whose handoff or retime a publish would refuse has none. */
     private fun godotSpeedOf(clip: Clip, art: ArtProgress): Int? {

@@ -95,6 +95,17 @@ class HandoffModelTest {
     }
 
     @Test
+    fun `a part drawn on another clip of the facing is enough to seed a clip with no art`() {
+        val run = zoned.copy(action = "run")
+        open(Profile(listOf("skin"), scale, listOf(zoned, run)))
+        render()
+        drawPart()
+        refresh()
+
+        assertNull(panel.state.clips.single { it.clip.id == run.id }.notSeedable)
+    }
+
+    @Test
     fun `a seed shows its report beside the clip until the next render`() {
         render()
         paint(zoned, frames = 1)
