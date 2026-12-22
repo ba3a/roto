@@ -508,9 +508,8 @@ class CliTest {
         assertEquals(Cli.SUCCESS, run("seed", "hero"), errors())
         assertEquals(
             listOf(
-                "walk_EAST: 0 of 8 frames seeded",
+                "walk_EAST: 4 of 8 frames seeded: 4 carry-over",
                 "  half-cycle skipped: it is off for this clip",
-                "  no seed on frames 5, 6, 7, 8",
             ),
             output().trim().lines(),
         )

@@ -59,7 +59,7 @@ internal fun sampleProfile() = Profile(
             facing = "NORTH",
             source = "IMG_0413.MOV",
             trim = TimeRange(0, 3_000),
-            seed = SeedSettings(HalfCycle.FLIP, listOf(LimbPair(near = "skin", far = "suit"))),
+            seed = SeedSettings(HalfCycle.FLIP, listOf(LimbPair(near = "skin", far = "suit")), carryOver = false),
         ),
         Clip(
             action = "idle",

@@ -59,6 +59,8 @@ internal object OffsetMatch {
         return OffsetMatched(offset, cost, full)
     }
 
-    private fun label(map: IndexedRaster, x: Int, y: Int, empty: Int): Int =
-        if (map.contains(x, y)) map[x, y] else empty
 }
+
+/** The label at ([x], [y]) of [map]; [empty], background, outside it. */
+internal fun label(map: IndexedRaster, x: Int, y: Int, empty: Int): Int =
+    if (map.contains(x, y)) map[x, y] else empty

@@ -370,6 +370,9 @@ class HandoffModel(
     suspend fun chooseHalfCycle(clip: Clip, choice: HalfCycleChoice) =
         changeSeed(clip) { it.copy(halfCycle = choice.way) }
 
+    /** Stores whether [clip]'s seed copies painted pixels to the frames whose draft did not change. */
+    suspend fun setCarryOver(clip: Clip, carryOver: Boolean) = changeSeed(clip) { it.copy(carryOver = carryOver) }
+
     /** Adds the ramps [near] and [far] to [clip]'s pairs. */
     suspend fun addPair(clip: Clip, near: String, far: String) = changeSeed(clip) {
         val pair = LimbPair(near, far)

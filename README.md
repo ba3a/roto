@@ -35,7 +35,7 @@ teammate picks with **Import a preset bundle**. A bundle never carries an `after
    figure onto your palette's colour ramps.
 4. It hands you one layered `.ase` file per clip — a faded reference, the generated draft, and an
    empty `art` layer for your polish. A finished animation you import as a model can add a pose guide layer.
-   **Seed** in the app, or `roto seed`, can then propose the second half of a walk from the half you painted, and place a part you drew once, such as a head, on every frame.
+   **Seed** in the app, or `roto seed`, can then propose the second half of a walk from the half you painted, place a part you drew once, such as a head, on every frame, and copy your pixels where the draft did not change.
 5. The overview shows what is left to film, paint or publish; a flipbook plays the handoff and a lint
    lists mistakes in your art before you publish.
 6. Publish writes your `art` frames wherever your project's config says, plus a small manifest and, if
@@ -121,6 +121,8 @@ copy its cels to `art` and correct them. It never changes your `art`. The second
 from the first when the clip's half-cycle shortcut is Swap or Flip (`seed.halfCycle` in `profile.json`).
 A part drawn once on a layer named `part <name>`, such as `part head`, is placed on the other frames where
 the draft under it moved.
+Painted pixels are also carried over to the frames where the draft did not change, unless the clip's
+**Carry over** is off (`seed.carryOver` in `profile.json`).
 The app's handoff screen sets it and has a **Seed** button for each clip. The key frames must cover two
 steps: for a side view, set **Steps per cycle** in clip setup (`cycle.repeatsPerCycle`) to 2 and render again
 ([the rules](docs/pipeline.md#the-seed-layer)). Close the file in your editor first: an open tab does not

@@ -48,8 +48,12 @@ object Seeder {
             part to PartStamps.place(poses, drafts, source.transparentIndex, loop)
         }
         val rest = unpainted - sources.keys
-        val stacked = rest.mapNotNull { frame -> stack(source, stamps.map { it.second[frame] })?.let { frame to it } }
-            .toMap()
+        val carried = if (settings.carryOver) carried(source, stamps, rest, loop) else emptyMap()
+        val stacked = rest.mapNotNull { frame ->
+            val placed = stamps.mapNotNull { shown(it.second[frame], source.transparentIndex) }
+            stack(source, listOfNotNull(carried[frame]?.image) + placed)?.let { frame to it }
+        }.toMap()
+        val stamped = rest.filter { frame -> stamps.any { shown(it.second[frame], source.transparentIndex) != null } }
         val images = List(count) { frame ->
             sources[frame]?.let { image(source, source.frames[it], limbs) } ?: stacked[frame]
         }
@@ -58,32 +62,60 @@ object Seeder {
             clip,
             count,
             halfCycle = sources.keys.toList(),
-            parts = stacked.keys.toList(),
+            parts = stamped,
+            carried = carried.keys.toList(),
             skipped = skipped,
             unmarked = if (limbs == null) emptyList() else used.filter { source.frames[it].near == null },
-            faded = (used.filter { source.frames[it].faded } + fadedPoses(stamps, stacked.keys)).distinct().sorted(),
+            faded = ((used + carried.values.map { it.source }).filter { source.frames[it].faded } +
+                fadedPoses(stamps, stamped, source.transparentIndex)).distinct().sorted(),
             lost = lost(stamps, rest),
             missing = rest - stacked.keys,
         )
         return SeedResult(images, report)
     }
 
-    /** The stamps of one frame laid over each other, the first at the bottom; null when no pixel is set. */
-    private fun stack(source: SeedSource, stamps: List<Stamp?>): IndexedRaster? {
+    /** What carry-over gives a frame: pixels of the painted frame [source]. */
+    private class Carried(val source: Int, val image: IndexedRaster)
+
+    /** The carried-over pixels of each of [frames] that gets any, from its nearest painted frame. */
+    private fun carried(
+        source: SeedSource,
+        stamps: List<Pair<SeedPart, List<Stamp?>>>,
+        frames: List<Int>,
+        loop: Boolean,
+    ): Map<Int, Carried> {
+        val painted = source.frames.indices.filter { source.frames[it].art != null }
+        if (painted.isEmpty()) return emptyMap()
+        return frames.mapNotNull { frame ->
+            val from = PartStamps.nearest(frame, painted, source.frames.size, loop)
+            val covered = stamps.filter { shown(it.second[frame], source.transparentIndex) != null }
+                .mapNotNull { it.second[from]?.image }
+            val maps = LabelMaps(source.frames[from].draft, source.frames[frame].draft, source.transparentIndex)
+            val image = CarryOver.carry(requireNotNull(source.frames[from].art), maps, covered)
+            if (isEmpty(image, source.transparentIndex)) null else frame to Carried(from, image)
+        }.toMap()
+    }
+
+    /** The image of [stamp] when it holds a pixel: one moved off the canvas holds none. */
+    private fun shown(stamp: Stamp?, empty: Int): IndexedRaster? = stamp?.image?.takeIf { !isEmpty(it, empty) }
+
+    private fun isEmpty(image: IndexedRaster, empty: Int): Boolean =
+        (0 until image.height).all { y -> (0 until image.width).all { image[it, y] == empty } }
+
+    /** The [layers] of one frame laid over each other, the first at the bottom; null when no pixel is set. */
+    private fun stack(source: SeedSource, layers: List<IndexedRaster>): IndexedRaster? {
         val empty = source.transparentIndex
-        val layers = stamps.mapNotNull { it?.image }
         val draft = source.frames.first().draft
         val image = IndexedRaster.of(draft.width, draft.height) { x, y ->
             layers.lastOrNull { it[x, y] != empty }?.get(x, y) ?: empty
         }
-        val painted = (0 until image.height).any { y -> (0 until image.width).any { image[it, y] != empty } }
-        return image.takeIf { painted }
+        return image.takeIf { !isEmpty(it, empty) }
     }
 
     /** The pose frames at reduced opacity that were stamped on one of [frames]. */
-    private fun fadedPoses(stamps: List<Pair<SeedPart, List<Stamp?>>>, frames: Set<Int>): List<Int> =
+    private fun fadedPoses(stamps: List<Pair<SeedPart, List<Stamp?>>>, frames: List<Int>, empty: Int): List<Int> =
         stamps.flatMap { (part, placed) ->
-            frames.mapNotNull { frame -> placed[frame]?.takeIf { it.image != null }?.pose }
+            frames.mapNotNull { frame -> placed[frame]?.takeIf { shown(it, empty) != null }?.pose }
                 .filter { part.poses[it]?.faded == true }
         }
 

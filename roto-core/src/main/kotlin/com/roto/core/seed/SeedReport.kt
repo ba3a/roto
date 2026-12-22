@@ -18,6 +18,7 @@ data class LostPart(val frame: Int, val part: String, val cost: Int)
  * @property nothingToSeed whether every frame holds art
  * @property halfCycle the frames seeded from half a cycle away
  * @property parts the frames seeded with part stamps
+ * @property carried the frames seeded with carried-over pixels
  * @property skipped why the half-cycle seed did not run, or null when it did
  * @property unmarked the painted frames that had no near mark, so every near colour changed
  * @property faded the frames whose art or part at reduced opacity was seeded at full opacity
@@ -30,6 +31,7 @@ data class SeedReport(
     val nothingToSeed: Boolean = false,
     val halfCycle: List<Int> = emptyList(),
     val parts: List<Int> = emptyList(),
+    val carried: List<Int> = emptyList(),
     val skipped: String? = null,
     val unmarked: List<Int> = emptyList(),
     val faded: List<Int> = emptyList(),
@@ -40,8 +42,8 @@ data class SeedReport(
     val lines: List<String>
         get() {
             if (nothingToSeed) return listOf("$clip: Nothing to seed")
-            val count = halfCycle.size + parts.size
-            val counts = listOf(halfCycle.size to "half-cycle", parts.size to "parts")
+            val count = (halfCycle + parts + carried).distinct().size
+            val counts = listOf(halfCycle.size to "half-cycle", parts.size to "parts", carried.size to "carry-over")
                 .filter { it.first > 0 }.joinToString { "${it.first} ${it.second}" }
             val ways = if (counts.isEmpty()) "" else ": $counts"
             val clipLines = listOfNotNull(

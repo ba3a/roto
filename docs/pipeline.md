@@ -112,8 +112,21 @@ takes the earlier frame. Roto compares the draft in the part's bounding box, gro
 of the frame at whole-pixel offsets: a pixel costs 1 for two different figure colours and 4 for figure
 against background. The search moves outward from the pose's frame, within 1/8 of the canvas height of the
 neighbour's offset. A best cost over 35 % of a full mismatch places nothing, and the report names the frame.
-A stamp is clipped at the canvas edge. A half-cycle seed with a painted partner is used alone; otherwise
-the parts are laid in layer order, bottom to top.
+A stamp is clipped at the canvas edge.
+
+### Carry-over
+
+A frame without art takes painted pixels from the nearest frame with art, by the rule that picks a pose.
+One offset of at most 2 px on each axis, matched as a part is, moves the whole figure and absorbs the bob.
+A pixel is copied when it and its 8 neighbours have equal draft labels in both frames at that offset, and
+at least one of the 9 is figure. Connected regions under 8 px are dropped, and so are the pixels that a
+part covers on the source frame when that part is stamped on the target. A higher draft **Hold** gives more
+unchanged pixels. It is on unless `profile.json` says `"seed": { "carryOver": false }`.
+
+### Order
+
+A half-cycle seed with a painted partner is used alone. Otherwise the carry-over is laid down and the parts
+over it, in layer order, bottom to top.
 
 ## Models
 

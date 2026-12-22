@@ -1,6 +1,7 @@
 package com.roto.core.seed
 
 import com.roto.core.ase.AseCel
+import com.roto.core.ase.AseFrame
 import com.roto.core.ase.AseLayer
 import com.roto.core.ase.AseSprite
 import com.roto.core.image.IndexedRaster
@@ -215,5 +216,118 @@ class SeederTest {
             listOf("  frame 4: head not found (cost 100 %)", "  no seed on frame 4"),
             result.report.lines.takeLast(2),
         )
+    }
+
+    private val block = IndexedRaster.of(8, 8) { x, y -> if (x in 2..5 && y in 2..5) 1 else 0 }
+
+    private val blockArt = IndexedRaster.of(8, 8) { x, y -> if (block[x, y] != 0) 2 else 0 }
+
+    /** Four frames of one still [block], painted on the first, with [extra] layers holding a cel there. */
+    private fun stillSprite(vararg extra: Pair<String, IndexedRaster>, opacity: Int = 255): AseSprite {
+        val layers = listOf("draft", "art") + extra.map { it.first }
+        val frames = List(4) { index ->
+            val marks = if (index != 0) {
+                emptyList()
+            } else {
+                listOf(AseCel(1, blockArt, opacity = opacity)) +
+                    extra.mapIndexed { i, layer -> AseCel(2 + i, layer.second) }
+            }
+            AseFrame(100, listOf(AseCel(0, block)) + marks)
+        }
+        return AseSprite(8, 8, SeedFixtures.PALETTE, layers.map { AseLayer(it) }, frames)
+    }
+
+    @Test
+    fun `carry-over fills the frames whose draft did not change, unless it is off`() {
+        val result = seed(source(stillSprite()), SeedSettings())
+
+        assertEquals(listOf(null, blockArt, blockArt, blockArt), result.images)
+        assertEquals("walk_EAST: 3 of 4 frames seeded: 3 carry-over", result.report.lines.first())
+        val off = seed(source(stillSprite()), SeedSettings(carryOver = false))
+        assertEquals(List(4) { null }, off.images)
+    }
+
+    @Test
+    fun `part stamps lie over the carry-over`() {
+        val dot = IndexedRaster.of(8, 8) { x, y -> if (x == 2 && y == 2) 3 else 0 }
+
+        val result = seed(source(stillSprite("part dot" to dot)), SeedSettings())
+
+        val expected = IndexedRaster.of(8, 8) { x, y -> if (dot[x, y] != 0) 3 else blockArt[x, y] }
+        assertEquals(expected, result.images[1])
+        assertEquals("walk_EAST: 3 of 4 frames seeded: 3 parts, 3 carry-over", result.report.lines.first())
+    }
+
+    @Test
+    fun `carried art at reduced opacity is reported`() {
+        val result = seed(source(stillSprite(opacity = 100)), SeedSettings())
+
+        assertContains(result.report.lines, "  reduced opacity on frame 1: seeded at full opacity")
+    }
+
+    private fun canvas(label: Int, inside: (x: Int, y: Int) -> Boolean) =
+        IndexedRaster.of(16, 16) { x, y -> if (inside(x, y)) label else 0 }
+
+    /** Two frames with the drafts [from] and [to]; the first is painted with [art] and holds [part]. */
+    private fun pairSprite(from: IndexedRaster, to: IndexedRaster, art: IndexedRaster, part: IndexedRaster) =
+        AseSprite(
+            16,
+            16,
+            SeedFixtures.PALETTE,
+            listOf("draft", "art", "part dot").map { AseLayer(it) },
+            listOf(
+                AseFrame(100, listOf(AseCel(0, from), AseCel(1, art), AseCel(2, part))),
+                AseFrame(100, listOf(AseCel(0, to))),
+            ),
+        )
+
+    @Test
+    fun `source pixels under a part are dropped where the part is stamped elsewhere`() {
+        // Only the mark beside the part moves, so the stamp moves and the whole figure does not.
+        fun draft(mark: Int) = IndexedRaster.of(16, 16) { x, y ->
+            when {
+                x == mark && y == 6 -> 2
+                x in 3..12 && y in 3..12 -> 1
+                else -> 0
+            }
+        }
+        val art = canvas(2) { x, y -> x in 3..12 && y in 3..12 }
+        val dot = canvas(3) { x, y -> x == 6 && y == 6 }
+
+        val result = seed(source(pairSprite(draft(8), draft(9), art, dot)), SeedSettings())
+
+        val seeded = requireNotNull(result.images[1])
+        assertEquals(0, seeded[6, 6])
+        assertEquals(3, seeded[7, 6])
+        assertEquals(2, seeded[5, 6])
+    }
+
+    @Test
+    fun `source pixels under a part that is not found are carried`() {
+        // All but three rows of the figure go, too much for the part's window to match anywhere.
+        val from = canvas(1) { _, y -> y in 3..12 }
+        val to = canvas(1) { _, y -> y in 5..7 }
+        val line = canvas(3) { x, y -> x in 3..12 && y == 6 }
+
+        val result = seed(source(pairSprite(from, to, canvas(2) { _, y -> y in 3..12 }, line)), SeedSettings())
+
+        assertEquals(canvas(2) { _, y -> y == 6 }, result.images[1])
+        assertContains(result.report.lines, "  frame 2: dot not found (cost 40 %)")
+    }
+
+    @Test
+    fun `a stamp moved off the canvas seeds nothing`() {
+        val from = canvas(1) { x, y -> x in 8..14 && y in 2..13 }
+        val to = canvas(1) { x, y -> x in 9..15 && y in 2..13 }
+        val dot = canvas(3) { x, y -> x == 15 && y == 6 }
+
+        val result = seed(
+            source(pairSprite(from, to, canvas(2) { x, y -> x == 8 && y == 2 }, dot)),
+            SeedSettings(carryOver = false),
+        )
+
+        assertNull(result.images[1])
+        assertEquals(listOf("walk_EAST: 0 of 2 frames seeded"), result.report.lines.take(1))
+        assertEquals("  no seed on frame 2", result.report.lines.last())
     }
 }

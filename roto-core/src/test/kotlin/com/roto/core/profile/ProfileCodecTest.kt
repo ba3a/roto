@@ -65,7 +65,7 @@ class ProfileCodecTest {
             .plus(listOf("shading", "lowPercentile", "highPercentile", "draft", "dither", "hold"))
             .plus(listOf("loop", "mirror", "model"))
             .plus(listOf("retime", "speedPercent", "keep", "godotSpeed"))
-            .plus(listOf("seed", "halfCycle", "pairs", "near", "far"))
+            .plus(listOf("seed", "halfCycle", "pairs", "near", "far", "carryOver"))
             .forEach { assertContains(text, "\"$it\"") }
         assertContains(text, "\"type\": \"emptyRange\"")
         assertContains(text, "\"type\": \"clipMedian\"")

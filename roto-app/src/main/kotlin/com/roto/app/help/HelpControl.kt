@@ -167,6 +167,7 @@ enum class HelpControl(val page: HelpPage, val label: String) {
     NEAR_RAMP(HelpPage.HANDOFF, "Near ramp"),
     FAR_RAMP(HelpPage.HANDOFF, "Far ramp"),
     ADD_PAIR(HelpPage.HANDOFF, "Add pair"),
+    CARRY_OVER(HelpPage.HANDOFF, "Carry over"),
     FLIPBOOK_WATCH(HelpPage.HANDOFF, "Show flipbook"),
     FLIPBOOK_CLOSE(HelpPage.HANDOFF, "Close"),
     FLIPBOOK_PLAY(HelpPage.HANDOFF, "Play"),

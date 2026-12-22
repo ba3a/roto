@@ -104,7 +104,7 @@ class HandoffModelTest {
         val outcome = assertNotNull(panel.state.seeded)
         assertEquals(zoned.id, outcome.clipId)
         assertFalse(outcome.failed)
-        assertContains(outcome.text, "walk_EAST: 0 of ")
+        assertContains(outcome.text, "walk_EAST: 7 of 8 frames seeded: 7 carry-over")
         assertContains(outcome.text, "half-cycle skipped: it is off for this clip")
         assertNull(panel.state.running)
 
@@ -171,6 +171,14 @@ class HandoffModelTest {
         repeat(2) { runBlocking { panel.addPair(zoned, "skin", "suit") } }
 
         assertEquals(listOf(LimbPair("skin", "suit")), bench.storedClip().seed.pairs)
+    }
+
+    @Test
+    fun `turning carry over off is saved in the profile`() {
+        runBlocking { panel.setCarryOver(zoned, false) }
+
+        assertEquals(SeedSettings(carryOver = false), bench.storedClip().seed)
+        assertEquals(bench.storedClip().seed, panel.state.clips.single().clip.seed)
     }
 
     private fun seed() = runBlocking { panel.seed(zoned) }

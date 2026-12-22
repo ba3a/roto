@@ -50,6 +50,7 @@ private class ShortcutActions(
     val onHalfCycle: (Clip, HalfCycleChoice) -> Unit,
     val onAddPair: (Clip, String, String) -> Unit,
     val onRemovePair: (Clip, Int) -> Unit,
+    val onCarryOver: (Clip, Boolean) -> Unit,
 )
 
 /**
@@ -129,6 +130,7 @@ private fun handoffActions(model: HandoffModel, scope: CoroutineScope) = Handoff
         onHalfCycle = { clip, choice -> scope.launch { model.chooseHalfCycle(clip, choice) } },
         onAddPair = { clip, near, far -> scope.launch { model.addPair(clip, near, far) } },
         onRemovePair = { clip, index -> scope.launch { model.removePair(clip, index) } },
+        onCarryOver = { clip, carryOver -> scope.launch { model.setCarryOver(clip, carryOver) } },
     ),
 )
 
@@ -243,6 +245,16 @@ private fun Shortcuts(clip: Clip, ramps: List<String>, busy: String?, actions: S
             disabledReason = busy,
         ) { label -> actions.onHalfCycle(clip, HalfCycleChoice.entries.first { it.label == label }) }
         if (halfCycle == HalfCycle.SWAP) SwapPairs(clip, ramps, busy, actions)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Helped(HelpControl.CARRY_OVER, busy) {
+                Checkbox(
+                    checked = clip.seed.carryOver,
+                    onCheckedChange = { actions.onCarryOver(clip, it) },
+                    enabled = busy == null,
+                )
+            }
+            Text("Carry over", style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 

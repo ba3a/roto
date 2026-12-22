@@ -10,9 +10,14 @@ import kotlinx.serialization.Serializable
  * @property halfCycle how the second half of a walk is made from the first, or null when it is off
  * @property pairs the ramps of the near and far limbs. Only a swap reads them, and with none it seeds
  * nothing. They are kept whatever [halfCycle] is, so choosing another way does not lose them.
+ * @property carryOver whether painted pixels are copied to the frames where the draft did not change
  */
 @Serializable
-data class SeedSettings(val halfCycle: HalfCycle? = null, val pairs: List<LimbPair> = emptyList())
+data class SeedSettings(
+    val halfCycle: HalfCycle? = null,
+    val pairs: List<LimbPair> = emptyList(),
+    val carryOver: Boolean = true,
+)
 
 /** How a frame's art is made from the frame half a cycle away. */
 @Serializable
