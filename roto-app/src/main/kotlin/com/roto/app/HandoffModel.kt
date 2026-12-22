@@ -28,6 +28,7 @@ import com.roto.core.seed.ClipSeeder
 import com.roto.core.seed.HalfCycle
 import com.roto.core.seed.LimbPair
 import com.roto.core.seed.SeedSettings
+import com.roto.core.seed.SeedSource
 import java.io.IOException
 import java.nio.file.Path
 import kotlin.time.TimeMark
@@ -79,22 +80,29 @@ data class SeedOutcome(val clipId: String, val text: String, val failed: Boolean
 
 /**
  * One clip on the panel: how far its [art] has come, the facing it [mirrorsInto], if it may be mirrored,
- * and the [godotSpeed] to ask the artist for, if the project needs one.
+ * the [godotSpeed] to ask the artist for, if the project needs one, and whether it [hasPart] to stamp.
  *
  * @property clip the clip
  * @property art how far its handoff has been painted
  * @property mirrorsInto the facing it may be mirrored into, or null
  * @property godotSpeed the stored or suggested Godot speed, or null when there is nothing to ask
+ * @property hasPart whether its handoff has a drawn part layer; read only while nothing is painted
  */
-data class HandoffClip(val clip: Clip, val art: ArtProgress, val mirrorsInto: String?, val godotSpeed: Int? = null) {
+data class HandoffClip(
+    val clip: Clip,
+    val art: ArtProgress,
+    val mirrorsInto: String?,
+    val godotSpeed: Int? = null,
+    val hasPart: Boolean = false,
+) {
     /** Why the flipbook and the editor cannot open, or null when they can: the clip has no handoff yet. */
     val notRendered: String? get() = if (art == ArtProgress.NoHandoff) RENDER_FIRST else null
 
-    /** Why the clip cannot be seeded, or null when it can: it needs a readable handoff with painted art. */
+    /** Why the clip cannot be seeded, or null when it can: a readable handoff with painted art or a part. */
     val notSeedable: String?
         get() = when (art) {
             ArtProgress.NoHandoff -> RENDER_FIRST
-            is ArtProgress.Painted -> if (art.painted == 0) "Paint a frame first" else null
+            is ArtProgress.Painted -> if (art.painted == 0 && !hasPart) "Paint a frame or a part first" else null
             is ArtProgress.Unreadable -> art.reason
         }
 }
@@ -286,13 +294,19 @@ class HandoffModel(
             val profile = load()
             profile.clips.map { clip ->
                 val art = ArtProgress.of(folder.handoffFile(clip), clip.id)
-                HandoffClip(clip, art, Mirror.target(project.config, profile, clip), godotSpeedOf(clip, art))
+                val mirrorsInto = Mirror.target(project.config, profile, clip)
+                HandoffClip(clip, art, mirrorsInto, godotSpeedOf(clip, art), hasPartOf(clip, art))
             }
         }
         if (clips != null) state = state.copy(clips = clips)
         val ramps = working { ProjectPalette.load(project).ramps.ramps.map { it.name } }
         if (ramps != null) state = state.copy(ramps = ramps)
     }
+
+    /** Whether a clip with nothing painted has a part to seed from. */
+    private fun hasPartOf(clip: Clip, art: ArtProgress): Boolean =
+        art is ArtProgress.Painted && art.painted == 0 &&
+            SeedSource.holdsPart(AseCodec.read(folder.handoffFile(clip)))
 
     /** The Godot speed to ask for; a clip whose handoff or retime a publish would refuse has none. */
     private fun godotSpeedOf(clip: Clip, art: ArtProgress): Int? {

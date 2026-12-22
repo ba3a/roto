@@ -2,22 +2,26 @@ package com.roto.core.seed
 
 import com.roto.core.ase.AseCel
 import com.roto.core.ase.AseLayer
+import com.roto.core.ase.AseSprite
+import com.roto.core.image.IndexedRaster
 import com.roto.core.seed.SeedFixtures.FLIP
 import com.roto.core.seed.SeedFixtures.RAMPS
 import com.roto.core.seed.SeedFixtures.SWAP
 import com.roto.core.seed.SeedFixtures.art
+import com.roto.core.seed.SeedFixtures.raster
 import com.roto.core.seed.SeedFixtures.sprite
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class SeederTest {
 
     private fun seed(source: SeedSource, settings: SeedSettings = SWAP, loop: Boolean = true) =
         Seeder.seed("walk_EAST", source, settings, { RAMPS }, loop)
 
-    private fun source(sprite: com.roto.core.ase.AseSprite) = SeedSource.read(sprite, "walk_EAST")
+    private fun source(sprite: AseSprite) = SeedSource.read(sprite, "walk_EAST")
 
     @Test
     fun `an 8 frame walk with 4 painted frames gets 4 seeds, by swap or flip`() {
@@ -123,5 +127,93 @@ class SeederTest {
         )
 
         assertEquals(seed(source(base)).images, seed(source(old)).images)
+    }
+
+    /** The painted [sprite] with a part layer per name, its one cel on the frame and pixel given. */
+    private fun withParts(base: AseSprite, vararg parts: Triple<String, Int, IndexedRaster>) = base.copy(
+            layers = base.layers + parts.map { AseLayer(it.first) },
+            frames = base.frames.mapIndexed { index, frame ->
+                val cels = parts.mapIndexedNotNull { i, part ->
+                    AseCel(base.layers.size + i, part.third).takeIf { part.second == index }
+                }
+                frame.copy(cels = frame.cels + cels)
+            },
+        )
+
+    private val head = raster("..11..", "......", "......", "......")
+
+    @Test
+    fun `a part layer alone, without art, is enough to seed`() {
+        val base = withParts(sprite(painted = emptyList()), Triple("part head", 0, head))
+
+        val result = seed(source(base), SeedSettings())
+
+        assertEquals(head, result.images[0])
+        assertEquals("walk_EAST: 8 of 8 frames seeded: 8 parts", result.report.lines.first())
+    }
+
+    @Test
+    fun `an applicable half-cycle seed is used alone, and parts fill the frames without a painted partner`() {
+        val base = withParts(sprite(painted = listOf(0)), Triple("part head", 0, head))
+
+        val result = seed(source(base))
+
+        assertEquals(art(4), result.images[4])
+        assertEquals(head, result.images[1])
+        assertEquals("walk_EAST: 7 of 8 frames seeded: 1 half-cycle, 6 parts", result.report.lines.first())
+    }
+
+    @Test
+    fun `parts are stacked in layer order from bottom to top`() {
+        val over = raster("..2...", "......", "......", "......")
+        val base = withParts(sprite(painted = emptyList()), Triple("part head", 0, head), Triple("part hat", 0, over))
+
+        val result = seed(source(base), SeedSettings())
+
+        assertEquals(raster("..21..", "......", "......", "......"), result.images[0])
+    }
+
+    @Test
+    fun `part names ignore case and outer spaces, and two of a name are refused`() {
+        val base = sprite()
+        val named = source(withParts(base, Triple("  PART Head ", 0, head)))
+        assertEquals(listOf("Head"), named.parts.map { it.name })
+
+        val twice = withParts(base, Triple("part head", 0, head), Triple("Part  HEAD", 1, head))
+        val error = assertFailsWith<IllegalArgumentException> { source(twice) }
+        assertContains(error.message.orEmpty(), "'part head'")
+    }
+
+    @Test
+    fun `a part at reduced opacity is seeded and reported`() {
+        val base = withParts(sprite(painted = emptyList()), Triple("part head", 2, head))
+        val faded = base.copy(
+            frames = base.frames.map { frame ->
+                frame.copy(cels = frame.cels.map { if (it.layerIndex == 4) it.copy(opacity = 100) else it })
+            },
+        )
+
+        val result = seed(source(faded), SeedSettings())
+
+        assertEquals(head, result.images[2])
+        assertContains(result.report.lines, "  reduced opacity on frame 3: seeded at full opacity")
+    }
+
+    @Test
+    fun `a frame where the part is not found is named with the cost`() {
+        val base = withParts(sprite(painted = emptyList()), Triple("part head", 0, head))
+        val gone = base.copy(
+            frames = base.frames.mapIndexed { index, frame ->
+                if (index != 3) frame else frame.copy(cels = frame.cels.filter { it.layerIndex != 1 })
+            },
+        )
+
+        val result = seed(source(gone), SeedSettings())
+
+        assertNull(result.images[3])
+        assertEquals(
+            listOf("  frame 4: head not found (cost 100 %)", "  no seed on frame 4"),
+            result.report.lines.takeLast(2),
+        )
     }
 }

@@ -10,7 +10,7 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 2. Press Open in editor on a clip. Paint on the `art` layer. Save the file.
 3. Come back to Roto. The progress line shows how many frames you painted.
 4. Optional: tick Publish mirrored on a clip whose facing has a mirror pair.
-5. Optional: get a proposal for the frames you have not painted. First choose the clip's Half-cycle shortcut under Shortcuts. Then close the file's tab in your editor and press Seed. Open the file again and copy the cels of the locked `roto seed` layer to `art`: select the cels in the timeline, press Ctrl+C, select the first target cel, press Ctrl+V. Keep `roto seed` locked. Then correct the copies.
+5. Optional: get a proposal for the frames you have not painted. First choose the clip's Half-cycle shortcut under Shortcuts, or draw a part such as a head on a layer named `part head`, or do both. Then close the file's tab in your editor and press Seed. Open the file again and copy the cels of the locked `roto seed` layer to `art`: select the cels in the timeline, press Ctrl+C, select the first target cel, press Ctrl+V. Keep `roto seed` locked. Then correct the copies.
 6. Optional: press Show flipbook on a clip to play it. Check the loop seam and the onion skin.
    The art lint under the player lists what looks wrong in your painting. Press a finding to see it.
 7. Optional: under the player, set Retime speed or Use frames to publish a clip faster, slower or with fewer frames.
@@ -35,7 +35,7 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 | Publish mirrored | Also publishes this clip, flipped, as the facing it mirrors. It never replaces a facing that you filmed. |
 | Godot speed | Sets the frames per second of this clip's Godot animation. It shows only when the project writes Godot frames and the clip's durations, after its retime, give no whole number. It starts at your saved number, else at the exact value rounded half up, at least 1. Your frame timing stays exact at any speed. |
 | Save speed | Stores the typed speed in the profile, so the next publish uses it. Enter in the field does the same. A number below 1, or text that is no whole number, is refused and not saved. |
-| Seed | Proposes art for this clip's unpainted frames on a locked `roto seed` layer above the draft. It never changes your `art`, and each run replaces the earlier proposal. A line under the clip says what it did. It is off until the clip is rendered and a frame is painted. |
+| Seed | Proposes art for this clip's unpainted frames on a locked `roto seed` layer above the draft. It never changes your `art`, and each run replaces the earlier proposal. A line under the clip says what it did. It is off until the clip is rendered and a frame or a part is painted. |
 | Half-cycle | Chooses how the second half of a walk is made from the first: Off, Swap for a side view or Flip for a front or back view. Swap exchanges the near and far limb colours of your ramp pairs. Flip mirrors the art. The ramp pairs are kept when you choose Off or Flip. It is saved in the profile. |
 | Remove pair | Removes a ramp pair from the swap. |
 | Near ramp | Chooses the ramp that the near limb is painted in. |
@@ -84,6 +84,7 @@ This screen is the way out of Roto and back. Roto renders one layered `.ase` fil
 
 - Close the file's tab in your editor before you press Seed or Render again, then open the file again. LibreSprite does not notice the change, and saving the old tab overwrites the new file without a warning.
 - For Swap, paint a rough stroke of any colour over the near limbs on a layer named `near`, on each painted frame. Only near colours under the stroke become far, so the torso keeps its colours. Without a stroke, every near colour changes.
+- To draw a part once, paint it on a layer named `part <name>`, such as `part head`, on one frame or more. Seed moves it by whole pixels to where the draft under it moved on every frame without art. Draw another cel where the part turns: each frame uses the nearest one. Parts stack in layer order, and a half-cycle copy replaces them. A part that Roto cannot find is named with the frame; move a misplaced one by hand.
 - The half-cycle seed needs a looping clip whose key frames cover two steps: set [Steps per cycle](clip-setup.md) to 2 for a side view, then render again.
 - Roto reads the handoff files again when you return to its window. You do not need a refresh button.
 - The flipbook reads the handoff file each time you open it. Open it again after you save in your editor.

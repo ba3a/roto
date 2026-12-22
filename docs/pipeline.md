@@ -104,6 +104,17 @@ on the clip in `profile.json`), then render again.
 It is skipped, with the reason, when the clip does not loop, `N` is odd, or the draft silhouettes of the
 two halves overlap by less than 70 % on average.
 
+### Part stamps
+
+A layer `part <name>`, such as `part head`, holds a part drawn once; the layer is the switch. Each cel with
+pixels is a pose, and a frame uses the pose of the nearest frame, around the loop if the clip loops; a tie
+takes the earlier frame. Roto compares the draft in the part's bounding box, grown by 2 px, with the draft
+of the frame at whole-pixel offsets: a pixel costs 1 for two different figure colours and 4 for figure
+against background. The search moves outward from the pose's frame, within 1/8 of the canvas height of the
+neighbour's offset. A best cost over 35 % of a full mismatch places nothing, and the report names the frame.
+A stamp is clipped at the canvas edge. A half-cycle seed with a painted partner is used alone; otherwise
+the parts are laid in layer order, bottom to top.
+
 ## Models
 
 A **model** is a finished animation, imported into a profile as read-only reference: an `.ase` or

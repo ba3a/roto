@@ -43,19 +43,56 @@ object Seeder {
         } else {
             unpainted.associateWith { HalfCycleSeed.partner(it, count) }.filterValues { source.frames[it].art != null }
         }
-        val images = List(count) { frame -> sources[frame]?.let { image(source, source.frames[it], limbs) } }
+        val stamps = source.parts.map { part ->
+            val poses = part.poses.map { it?.image }
+            part to PartStamps.place(poses, drafts, source.transparentIndex, loop)
+        }
+        val rest = unpainted - sources.keys
+        val stacked = rest.mapNotNull { frame -> stack(source, stamps.map { it.second[frame] })?.let { frame to it } }
+            .toMap()
+        val images = List(count) { frame ->
+            sources[frame]?.let { image(source, source.frames[it], limbs) } ?: stacked[frame]
+        }
         val used = sources.values.sorted()
         val report = SeedReport(
             clip,
             count,
             halfCycle = sources.keys.toList(),
+            parts = stacked.keys.toList(),
             skipped = skipped,
             unmarked = if (limbs == null) emptyList() else used.filter { source.frames[it].near == null },
-            faded = used.filter { source.frames[it].faded },
-            missing = unpainted - sources.keys,
+            faded = (used.filter { source.frames[it].faded } + fadedPoses(stamps, stacked.keys)).distinct().sorted(),
+            lost = lost(stamps, rest),
+            missing = rest - stacked.keys,
         )
         return SeedResult(images, report)
     }
+
+    /** The stamps of one frame laid over each other, the first at the bottom; null when no pixel is set. */
+    private fun stack(source: SeedSource, stamps: List<Stamp?>): IndexedRaster? {
+        val empty = source.transparentIndex
+        val layers = stamps.mapNotNull { it?.image }
+        val draft = source.frames.first().draft
+        val image = IndexedRaster.of(draft.width, draft.height) { x, y ->
+            layers.lastOrNull { it[x, y] != empty }?.get(x, y) ?: empty
+        }
+        val painted = (0 until image.height).any { y -> (0 until image.width).any { image[it, y] != empty } }
+        return image.takeIf { painted }
+    }
+
+    /** The pose frames at reduced opacity that were stamped on one of [frames]. */
+    private fun fadedPoses(stamps: List<Pair<SeedPart, List<Stamp?>>>, frames: Set<Int>): List<Int> =
+        stamps.flatMap { (part, placed) ->
+            frames.mapNotNull { frame -> placed[frame]?.takeIf { it.image != null }?.pose }
+                .filter { part.poses[it]?.faded == true }
+        }
+
+    private fun lost(stamps: List<Pair<SeedPart, List<Stamp?>>>, frames: List<Int>): List<LostPart> =
+        frames.flatMap { frame ->
+            stamps.mapNotNull { (part, placed) ->
+                placed[frame]?.takeIf { it.image == null }?.let { LostPart(frame, part.name, it.cost) }
+            }
+        }
 
     /** The art of [partner] swapped by [limbs], or mirrored without them. */
     private fun image(source: SeedSource, partner: SeedFrame, limbs: LimbSwap?): IndexedRaster {

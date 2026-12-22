@@ -20,20 +20,51 @@ import com.roto.core.publish.ArtFrames
 class SeedFrame(val art: IndexedRaster?, val draft: IndexedRaster, val near: IndexedRaster?, val faded: Boolean)
 
 /**
- * What seeding reads from a handoff, once: per frame the art, the draft and the artist's `near` marker
- * layer. An earlier seed is never read.
+ * One drawing of a part: a cel with pixels on its layer.
+ *
+ * @property image the drawing at canvas size
+ * @property faded whether it is on a cel at reduced opacity
+ */
+class PartPose(val image: IndexedRaster, val faded: Boolean)
+
+/**
+ * A layer `part <name>` of the artist's.
+ *
+ * @property name the part's name, without `part`
+ * @property poses the drawing on each frame, or null where the layer holds no pixels
+ */
+class SeedPart(val name: String, val poses: List<PartPose?>)
+
+/**
+ * What seeding reads from a handoff, once: per frame the art, the draft and the artist's `near` and
+ * `part` marker layers. An earlier seed is never read.
  *
  * @property palette the file's palette
  * @property transparentIndex the palette entry that is empty
  * @property frames the frames in order
+ * @property parts the part layers, bottom to top
  */
-class SeedSource(val palette: List<Int>, val transparentIndex: Int, val frames: List<SeedFrame>) {
+class SeedSource(
+    val palette: List<Int>,
+    val transparentIndex: Int,
+    val frames: List<SeedFrame>,
+    val parts: List<SeedPart>,
+) {
 
     /** Reading a sprite. */
     companion object {
 
         /** The marker layer over the near limbs; its name ignores case and outer spaces. */
         const val NEAR = "near"
+
+        /** The first word of a part's marker layer; names ignore case and outer spaces. */
+        private const val PART = "part"
+
+        /** Whether [sprite] has a part layer with a cel that holds pixels, so it can be seeded without art. */
+        fun holdsPart(sprite: AseSprite): Boolean = sprite.layers.indices.any { layer ->
+            partName(sprite.layers[layer].name) != null &&
+                sprite.frames.any { holds(sprite, image(sprite, it, layer)) }
+        }
 
         /**
          * Reads [sprite], the handoff of [clip]. A missing `art` or `draft` layer, or two marker layers
@@ -50,11 +81,35 @@ class SeedSource(val palette: List<Int>, val transparentIndex: Int, val frames: 
                     art = if (painted[index]) image(sprite, frame, art) else null,
                     draft = image(sprite, frame, draft),
                     near = near?.let { image(sprite, frame, it) }?.takeIf { mark -> holds(sprite, mark) },
-                    faded = frame.cels.any { it.layerIndex == art && it.opacity < Argb.OPAQUE_ALPHA },
+                    faded = faded(frame, art),
                 )
             }
-            return SeedSource(sprite.palette, sprite.transparentIndex, frames)
+            return SeedSource(sprite.palette, sprite.transparentIndex, frames, parts(sprite))
         }
+
+        private fun parts(sprite: AseSprite): List<SeedPart> {
+            val named = sprite.layers.map { partName(it.name) }
+                .mapIndexedNotNull { layer, name -> name?.let { it to layer } }
+            named.groupBy { it.first.lowercase() }.forEach { (name, found) ->
+                require(found.size == 1) { "The handoff has ${found.size} layers named '$PART $name'; keep one" }
+            }
+            return named.map { (name, layer) ->
+                val poses = sprite.frames.map { frame ->
+                    val image = image(sprite, frame, layer)
+                    if (holds(sprite, image)) PartPose(image, faded(frame, layer)) else null
+                }
+                SeedPart(name, poses)
+            }
+        }
+
+        /** The name after `part` of a part layer called [layer], or null when it is no part layer. */
+        private fun partName(layer: String): String? {
+            val words = layer.trim().split(Regex("\\s+"), limit = 2)
+            return words.getOrNull(1)?.takeIf { words.first().equals(PART, ignoreCase = true) }
+        }
+
+        private fun faded(frame: AseFrame, layer: Int): Boolean =
+            frame.cels.any { it.layerIndex == layer && it.opacity < Argb.OPAQUE_ALPHA }
 
         private fun marker(sprite: AseSprite, name: String): Int? {
             val found = sprite.layers.indices.filter { sprite.layers[it].name.trim().equals(name, ignoreCase = true) }

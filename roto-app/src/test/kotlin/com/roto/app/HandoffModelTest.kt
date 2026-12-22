@@ -78,7 +78,11 @@ class HandoffModelTest {
         assertEquals("Render the clip first", panel.state.clips.single().notSeedable)
 
         render()
-        assertEquals("Paint a frame first", panel.state.clips.single().notSeedable)
+        assertEquals("Paint a frame or a part first", panel.state.clips.single().notSeedable)
+
+        drawPart()
+        refresh()
+        assertNull(panel.state.clips.single().notSeedable)
 
         paint(zoned, frames = 1)
         refresh()
@@ -170,6 +174,16 @@ class HandoffModelTest {
     }
 
     private fun seed() = runBlocking { panel.seed(zoned) }
+
+    /** Adds a part layer with one pixel to the rendered handoff. */
+    private fun drawPart() {
+        val file = bench.repository.folder("hero").handoffFile(zoned)
+        val sprite = AseCodec.read(file)
+        val pixel = AseCel(sprite.layers.size, IndexedRaster.of(1, 1) { _, _ -> 1 })
+        val first = sprite.frames.first().let { it.copy(cels = it.cels + pixel) }
+        val frames = listOf(first) + sprite.frames.drop(1)
+        AseCodec.write(sprite.copy(layers = sprite.layers + AseLayer("part head"), frames = frames), file)
+    }
 
     @Test
     fun `a clip starts unrendered, with nothing to publish`() {
