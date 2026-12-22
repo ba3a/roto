@@ -17,6 +17,8 @@ import java.nio.file.Path
  * has painted. A clip whose stages are all cached renders without decoding or computing anything.
  *
  * Clips render in order and the first that cannot stops the render; handoffs already written stay.
+ * A failed render returns no [Report][ProfileRenderer.Report], so what a written clip has to say is told
+ * through `onClipDone` as soon as it is written.
  */
 class ProfileRenderer(private val project: Project, private val ffmpeg: Ffmpeg = Ffmpeg()) {
 
@@ -29,14 +31,24 @@ class ProfileRenderer(private val project: Project, private val ffmpeg: Ffmpeg =
     class Report(val files: List<Path>, val notes: List<String> = emptyList())
 
     /**
+     * One clip's handoff, just written.
+     *
+     * @property done how many of the clips are written
+     * @property total how many clips the render takes
+     * @property file the handoff file
+     * @property notes what was removed from it, each note naming the clip
+     */
+    class ClipRendered(val done: Int, val total: Int, val file: Path, val notes: List<String>)
+
+    /**
      * Renders [clips] — all of [profile]'s unless told otherwise — of the profile stored in [folder].
-     * [onClipDone] is told how many of the clips are written, after each one.
+     * [onClipDone] is told of each handoff after it is written.
      */
     fun render(
         profile: Profile,
         folder: ProfileFolder,
         clips: List<Clip> = profile.clips,
-        onClipDone: (done: Int, total: Int) -> Unit = { _, _ -> },
+        onClipDone: (ClipRendered) -> Unit = {},
     ): Report {
         if (clips.isEmpty()) throw RenderException("There is nothing to render; the profile has no clips yet")
         val drawing = Drawing(project.config.canvas, ProjectPalette.load(project), profile.scale)
@@ -51,8 +63,9 @@ class ProfileRenderer(private val project: Project, private val ffmpeg: Ffmpeg =
                 throw RenderException("${clip.id}: ${e.message}", e)
             }
             folder.handoffFile(clip).also {
-                notes += HandoffWriter.write(it, render).map { note -> "${clip.id}: $note" }
-                onClipDone(index + 1, clips.size)
+                val removed = HandoffWriter.write(it, render).map { note -> "${clip.id}: $note" }
+                notes += removed
+                onClipDone(ClipRendered(index + 1, clips.size, it, removed))
             }
         }
         return Report(written, notes)

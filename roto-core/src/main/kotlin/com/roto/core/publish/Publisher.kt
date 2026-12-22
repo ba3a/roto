@@ -60,13 +60,32 @@ class Publisher(
         val unpublished: List<String> = emptyList(),
     )
 
+    /**
+     * A warning of a publish, told as soon as it is known: a publish that fails later returns no [Report].
+     */
+    sealed interface Notice {
+        /**
+         * A variant skips these base clips because they are not finished.
+         *
+         * @property clips the ids of the skipped clips
+         */
+        data class Skipped(val clips: List<String>) : Notice
+
+        /**
+         * The engine files lack these finished facings because they were never published.
+         *
+         * @property facings the facings, as `<profile>/<action>_<facing>`
+         */
+        data class Unpublished(val facings: List<String>) : Notice
+    }
+
     /** One facing as this publish wrote it: its frames and manifest. */
     private class Written(val of: PublishedFacing, val files: List<Path>)
 
     /**
      * Publishes [clips] — all of [profile]'s unless told otherwise — of the profile [profileId] stored in
      * [folder]. When [profile] is a variant, [base] is the profile it recolours and [clips] are ignored:
-     * every finished clip of [base] is published.
+     * every finished clip of [base] is published. [onNotice] is told of each warning.
      */
     fun publish(
         profileId: String,
@@ -74,6 +93,7 @@ class Publisher(
         folder: ProfileFolder,
         clips: List<Clip> = profile.clips,
         base: BaseProfile? = null,
+        onNotice: (Notice) -> Unit = {},
     ): Report {
         val variant = profile.variant
         val written: List<Written>
@@ -90,6 +110,7 @@ class Publisher(
                 }
                 require(finished.isNotEmpty()) { "Nothing to publish: no finished clip in the base profile" }
                 skipped = unfinished.map { it.id }
+                if (skipped.isNotEmpty()) onNotice(Notice.Skipped(skipped))
                 checkMirrors(base.profile, finished)
                 val recolour = PublishedFrames.recolouring(project, variant)
                 written = finished.flatMap { clip -> publishClip(profileId, clip, base.folder, recolour) }
@@ -100,12 +121,9 @@ class Publisher(
         val files = written.flatMap { it.files }
         val source = if (variant == null) BaseProfile(profile, folder) else checkNotNull(base)
         val engine = writeEngineFiles(profileId, source, written.map { it.of }, files)
-        return Report(
-            files = files + engine.files,
-            hook = runHook(profileId),
-            skipped = skipped,
-            unpublished = engine.unpublished.map { it.toString() },
-        )
+        val unpublished = engine.unpublished.map { it.toString() }
+        if (unpublished.isNotEmpty()) onNotice(Notice.Unpublished(unpublished))
+        return Report(files + engine.files, runHook(profileId), skipped, unpublished)
     }
 
     /**

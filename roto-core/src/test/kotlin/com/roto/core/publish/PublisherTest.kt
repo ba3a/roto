@@ -273,6 +273,22 @@ class PublisherTest {
         assertEquals("Nothing to publish: no finished clip in the base profile", error.message)
     }
 
+    @Test
+    fun `a variant's skipped clips are told before a later step fails`() {
+        handoff(idleSouth, durations = listOf(500, 500), paintedFrames = 1)
+        val failing = FakeProcessRunner { FakeProcessRunner.failure(1, "BUILD FAILED\n") }
+        val variant = Profile(variant = VariantOf("worker", listOf(RampSwapPair("skin", "dark"))))
+        val base = BaseProfile(profile, folder)
+        val told = mutableListOf<Publisher.Notice>()
+
+        assertFailsWith<PublishException> {
+            publisher(variantProject(), failing)
+                .publish("worker_dark", variant, folder, base = base, onNotice = told::add)
+        }
+
+        assertEquals(listOf<Publisher.Notice>(Publisher.Notice.Skipped(listOf("idle_SOUTH"))), told)
+    }
+
     private fun variantProject(): Project {
         val root = project.root
         root.resolve("palette").createDirectories()

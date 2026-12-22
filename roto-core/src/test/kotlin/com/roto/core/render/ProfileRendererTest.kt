@@ -97,7 +97,7 @@ class ProfileRendererTest {
     fun `each written clip is reported with the count done and the total`() {
         val told = mutableListOf<Pair<Int, Int>>()
 
-        renderer().render(PROFILE, walk.folder) { done, total -> told += done to total }
+        renderer().render(PROFILE, walk.folder) { told += it.done to it.total }
 
         assertEquals(listOf(1 to 1), told)
     }
@@ -107,7 +107,7 @@ class ProfileRendererTest {
         val told = mutableListOf<Pair<Int, Int>>()
 
         assertFailsWith<RenderException> {
-            renderer().render(PROFILE.copy(scale = null), walk.folder) { done, total -> told += done to total }
+            renderer().render(PROFILE.copy(scale = null), walk.folder) { told += it.done to it.total }
         }
 
         assertEquals(emptyList(), told)
@@ -274,6 +274,22 @@ class ProfileRendererTest {
         ModelRepository(walk.folder).save(ModelClip("walk", "EAST", frames, true, "test"))
     }
 
+    /** Adds a seed layer in a colour the palette lacks, which the next render has to remove. */
+    private fun addLostSeed() {
+        val handoff = walk.folder.handoffFile(CLIP)
+        val sprite = AseCodec.read(handoff)
+        val alien = Argb.of(1, 2, 3)
+        val seeded = sprite.copy(
+            palette = sprite.palette + alien,
+            layers = sprite.layers + AseLayer(HandoffMerge.SEED, editable = false),
+            frames = sprite.frames.map { frame ->
+                val image = IndexedRaster.of(sprite.width, sprite.height) { _, _ -> sprite.palette.size }
+                frame.copy(cels = frame.cels + AseCel(sprite.layers.size, image))
+            },
+        )
+        AseCodec.write(seeded, handoff)
+    }
+
     private fun cache() = StageCache(walk.folder.cacheFolder)
 
     private fun footage(clip: Clip) = ClipFootage(walk.ffmpeg, cache(), walk.folder, clip)
@@ -323,23 +339,26 @@ class ProfileRendererTest {
     @Test
     fun `a render notes a seed it had to remove`() {
         renderer().render(PROFILE, walk.folder)
-        val handoff = walk.folder.handoffFile(CLIP)
-        val sprite = AseCodec.read(handoff)
-        val alien = Argb.of(1, 2, 3)
-        val seeded = sprite.copy(
-            palette = sprite.palette + alien,
-            layers = sprite.layers + AseLayer(HandoffMerge.SEED, editable = false),
-            frames = sprite.frames.map { frame ->
-                val image = IndexedRaster.of(sprite.width, sprite.height) { _, _ -> sprite.palette.size }
-                frame.copy(cels = frame.cels + AseCel(sprite.layers.size, image))
-            },
-        )
-        AseCodec.write(seeded, handoff)
+        addLostSeed()
 
         val report = renderer().render(PROFILE, walk.folder)
 
         assertContains(report.notes.single(), "${CLIP.id}: the seed layer was removed")
-        assertFalse(AseCodec.read(handoff).layers.any { it.name == HandoffMerge.SEED })
+        assertFalse(AseCodec.read(walk.folder.handoffFile(CLIP)).layers.any { it.name == HandoffMerge.SEED })
+    }
+
+    @Test
+    fun `a written clip's note is told before a later clip fails`() {
+        renderer().render(PROFILE, walk.folder)
+        addLostSeed()
+        val failing = CLIP.copy(facing = "WEST", model = MODEL_KEY)
+        val told = mutableListOf<String>()
+
+        assertFailsWith<RenderException> {
+            renderer().render(PROFILE, walk.folder, listOf(CLIP, failing)) { told += it.notes }
+        }
+
+        assertContains(told.single(), "${CLIP.id}: the seed layer was removed")
     }
 
     private companion object {

@@ -541,6 +541,27 @@ class CliTest {
     @Test
     fun `render notes a seed layer it had to remove`() {
         assertEquals(Cli.SUCCESS, run("render", "hero"), errors())
+        addLostSeed()
+
+        assertEquals(Cli.SUCCESS, run("render", "hero"), errors())
+
+        assertContains(output(), "Note: walk_EAST: the seed layer was removed")
+    }
+
+    @Test
+    fun `render prints an earlier clip's note when a later clip fails`() {
+        assertEquals(Cli.SUCCESS, run("render", "hero"), errors())
+        addLostSeed()
+        repository.save("hero", PROFILE.copy(clips = listOf(CLIP, CLIP.copy(facing = "WEST", model = "walk_WEST"))))
+
+        assertEquals(Cli.FAILURE, run("render", "hero"))
+
+        assertContains(output(), "Note: walk_EAST: the seed layer was removed")
+        assertContains(errors(), "walk_WEST")
+    }
+
+    /** Adds a seed layer in a colour the palette lacks, which the next render has to remove. */
+    private fun addLostSeed() {
         val handoff = repository.folder("hero").handoffFile(CLIP)
         val sprite = AseCodec.read(handoff)
         val seeded = sprite.copy(
@@ -552,10 +573,6 @@ class CliTest {
             },
         )
         AseCodec.write(seeded, handoff)
-
-        assertEquals(Cli.SUCCESS, run("render", "hero"), errors())
-
-        assertContains(output(), "Note: walk_EAST: the seed layer was removed")
     }
 
     private fun seed(vararg options: String): Int =

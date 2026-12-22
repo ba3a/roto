@@ -338,11 +338,17 @@ class HandoffModel(
      * Renders [clips] into their handoffs, every clip's unless told otherwise; what is painted stays.
      * A render cannot be cancelled: it runs to the end or to its first failure.
      */
-    suspend fun render(clips: List<Clip> = state.clips.map { it.clip }) = run("Rendering…") {
-        renderStart = clock.markNow()
-        clipRendered(0, clips.size)
-        val report = ProfileRenderer(project, target.ffmpeg).render(load(), folder, clips, ::clipRendered)
-        (listOf("Rendered ${clipCount(report.files.size)}.") + report.notes).joinToString("\n")
+    suspend fun render(clips: List<Clip> = state.clips.map { it.clip }) {
+        val notes = mutableListOf<String>()
+        run("Rendering…", notes) {
+            renderStart = clock.markNow()
+            clipRendered(0, clips.size)
+            val report = ProfileRenderer(project, target.ffmpeg).render(load(), folder, clips) {
+                notes += it.notes
+                clipRendered(it.done, it.total)
+            }
+            (listOf("Rendered ${clipCount(report.files.size)}.") + notes).joinToString("\n")
+        }
     }
 
     /** Shows that [done] of [total] clips are rendered, and the time left once three are. */
@@ -399,16 +405,18 @@ class HandoffModel(
     suspend fun publish() {
         val clips = state.finished
         var written: Path? = null
-        run("Publishing…") {
-            val report = publisher.publish(target.profileId, load(), folder, clips)
+        val notes = mutableListOf<String>()
+        run("Publishing…", notes) {
+            val report = publisher.publish(target.profileId, load(), folder, clips) {
+                if (it is Publisher.Notice.Unpublished) {
+                    notes += "Finished but never published, so not in the engine files: ${it.facings.joinToString()}."
+                }
+            }
             written = commonFolder(report.files)
             val hook = if (report.hook == null) "" else ", and afterPublish ran"
-            val missing = report.unpublished.takeIf { it.isNotEmpty() }
-                ?.let { " Finished but never published, so not in the engine files: ${it.joinToString()}." }
-                .orEmpty()
-            "Published ${fileCount(report.files.size)}$hook.$missing"
+            (listOf("Published ${fileCount(report.files.size)}$hook.") + notes).joinToString(" ")
         }
-        if (state.report != null) state = state.copy(publishedFolder = written)
+        if (written != null) state = state.copy(publishedFolder = written)
     }
 
     /** Opens the folder the last publish wrote into, in the system's file manager. */
@@ -436,10 +444,11 @@ class HandoffModel(
         refresh()
     }
 
-    private suspend fun run(activity: String, work: () -> String) {
+    /** Runs [work] and shows its report; if it fails, the [notes] it had gathered are the report. */
+    private suspend fun run(activity: String, notes: List<String>, work: () -> String) {
         if (state.running != null) return
         state = state.copy(running = activity, report = null, publishedFolder = null, message = null, seeded = null)
-        val report = working(work)
+        val report = working(work) ?: notes.takeIf { it.isNotEmpty() }?.joinToString("\n")
         state = state.copy(running = null, progress = null, report = report)
         refresh()
     }

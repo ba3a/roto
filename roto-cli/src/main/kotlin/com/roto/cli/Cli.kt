@@ -145,16 +145,13 @@ class Cli(
         val base by lazy { base(repository, profile) }
         when (invocation.command) {
             Command.PUBLISH -> {
-                val publisher = Publisher(project, repository, runner)
-                val report = publisher.publish(invocation.profile, profile, folder, base = base)
-                report.files.forEach { out.println("Published $it") }
-                if (report.skipped.isNotEmpty()) {
-                    val names = report.skipped.joinToString()
-                    out.println("Skipped ${report.skipped.size} unfinished base clips: $names")
-                }
-                if (report.unpublished.isNotEmpty()) {
-                    val names = report.unpublished.joinToString()
-                    out.println("Warning: finished but never published, so not in the engine files: $names")
+                val notices = mutableListOf<Publisher.Notice>()
+                val report = try {
+                    Publisher(project, repository, runner)
+                        .publish(invocation.profile, profile, folder, base = base, onNotice = notices::add)
+                        .also { done -> done.files.forEach { out.println("Published $it") } }
+                } finally {
+                    notices.forEach { out.println(describe(it)) }
                 }
                 report.hook?.let { hook ->
                     out.print(hook.stdout.toString(Charsets.UTF_8))
@@ -166,13 +163,27 @@ class Cli(
                 out.println(StatusFormatter.format(matrix))
             }
             Command.CHECK -> return check(project, profile, folder)
-            else -> {
-                val report = ProfileRenderer(project, Ffmpeg(runner)).render(profile, folder)
-                report.files.forEach { out.println("Rendered $it") }
-                report.notes.forEach { out.println("Note: $it") }
-            }
+            else -> render(project, profile, folder)
         }
         return SUCCESS
+    }
+
+    /** Renders every clip; what was written, and its notes, are printed even when a later clip fails. */
+    private fun render(project: Project, profile: Profile, folder: ProfileFolder) {
+        val written = mutableListOf<ProfileRenderer.ClipRendered>()
+        try {
+            ProfileRenderer(project, Ffmpeg(runner)).render(profile, folder, onClipDone = written::add)
+        } finally {
+            written.forEach { out.println("Rendered ${it.file}") }
+            written.flatMap { it.notes }.forEach { out.println("Note: $it") }
+        }
+    }
+
+    private fun describe(notice: Publisher.Notice): String = when (notice) {
+        is Publisher.Notice.Skipped ->
+            "Skipped ${notice.clips.size} unfinished base clips: ${notice.clips.joinToString()}"
+        is Publisher.Notice.Unpublished ->
+            "Warning: finished but never published, so not in the engine files: ${notice.facings.joinToString()}"
     }
 
     private fun seed(invocation: SeedInvocation) {

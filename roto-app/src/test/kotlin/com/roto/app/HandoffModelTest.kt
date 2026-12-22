@@ -290,18 +290,22 @@ class HandoffModelTest {
     @Test
     fun `a render reports a seed layer it had to remove`() {
         render()
-        val handoff = bench.repository.folder("hero").handoffFile(zoned)
-        val sprite = AseCodec.read(handoff)
-        val frames = sprite.frames.map { frame ->
-            val image = IndexedRaster.of(sprite.width, sprite.height) { _, _ -> sprite.palette.size }
-            frame.copy(cels = frame.cels + AseCel(sprite.layers.size, image))
-        }
-        val layers = sprite.layers + AseLayer(HandoffMerge.SEED, editable = false)
-        val palette = sprite.palette + Argb.of(1, 2, 3)
-        AseCodec.write(sprite.copy(palette = palette, layers = layers, frames = frames), handoff)
+        addLostSeed()
 
         render()
 
+        assertContains(assertNotNull(panel.state.report), "walk_EAST: the seed layer was removed")
+    }
+
+    @Test
+    fun `a failed render still reports an earlier clip's removed seed layer`() {
+        render()
+        addLostSeed()
+        val missingModel = zoned.copy(facing = "WEST", model = "walk_WEST")
+
+        runBlocking { panel.render(listOf(zoned, missingModel)) }
+
+        assertContains(assertNotNull(panel.state.message), "walk_WEST")
         assertContains(assertNotNull(panel.state.report), "walk_EAST: the seed layer was removed")
     }
 
@@ -685,6 +689,19 @@ class HandoffModelTest {
         bench.home.handOff()
         panel = assertNotNull((bench.home.screen as? Screen.HandingOff)?.model)
         refresh()
+    }
+
+    /** Adds a seed layer in a colour the palette lacks, which the next render has to remove. */
+    private fun addLostSeed() {
+        val handoff = bench.repository.folder("hero").handoffFile(zoned)
+        val sprite = AseCodec.read(handoff)
+        val frames = sprite.frames.map { frame ->
+            val image = IndexedRaster.of(sprite.width, sprite.height) { _, _ -> sprite.palette.size }
+            frame.copy(cels = frame.cels + AseCel(sprite.layers.size, image))
+        }
+        val layers = sprite.layers + AseLayer(HandoffMerge.SEED, editable = false)
+        val palette = sprite.palette + Argb.of(1, 2, 3)
+        AseCodec.write(sprite.copy(palette = palette, layers = layers, frames = frames), handoff)
     }
 
     private fun art() = panel.state.clips.first().art
