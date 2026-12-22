@@ -4,6 +4,7 @@ import com.roto.core.cycle.CycleSettings
 import com.roto.core.draft.DraftSettings
 import com.roto.core.mask.MaskSettings
 import com.roto.core.publish.Retime
+import com.roto.core.seed.SeedSettings
 import com.roto.core.shade.ShadeSettings
 import com.roto.core.track.RootSettings
 import com.roto.core.zone.ZoneSettings
@@ -64,10 +65,13 @@ class ProfileCodecTest {
             .plus(listOf("shading", "lowPercentile", "highPercentile", "draft", "dither", "hold"))
             .plus(listOf("loop", "mirror", "model"))
             .plus(listOf("retime", "speedPercent", "keep", "godotSpeed"))
+            .plus(listOf("seed", "halfCycle", "pairs", "near", "far"))
             .forEach { assertContains(text, "\"$it\"") }
         assertContains(text, "\"type\": \"emptyRange\"")
         assertContains(text, "\"type\": \"clipMedian\"")
         assertContains(text, "\"type\": \"photo\"")
+        assertContains(text, "\"type\": \"swap\"")
+        assertContains(text, "\"type\": \"flip\"")
         assertContains(text, "\"trim\": null")
         // The id is derived from action and facing, so it is not stored.
         assertFalse("\"id\"" in text)
@@ -99,6 +103,7 @@ class ProfileCodecTest {
         assertEquals(DraftSettings(), profile.clips.single().draft)
         assertEquals(Retime(), profile.clips.single().retime)
         assertEquals(null, profile.clips.single().godotSpeed)
+        assertEquals(SeedSettings(), profile.clips.single().seed)
         assertEquals(Profile(), read("{}"))
     }
 
@@ -125,6 +130,8 @@ class ProfileCodecTest {
         assertContains(negative.message.orEmpty(), "walk_EAST")
         assertContains(negative.message.orEmpty(), "-3")
         assertFailsWith<ProfileException> { read(valid.replace("photos/wall.jpg", "../wall.jpg")) }
+        assertFailsWith<ProfileException> { read(valid.replace("\"type\": \"flip\"", "\"type\": \"turn\"")) }
+        assertFailsWith<ProfileException> { read(valid.replace("\"near\": \"suit\"", "\"near\": \"skin\"")) }
     }
 
     private fun read(text: String): Profile = ProfileCodec.read(ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)))

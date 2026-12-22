@@ -27,6 +27,24 @@ class ArgumentsTest {
     }
 
     @Test
+    fun `seed takes a profile and at most one clip`() {
+        val library = Path.of("/art/library").toAbsolutePath()
+
+        assertEquals(
+            SeedInvocation("worker", here, library, null),
+            Arguments.parse(listOf("seed", "worker"), environment, here, noSaved),
+        )
+        assertEquals(
+            SeedInvocation("worker", here, library, "walk_side"),
+            Arguments.parse(listOf("seed", "worker", "--clip", "walk_side"), environment, here, noSaved),
+        )
+        assertFailsWith<UsageException> {
+            Arguments.parse(listOf("seed", "worker", "--model", "x"), environment, here, noSaved)
+        }
+        assertContains(Arguments.usage, "roto seed <profile>")
+    }
+
+    @Test
     fun `options in either form override the defaults, relative to the working folder`() {
         val invocation = Arguments.parse(
             listOf("--project", "sub/game", "publish", "worker", "--library=../library"),

@@ -253,7 +253,7 @@ class CoverageReaderTest {
         val canvas = project.config.canvas
         val blank = IndexedRaster(canvas.width, canvas.height)
         val frames = durations.map { HandoffFrame(it, blank, blank) }
-        val sprite = HandoffMerge.merge(null, HandoffRender(palette, canvas.width, canvas.height, frames))
+        val sprite = HandoffMerge.merge(null, HandoffRender(palette, canvas.width, canvas.height, frames)).sprite
         val block = IndexedRaster.of(6, 10) { _, _ -> 2 }
         val withArt = sprite.frames.mapIndexed { index, frame ->
             if (index < painted) frame.copy(cels = frame.cels + AseCel(2, block, x = x, y = 45)) else frame

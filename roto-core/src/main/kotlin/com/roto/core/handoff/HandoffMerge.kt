@@ -24,6 +24,10 @@ import com.roto.core.palette.HexColor
  * that holds art or the start of a tag.
  *
  * The artist's tags are kept; one that ends past the last frame now ends on it.
+ *
+ * The [SEED] layer is Roto's too: it stays above the draft, remapped by colour. A seed that cannot be
+ * kept, because a colour left the palette or the canvas changed, is removed with a note. It never fails
+ * a merge and never counts as art.
  */
 object HandoffMerge {
 
@@ -35,15 +39,25 @@ object HandoffMerge {
     const val DRAFT = "draft"
     /** The name of the layer the artist paints on. */
     const val ART = "art"
+    /** The name of the layer that holds the seed: the art `roto seed` proposes. */
+    const val SEED = "roto seed"
 
     /** 40 % of full opacity. */
     private const val REFERENCE_OPACITY = 102
 
     /**
+     * A merged handoff and what the artist should be told about it.
+     *
+     * @property sprite the handoff to write
+     * @property notes what was removed from the existing handoff
+     */
+    class Result(val sprite: AseSprite, val notes: List<String>)
+
+    /**
      * The sprite of [render] with the layers of the [existing] handoff, if any, carried over; null for a
      * first render.
      */
-    fun merge(existing: AseSprite?, render: HandoffRender): AseSprite {
+    fun merge(existing: AseSprite?, render: HandoffRender): Result {
         val palette = listOf(Argb.TRANSPARENT) + render.palette.colors
         val previous = existing?.let { Previous(it, render, palette) }
         val artistLayers = previous?.artistLayers ?: listOf(AseLayer(ART))
@@ -53,7 +67,9 @@ object HandoffMerge {
             AseLayer(REFERENCE, visible = previous?.visible(REFERENCE) ?: true, editable = false),
             AseLayer(DRAFT, visible = previous?.visible(DRAFT) ?: true),
         )
-        val layers = rotoLayers + artistLayers
+        val seed = previous?.seed
+        val below = rotoLayers + listOfNotNull(seed?.layer)
+        val layers = below + artistLayers
         val referenceLayer = if (hasModel) 1 else 0
         val frames = render.frames.mapIndexed { index, frame ->
             val roto = listOfNotNull(
@@ -61,17 +77,24 @@ object HandoffMerge {
                 AseCel(referenceLayer, frame.reference, opacity = REFERENCE_OPACITY),
                 AseCel(referenceLayer + 1, frame.draft),
             )
-            AseFrame(frame.durationMs, roto + (previous?.artistCels(index, rotoLayers.size) ?: emptyList()))
+            val seedCel = seed?.cels?.getOrNull(index)?.copy(layerIndex = rotoLayers.size)
+            val artist = previous?.artistCels(index, below.size).orEmpty()
+            AseFrame(frame.durationMs, roto + listOfNotNull(seedCel) + artist)
         }
         val tags = previous?.tags.orEmpty()
-        return AseSprite(render.width, render.height, palette, layers, frames, transparentIndex = 0, tags = tags)
+        val sprite = AseSprite(render.width, render.height, palette, layers, frames, transparentIndex = 0, tags = tags)
+        return Result(sprite, listOfNotNull(seed?.note))
     }
+
+    /** The seed layer a merge keeps, with its cel per frame, or the [note] that it was removed. */
+    private class Seed(val layer: AseLayer?, val cels: List<AseCel?> = emptyList(), val note: String? = null)
 
     /** What an existing handoff holds that a re-render must keep. */
     private class Previous(private val sprite: AseSprite, render: HandoffRender, palette: List<Int>) {
 
         private val artistIndices =
-            sprite.layers.indices.filter { sprite.layers[it].name !in setOf(MODEL, REFERENCE, DRAFT) }
+            sprite.layers.indices.filter { sprite.layers[it].name !in setOf(MODEL, REFERENCE, DRAFT, SEED) }
+        private val resized = sprite.width != render.width || sprite.height != render.height
         private val remap: IntArray
 
         val tags: List<AseTag> = sprite.tags.map { tag ->
@@ -85,8 +108,10 @@ object HandoffMerge {
         val artistLayers: List<AseLayer> =
             artistIndices.map { sprite.layers[it] }.ifEmpty { listOf(AseLayer(ART)) }
 
+        val seed: Seed? = seed(render, palette)
+
         init {
-            require(sprite.width == render.width && sprite.height == render.height) {
+            require(!resized || sprite.frames.all { frame -> frame.cels.none { it.isArtistPixels() } }) {
                 "The canvas is now ${render.width}x${render.height}, " +
                     "but the handoff is ${sprite.width}x${sprite.height}; its art cannot be kept"
             }
@@ -102,7 +127,7 @@ object HandoffMerge {
                 }
             }
             sprite.frames.drop(render.frames.size).forEachIndexed { offset, frame ->
-                require(frame.cels.none { it.layerIndex in artistIndices && it.hasPixels() }) {
+                require(frame.cels.none { it.isArtistPixels() }) {
                     "Frame ${render.frames.size + offset + 1} holds art, but the clip now has only " +
                         "${render.frames.size} key frames; move the markers back or clear that art first"
                 }
@@ -113,12 +138,49 @@ object HandoffMerge {
 
         /** The artist's cels of frame [index], their layers renumbered from [firstLayer]. */
         fun artistCels(index: Int, firstLayer: Int): List<AseCel> {
-            val frame = sprite.frames.getOrNull(index) ?: return emptyList()
+            // A resized handoff holds no artist pixels, and an empty cel of the old size is not kept.
+            val frame = sprite.frames.getOrNull(index)?.takeUnless { resized } ?: return emptyList()
             return frame.cels.filter { it.layerIndex in artistIndices }.map { cel ->
                 val image = IndexedRaster.of(cel.image.width, cel.image.height) { x, y -> remap[cel.image[x, y]] }
                 cel.copy(layerIndex = firstLayer + artistIndices.indexOf(cel.layerIndex), image = image)
             }
         }
+
+        /** The seed layer remapped onto [palette], or why it goes; null when there is none to keep. */
+        private fun seed(render: HandoffRender, palette: List<Int>): Seed? {
+            val layer = sprite.layers.indexOfFirst { it.name == SEED }
+            if (layer < 0) return null
+            val cels = render.frames.indices.map { index ->
+                sprite.frames.getOrNull(index)?.cels?.firstOrNull { it.layerIndex == layer }
+            }
+            if (cels.all { it == null }) return null
+            val removed = "the seed layer was removed: "
+            if (resized) {
+                return Seed(null, note = removed + "the canvas is now ${render.width}x${render.height}")
+            }
+            val missing = cels.filterNotNull().flatMap { cel -> indices(cel).map { sprite.palette[it] } }
+                .firstOrNull { isColour(it) && palette.indexOf(it) <= 0 }
+            if (missing != null) {
+                val colour = HexColor.format(missing)
+                return Seed(null, note = removed + "$colour is no longer in the palette")
+            }
+            val remapped = cels.map { cel ->
+                cel?.copy(
+                    image = IndexedRaster.of(cel.image.width, cel.image.height) { x, y ->
+                        val color = sprite.palette[cel.image[x, y]]
+                        if (cel.image[x, y] != sprite.transparentIndex && isColour(color)) palette.indexOf(color) else 0
+                    },
+                )
+            }
+            return Seed(AseLayer(SEED, visible = sprite.layers[layer].visible, editable = false), remapped)
+        }
+
+        private fun isColour(argb: Int): Boolean = Argb.alpha(argb) != 0
+
+        private fun indices(cel: AseCel): List<Int> =
+            cel.image.toByteArray().map { it.toInt() and BYTE }.distinct().filter { it != sprite.transparentIndex }
+
+        private fun AseCel.isArtistPixels(): Boolean = layerIndex in artistIndices && hasPixels()
 
         private fun usedIndices(): Set<Int> =
             sprite.frames.flatMap { frame -> frame.cels.filter { it.layerIndex in artistIndices } }

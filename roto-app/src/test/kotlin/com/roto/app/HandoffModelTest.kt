@@ -2,10 +2,14 @@ package com.roto.app
 
 import com.roto.app.ClipBench.Companion.CLIP
 import com.roto.app.ClipBench.Companion.result
+import com.roto.core.ase.AseCel
 import com.roto.core.ase.AseCodec
+import com.roto.core.ase.AseLayer
 import com.roto.core.framebox.ScaleMarks
 import com.roto.core.framebox.ScaleSettings
 import com.roto.core.handoff.HandoffMerge
+import com.roto.core.image.Argb
+import com.roto.core.image.IndexedRaster
 import com.roto.core.image.Raster
 import com.roto.core.model.ModelClip
 import com.roto.core.model.ModelFrame
@@ -147,6 +151,24 @@ class HandoffModelTest {
         render()
 
         assertTrue(art().finished)
+    }
+
+    @Test
+    fun `a render reports a seed layer it had to remove`() {
+        render()
+        val handoff = bench.repository.folder("hero").handoffFile(zoned)
+        val sprite = AseCodec.read(handoff)
+        val frames = sprite.frames.map { frame ->
+            val image = IndexedRaster.of(sprite.width, sprite.height) { _, _ -> sprite.palette.size }
+            frame.copy(cels = frame.cels + AseCel(sprite.layers.size, image))
+        }
+        val layers = sprite.layers + AseLayer(HandoffMerge.SEED, editable = false)
+        val palette = sprite.palette + Argb.of(1, 2, 3)
+        AseCodec.write(sprite.copy(palette = palette, layers = layers, frames = frames), handoff)
+
+        render()
+
+        assertContains(assertNotNull(panel.state.report), "walk_EAST: the seed layer was removed")
     }
 
     @Test

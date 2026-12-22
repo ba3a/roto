@@ -55,19 +55,52 @@ only those three entries, caps their sizes, validates each, and imports nothing 
 ## The handoff file
 
 `handoff/<action>_<facing>.ase` is an indexed-colour sprite with the project palette embedded and one
-frame per key frame, each with its duration. Palette entry 0 is transparent. It has three layers, or four when the clip has a model:
+frame per key frame, each with its duration. Palette entry 0 is transparent. It has three layers, or four when the clip has a model, plus `roto seed` once seeded:
 
 | Layer | Contents | Re-render |
 |---|---|---|
 | `model` | The clip's model, one model frame per key frame, at 40 % cel opacity; only with a model | Rewritten |
 | `reference` | The footage, palette-mapped, at 40 % cel opacity | Rewritten |
 | `draft` | The generated pixel-art draft | Rewritten |
+| `roto seed` | Proposed art for unpainted frames, locked; only after `roto seed` | Kept, or removed with a note |
 | `art` | Yours | Never touched |
 
 Re-rendering after a palette, zone or marker change rewrites `reference` and `draft` and keeps
 everything you painted, remapping your colours to the new palette. If the file cannot be read, or the
 painting cannot be kept intact, Roto refuses and leaves the file alone rather than alter your art.
 The file opens in both LibreSprite and Aseprite.
+
+## The seed layer
+
+`roto seed` proposes art for the frames that have none, on a locked layer `roto seed` between `draft` and
+your layers. Copy its cels to `art` and correct them. A frame with any painted pixel is never seeded, and
+each run rebuilds the layer, so a frame you painted since loses its seed. A run changes no other layer and
+reads no earlier seed: the same file and settings give the same bytes. It does not overwrite a file that
+changed while it ran. Lint, publish, export and the flipbook ignore the layer. A render keeps it, remapped
+by colour, or removes it with a note when a colour left the palette or the canvas changed. Close the file
+in your editor before you seed or render: saving an open tab overwrites the new file.
+
+### Half-cycle
+
+Frame `i` and frame `i + N/2` of a walk of `N` key frames show the same pose with the legs exchanged, so
+either half seeds the other. A clip turns it on in `profile.json`:
+
+```text
+"seed": { "halfCycle": { "type": "swap", "pairs": [ { "near": "trousers", "far": "trousers_far" } ] } }
+"seed": { "halfCycle": { "type": "flip" } }
+```
+
+- `swap`, for a side view: far colours become near everywhere, and near colours become far where you
+  marked the near limbs on a layer named `near`. A painted frame with no mark changes every near colour.
+  A colour in both a near and a far ramp must stay as it is, or the run refuses.
+- `flip`, for a front or back view: the art is mirrored and no colour changes.
+
+The key frames must cover two steps. By default they cover one repeat of the silhouette, which for a
+side-view walk is one step. Set `"cycle": { "repeatsPerCycle": 2 }` on the clip in `profile.json`, then
+render again.
+
+It is skipped, with the reason, when the clip does not loop, `N` is odd, or the draft silhouettes of the
+two halves overlap by less than 70 % on average.
 
 ## Models
 
@@ -202,6 +235,7 @@ roto render <profile>     # write every clip's handoff, keeping what you painted
 roto publish <profile>    # write the art frames, manifests and engine files, then run afterPublish
 roto status <profile>     # what is filmed, painted and published, and what to do next
 roto check <profile>      # lint the painted art; exit 1 on findings
+roto seed <profile>       # propose art for the unpainted frames (--clip)
 roto animate <profile>    # export clips or a model as animated files (--clip, --model, --format, --scale, --background)
 ```
 

@@ -269,7 +269,7 @@ class HandoffModel(
         renderStart = clock.markNow()
         clipRendered(0, clips.size)
         val report = ProfileRenderer(project, target.ffmpeg).render(load(), folder, clips, ::clipRendered)
-        "Rendered ${clipCount(report.files.size)}."
+        (listOf("Rendered ${clipCount(report.files.size)}.") + report.notes).joinToString("\n")
     }
 
     /** Shows that [done] of [total] clips are rendered, and the time left once three are. */

@@ -41,7 +41,7 @@ internal fun writeHandoff(
     fun blank() = IndexedRaster(canvas.width, canvas.height)
     val frameRenders = durations.map { HandoffFrame(it, blank(), blank()) }
     val render = HandoffRender(palette, canvas.width, canvas.height, frameRenders)
-    val sprite = HandoffMerge.merge(null, render)
+    val sprite = HandoffMerge.merge(null, render).sprite
     val block = IndexedRaster.of(6, 10) { _, _ -> 2 }
     val frames = sprite.frames.mapIndexed { index, frame ->
         if (index < paintedFrames) frame.copy(cels = frame.cels + AseCel(2, block, x = 2, y = 45)) else frame

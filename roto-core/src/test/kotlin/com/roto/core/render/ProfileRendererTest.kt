@@ -1,11 +1,14 @@
 package com.roto.core.render
 
+import com.roto.core.ase.AseCel
 import com.roto.core.ase.AseCodec
+import com.roto.core.ase.AseLayer
 import com.roto.core.cache.StageCache
 import com.roto.core.cycle.CycleAnalyser
 import com.roto.core.draft.DraftSettings
 import com.roto.core.handoff.HandoffMerge
 import com.roto.core.image.Argb
+import com.roto.core.image.IndexedRaster
 import com.roto.core.image.PngCodec
 import com.roto.core.image.Raster
 import com.roto.core.mask.BrushMode
@@ -22,6 +25,9 @@ import com.roto.core.publish.Publisher
 import com.roto.core.render.SyntheticWalk.Companion.CLIP
 import com.roto.core.render.SyntheticWalk.Companion.PROFILE
 import com.roto.core.render.SyntheticWalk.Companion.STILL
+import com.roto.core.seed.ClipSeeder
+import com.roto.core.seed.HalfCycle
+import com.roto.core.seed.SeedSettings
 import com.roto.core.video.FrameRate
 import com.roto.core.zone.ZoneSettings
 import java.nio.file.Path
@@ -282,6 +288,58 @@ class ProfileRendererTest {
     private fun artCels() = AseCodec.read(walk.folder.handoffFile(CLIP)).let { sprite ->
         val art = sprite.layers.indexOfFirst { it.name == HandoffMerge.ART }
         sprite.frames.map { frame -> frame.cels.filter { it.layerIndex == art } }
+    }
+
+    @Test
+    fun `seeds and renders leave the art as it was saved, and a lost seed colour is noted by clip`() {
+        renderer().render(PROFILE, walk.folder)
+        val handoff = walk.folder.handoffFile(CLIP)
+        val sprite = AseCodec.read(handoff)
+        val draft = sprite.layers.indexOfFirst { it.name == HandoffMerge.DRAFT }
+        val art = sprite.layers.indexOfFirst { it.name == HandoffMerge.ART }
+        val frames = sprite.frames.mapIndexed { index, frame ->
+            if (index >= sprite.frames.size / 2) return@mapIndexed frame
+            frame.copy(cels = frame.cels + frame.cels.single { it.layerIndex == draft }.copy(layerIndex = art))
+        }
+        AseCodec.write(sprite.copy(frames = frames), handoff)
+        // The seed layer goes below art, so only the layer's index may change.
+        fun artPixels() = artCels().map { cels -> cels.map { it.copy(layerIndex = 0) } }
+        val saved = artPixels()
+        val seeding = CLIP.copy(loop = true, seed = SeedSettings(HalfCycle.Flip))
+        val profile = PROFILE.copy(clips = listOf(seeding))
+
+        repeat(2) {
+            val seeded = ClipSeeder(walk.project).seed(profile, walk.folder, seeding)
+            val report = renderer().render(profile, walk.folder)
+
+            assertTrue(seeded.halfCycle.isNotEmpty())
+            assertTrue(AseCodec.read(handoff).layers.any { it.name == HandoffMerge.SEED })
+
+            assertEquals(emptyList(), report.notes)
+            assertEquals(saved, artPixels())
+        }
+    }
+
+    @Test
+    fun `a render notes a seed it had to remove`() {
+        renderer().render(PROFILE, walk.folder)
+        val handoff = walk.folder.handoffFile(CLIP)
+        val sprite = AseCodec.read(handoff)
+        val alien = Argb.of(1, 2, 3)
+        val seeded = sprite.copy(
+            palette = sprite.palette + alien,
+            layers = sprite.layers + AseLayer(HandoffMerge.SEED, editable = false),
+            frames = sprite.frames.map { frame ->
+                val image = IndexedRaster.of(sprite.width, sprite.height) { _, _ -> sprite.palette.size }
+                frame.copy(cels = frame.cels + AseCel(sprite.layers.size, image))
+            },
+        )
+        AseCodec.write(seeded, handoff)
+
+        val report = renderer().render(PROFILE, walk.folder)
+
+        assertContains(report.notes.single(), "${CLIP.id}: the seed layer was removed")
+        assertFalse(AseCodec.read(handoff).layers.any { it.name == HandoffMerge.SEED })
     }
 
     private companion object {

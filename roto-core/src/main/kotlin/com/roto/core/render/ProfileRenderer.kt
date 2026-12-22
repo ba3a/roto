@@ -21,11 +21,12 @@ import java.nio.file.Path
 class ProfileRenderer(private val project: Project, private val ffmpeg: Ffmpeg = Ffmpeg()) {
 
     /**
-     * What a render did: every handoff [files] it wrote, in clip order.
+     * What a render did: every handoff [files] it wrote, in clip order, and its [notes].
      *
      * @property files the handoff files written, in clip order
+     * @property notes what was removed from a handoff, each note naming its clip
      */
-    class Report(val files: List<Path>)
+    class Report(val files: List<Path>, val notes: List<String> = emptyList())
 
     /**
      * Renders [clips] — all of [profile]'s unless told otherwise — of the profile stored in [folder].
@@ -40,6 +41,7 @@ class ProfileRenderer(private val project: Project, private val ffmpeg: Ffmpeg =
         if (clips.isEmpty()) throw RenderException("There is nothing to render; the profile has no clips yet")
         val drawing = Drawing(project.config.canvas, ProjectPalette.load(project), profile.scale)
         val cache = StageCache(folder.cacheFolder)
+        val notes = mutableListOf<String>()
         val written = clips.mapIndexed { index, clip ->
             val footage = ClipFootage(ffmpeg, cache, folder, clip)
             val pipeline = ClipPipeline(ClipMasking(footage, cache, clip), cache, drawing, ModelRepository(folder))
@@ -49,10 +51,10 @@ class ProfileRenderer(private val project: Project, private val ffmpeg: Ffmpeg =
                 throw RenderException("${clip.id}: ${e.message}", e)
             }
             folder.handoffFile(clip).also {
-                HandoffWriter.write(it, render)
+                notes += HandoffWriter.write(it, render).map { note -> "${clip.id}: $note" }
                 onClipDone(index + 1, clips.size)
             }
         }
-        return Report(written)
+        return Report(written, notes)
     }
 }

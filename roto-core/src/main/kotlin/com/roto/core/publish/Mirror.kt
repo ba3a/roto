@@ -1,5 +1,6 @@
 package com.roto.core.publish
 
+import com.roto.core.image.IndexedRaster
 import com.roto.core.image.Raster
 import com.roto.core.profile.Clip
 import com.roto.core.profile.Profile
@@ -17,5 +18,11 @@ object Mirror {
 
     /** [raster] mirrored left to right. */
     fun flip(raster: Raster): Raster =
-        Raster.of(raster.width, raster.height) { x, y -> raster[raster.width - 1 - x, y] }
+        Raster.of(raster.width, raster.height) { x, y -> raster[column(x, raster.width), y] }
+
+    /** [raster] mirrored left to right. */
+    fun flip(raster: IndexedRaster): IndexedRaster =
+        IndexedRaster.of(raster.width, raster.height) { x, y -> raster[column(x, raster.width), y] }
+
+    private fun column(x: Int, width: Int): Int = width - 1 - x
 }

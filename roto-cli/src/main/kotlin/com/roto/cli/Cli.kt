@@ -31,6 +31,7 @@ import com.roto.core.publish.Publisher
 import com.roto.core.render.ProfileRenderer
 import com.roto.core.review.ArtLint
 import com.roto.core.review.LintContexts
+import com.roto.core.seed.ClipSeeder
 import com.roto.core.settings.SettingsStore
 import com.roto.core.video.Ffmpeg
 import java.io.IOException
@@ -42,7 +43,7 @@ import java.nio.file.Path
 /**
  * The `roto` command: reads the command line, opens the project and the profile, and hands them to
  * [ProfileRenderer], [Publisher], [CoverageReader] or [ArtLint]; `init` and `export` go to [ProjectScaffolder]
- * and [ProjectExporter], `animate` to [AnimationExporter]. It only reports what they did — every rule
+ * and [ProjectExporter], `animate` to [AnimationExporter], `seed` to [ClipSeeder]. It only reports what they did — every rule
  * lives in `roto-core`.
  *
  * Exit codes: [SUCCESS], [FAILURE] when the work stopped (its reason on [err]), [USAGE] when the
@@ -89,6 +90,7 @@ class Cli(
             is ExportInvocation -> export(invocation)
             is ImportModelInvocation -> importModel(invocation)
             is AnimateInvocation -> return animate(invocation)
+            is SeedInvocation -> seed(invocation)
         }
         return SUCCESS
     }
@@ -167,9 +169,21 @@ class Cli(
             else -> {
                 val report = ProfileRenderer(project, Ffmpeg(runner)).render(profile, folder)
                 report.files.forEach { out.println("Rendered $it") }
+                report.notes.forEach { out.println("Note: $it") }
             }
         }
         return SUCCESS
+    }
+
+    private fun seed(invocation: SeedInvocation) {
+        val project = openProject(invocation.project)
+        val repository = repository(project, invocation.library, invocation.profile)
+        val profile = repository.load(invocation.profile)
+        val folder = repository.folder(invocation.profile)
+        val seeder = ClipSeeder(project)
+        seeder.clips(profile, folder, invocation.clip).forEach { clip ->
+            seeder.seed(profile, folder, clip).lines.forEach(out::println)
+        }
     }
 
     /** The profiles of [project] in [library], which must hold [profile]. */

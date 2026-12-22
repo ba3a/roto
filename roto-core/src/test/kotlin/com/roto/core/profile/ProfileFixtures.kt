@@ -9,6 +9,9 @@ import com.roto.core.mask.BrushPoint
 import com.roto.core.mask.BrushStroke
 import com.roto.core.mask.MaskSettings
 import com.roto.core.publish.Retime
+import com.roto.core.seed.HalfCycle
+import com.roto.core.seed.LimbPair
+import com.roto.core.seed.SeedSettings
 import com.roto.core.shade.ShadeSettings
 import com.roto.core.track.RootSettings
 import com.roto.core.zone.Zone
@@ -49,8 +52,15 @@ internal fun sampleProfile() = Profile(
             mirror = true,
             retime = Retime(speedPercent = 150, keep = listOf(0, 2, 2, 5)),
             godotSpeed = 24,
+            seed = SeedSettings(HalfCycle.Swap(listOf(LimbPair(near = "suit", far = "skin")))),
         ),
-        Clip(action = "walk", facing = "NORTH", source = "IMG_0413.MOV", trim = TimeRange(0, 3_000)),
+        Clip(
+            action = "walk",
+            facing = "NORTH",
+            source = "IMG_0413.MOV",
+            trim = TimeRange(0, 3_000),
+            seed = SeedSettings(HalfCycle.Flip),
+        ),
         Clip(
             action = "idle",
             facing = "SOUTH",

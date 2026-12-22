@@ -2,6 +2,8 @@ package com.roto.core.profile
 
 import com.roto.core.cycle.CycleAnalysis
 import com.roto.core.cycle.KeyFrames
+import com.roto.core.seed.HalfCycle
+import com.roto.core.seed.SeedSettings
 import com.roto.core.zone.Zone
 import com.roto.core.zone.ZoneSample
 import com.roto.core.zone.ZoneSettings
@@ -106,5 +108,13 @@ class ProfileTest {
         assertFailsWith<IllegalArgumentException> { TimeRange(-1, 100) }
         assertFailsWith<IllegalArgumentException> { TimeRange(100, 100) }
         assertFailsWith<IllegalArgumentException> { TimeRange(200, 100) }
+    }
+
+    @Test
+    fun `a new cut or photo keeps the seed settings`() {
+        val seeded = Clip("walk", "EAST", "a.mov", TimeRange(0, 10), seed = SeedSettings(HalfCycle.Flip))
+
+        assertEquals(seeded.seed, seeded.recut("b.mov", TimeRange(0, 20)).seed)
+        assertEquals(seeded.seed, seeded.reshot("a.jpg", "wall.jpg").seed)
     }
 }

@@ -18,6 +18,7 @@ internal enum class Command(val word: String, val summary: String) {
     EXPORT("export", "Write the project as a ${PresetBundle.EXTENSION} bundle"),
     IMPORT_MODEL("import-model", "Import a model clip (PNG folder, .ase or .atlas) into a profile"),
     ANIMATE("animate", "Export a profile's clips, or one of its models, as animated files"),
+    SEED("seed", "Propose art for the unpainted frames of a profile's handoffs"),
 }
 
 /** One run of `roto`. */
@@ -62,6 +63,17 @@ internal data class AnimateInvocation(
     val options: AnimationOptions,
 ) : Invocation
 
+/**
+ * `roto seed`: seed the handoffs of the profile [profile] of the [project] folder, stored in [library];
+ * [clip] names one `<action>_<facing>`, and without it every clip with a handoff is seeded.
+ */
+internal data class SeedInvocation(
+    val profile: String,
+    val project: Path,
+    val library: Path,
+    val clip: String?,
+) : Invocation
+
 /** `roto init`: create the project [id] in [folder] from the preset named [preset]. */
 internal data class InitInvocation(val folder: Path, val preset: String, val id: String) : Invocation
 
@@ -76,7 +88,7 @@ internal class UsageException(message: String, cause: Throwable? = null) : Excep
  * [--library <folder>]`; `import-model <profile> <source>` also takes `[--action] [--facing] [--pattern]
  * [--duration <ms>] [--replace]`; `init <folder> --preset <name> --id <id>` creates a project; `export
  * <file>` writes the project of `--project` as a bundle; `animate <profile>` also takes `[--clip | --model] [--format]
- * [--scale] [--background <#rrggbb>]`. The project defaults to the working folder;
+ * [--scale] [--background <#rrggbb>]`; `seed <profile>` also takes `[--clip]`. The project defaults to the working folder;
  * the library to the [LIBRARY_VARIABLE] environment variable, then to the library chosen in the app.
  * Relative paths are taken from the working folder. An option's value may follow it or be joined with `=`.
  */
@@ -123,6 +135,7 @@ internal object Arguments {
         Command.EXPORT to setOf(PROJECT),
         Command.IMPORT_MODEL to setOf(PROJECT, LIBRARY, ACTION, FACING, PATTERN, DURATION, REPLACE),
         Command.ANIMATE to setOf(PROJECT, LIBRARY, CLIP, MODEL, FORMAT, SCALE, BACKGROUND),
+        Command.SEED to setOf(PROJECT, LIBRARY, CLIP),
     )
 
     val usage: String = buildString {
@@ -134,6 +147,7 @@ internal object Arguments {
         val words = formats.keys.joinToString("|")
         appendLine("       roto animate <profile> [$CLIP <action_facing> | $MODEL <action_facing>] [$FORMAT $words]")
         appendLine("                    [$SCALE <n>] [$BACKGROUND <#rrggbb>] [$PROJECT <folder>] [$LIBRARY <folder>]")
+        appendLine("       roto seed <profile> [$CLIP <action_facing>] [$PROJECT <folder>] [$LIBRARY <folder>]")
         appendLine()
         appendLine("Commands:")
         Command.entries.forEach { appendLine("  ${it.word.padEnd(COLUMN)}${it.summary}") }
@@ -150,6 +164,7 @@ internal object Arguments {
         appendLine("  ${PRESET.padEnd(COLUMN)}The built-in or saved preset to start from")
         appendLine("  ${ID.padEnd(COLUMN)}The new project's id")
         appendLine("  ${CLIP.padEnd(COLUMN)}The one clip or mirrored facing to animate (default: every filmed clip)")
+        appendLine("  ${"".padEnd(COLUMN)}For seed, the one clip to seed (default: every clip with a handoff)")
         appendLine("  ${MODEL.padEnd(COLUMN)}The one model to animate, as it is stored, instead of clips")
         val defaults = AnimationOptions()
         appendLine("  ${FORMAT.padEnd(COLUMN)}The animated file's format (default ${defaults.format.name.lowercase()})")
@@ -186,6 +201,7 @@ internal object Arguments {
                         importModel(argument, source, options, project, library)
                     }
                     Command.ANIMATE -> animate(argument, options, project, library)
+                    Command.SEED -> SeedInvocation(profileName(argument), project, library, options[CLIP])
                     else -> profile(command, argument, project, library)
                 }
             }

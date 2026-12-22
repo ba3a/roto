@@ -1,11 +1,16 @@
 package com.roto.cli
 
+import com.roto.core.ase.AseCel
 import com.roto.core.ase.AseCodec
+import com.roto.core.ase.AseFrame
+import com.roto.core.ase.AseLayer
+import com.roto.core.ase.AseSprite
 import com.roto.core.cache.RasterSequenceCacheCodec
 import com.roto.core.framebox.ScaleMarks
 import com.roto.core.framebox.ScaleSettings
 import com.roto.core.handoff.HandoffMerge
 import com.roto.core.image.Argb
+import com.roto.core.image.IndexedRaster
 import com.roto.core.image.PngCodec
 import com.roto.core.image.Raster
 import com.roto.core.mask.MaskSettings
@@ -21,6 +26,8 @@ import com.roto.core.profile.ProfileRepository
 import com.roto.core.profile.TimeRange
 import com.roto.core.project.Project
 import com.roto.core.publish.Retime
+import com.roto.core.seed.HalfCycle
+import com.roto.core.seed.SeedSettings
 import com.roto.core.settings.Settings
 import com.roto.core.settings.SettingsStore
 import com.roto.core.variant.RampSwapPair
@@ -485,6 +492,94 @@ class CliTest {
     fun `help prints the usage and succeeds`() {
         assertEquals(Cli.SUCCESS, cli(workingDirectory = game).run(listOf("--help")))
         assertContains(output(), "Usage: roto")
+    }
+
+    @Test
+    fun `seed proposes the unpainted frames and prints one line per clip, then its notes`() {
+        val handoff = halfPainted()
+
+        assertEquals(Cli.SUCCESS, run("seed", "hero"), errors())
+
+        assertEquals(listOf("walk_EAST: 4 of 8 frames seeded: 4 half-cycle"), output().trim().lines())
+        assertTrue(AseCodec.read(handoff).layers.any { it.name == HandoffMerge.SEED })
+
+        repository.save("hero", PROFILE)
+        out.reset()
+        assertEquals(Cli.SUCCESS, run("seed", "hero"), errors())
+        assertEquals(
+            listOf(
+                "walk_EAST: 0 of 8 frames seeded",
+                "  half-cycle skipped: it is off for this clip",
+                "  no seed on frames 5, 6, 7, 8",
+            ),
+            output().trim().lines(),
+        )
+    }
+
+    @Test
+    fun `seed takes one clip by name, and fails without its handoff`() {
+        assertEquals(Cli.FAILURE, seed("--clip", CLIP.id))
+        assertContains(errors(), "Render the clip first")
+        assertEquals(Cli.FAILURE, seed())
+
+        halfPainted()
+
+        assertEquals(Cli.SUCCESS, seed("--clip", CLIP.id), errors())
+        assertEquals(Cli.FAILURE, seed("--clip", "run_EAST"))
+        assertContains(errors(), "run_EAST")
+    }
+
+    @Test
+    fun `seed refuses a variant and a malformed command line`() {
+        repository.create("villain")
+        repository.save("villain", Profile(variant = VariantOf("hero", emptyList())))
+
+        assertEquals(Cli.FAILURE, run("seed", "villain"))
+        assertContains(errors(), "a variant has no handoffs")
+        assertEquals(Cli.USAGE, seed("--format", "gif"))
+    }
+
+    @Test
+    fun `render notes a seed layer it had to remove`() {
+        assertEquals(Cli.SUCCESS, run("render", "hero"), errors())
+        val handoff = repository.folder("hero").handoffFile(CLIP)
+        val sprite = AseCodec.read(handoff)
+        val seeded = sprite.copy(
+            palette = sprite.palette + OFF_PALETTE,
+            layers = sprite.layers + AseLayer(HandoffMerge.SEED, editable = false),
+            frames = sprite.frames.map { frame ->
+                val image = IndexedRaster.of(sprite.width, sprite.height) { _, _ -> sprite.palette.size }
+                frame.copy(cels = frame.cels + AseCel(sprite.layers.size, image))
+            },
+        )
+        AseCodec.write(seeded, handoff)
+
+        assertEquals(Cli.SUCCESS, run("render", "hero"), errors())
+
+        assertContains(output(), "Note: walk_EAST: the seed layer was removed")
+    }
+
+    private fun seed(vararg options: String): Int =
+        cli().run(listOf("seed", "hero", "--project", game.toString(), "--library", library.toString()) + options)
+
+    /** An 8 frame handoff with its first half painted, for a clip that seeds by flip. */
+    private fun halfPainted(): Path {
+        val seeding = CLIP.copy(loop = true, seed = SeedSettings(HalfCycle.Flip))
+        repository.save("hero", PROFILE.copy(clips = listOf(seeding)))
+        val image = IndexedRaster.of(4, 4) { x, _ -> if (x == 1 || x == 2) 1 else 0 }
+        val sprite = AseSprite(
+            4,
+            4,
+            listOf(Argb.TRANSPARENT, Argb.of(90, 58, 46)),
+            listOf(AseLayer(HandoffMerge.REFERENCE), AseLayer(HandoffMerge.DRAFT), AseLayer(HandoffMerge.ART)),
+            List(8) { index ->
+                val art = if (index < 4) listOf(AseCel(2, image)) else emptyList()
+                AseFrame(100, listOf(AseCel(1, image)) + art)
+            },
+        )
+        val handoff = repository.folder("hero").handoffFile(CLIP)
+        AseCodec.write(sprite, handoff)
+        return handoff
     }
 
     private fun cli(environment: Map<String, String> = emptyMap(), workingDirectory: Path = tempRoot) =

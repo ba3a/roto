@@ -35,6 +35,7 @@ teammate picks with **Import a preset bundle**. A bundle never carries an `after
    figure onto your palette's colour ramps.
 4. It hands you one layered `.ase` file per clip — a faded reference, the generated draft, and an
    empty `art` layer for your polish. A finished animation you import as a model can add a pose guide layer.
+   `roto seed` can then propose the second half of a walk from the half you painted.
 5. The overview shows what is left to film, paint or publish; a flipbook plays the handoff and a lint
    lists mistakes in your art before you publish.
 6. Publish writes your `art` frames wherever your project's config says, plus a small manifest and, if
@@ -57,7 +58,7 @@ in the consuming project, never in Roto itself. The wizard writes that file for 
 | Module | What it is |
 |---|---|
 | `roto-core` | Pure Kotlin library: rasters, every pipeline stage, palettes, `.ase` IO, project and profile models |
-| `roto-cli` | Headless runner: `roto init`, `roto export`, `roto render <profile>`, `roto publish <profile>`, `roto status <profile>`, `roto check <profile>`, `roto animate <profile>` |
+| `roto-cli` | Headless runner: `roto init`, `roto export`, `roto render <profile>`, `roto publish <profile>`, `roto status <profile>`, `roto check <profile>`, `roto seed <profile>`, `roto animate <profile>` |
 | `roto-app` | Compose Desktop UI: profiles, timeline, clip setup, handoff and publish |
 
 ## Requirements
@@ -99,6 +100,7 @@ roto render <profile> [--project <folder>] [--library <folder>]
 roto publish <profile> [--project <folder>] [--library <folder>]
 roto status <profile> [--project <folder>] [--library <folder>]
 roto check <profile> [--project <folder>] [--library <folder>]
+roto seed <profile> [--clip <action_facing>] [--project <folder>] [--library <folder>]
 roto init <folder> --preset <name> --id <id>
 roto import-model <profile> <png folder|file.ase|file.atlas> [--action <name>] [--facing <name>]
                   [--pattern <name pattern>] [--duration <ms>] [--replace]
@@ -113,6 +115,13 @@ painted `art` layers (off-palette and stray pixels, outline gaps, ground drift, 
 seam), prints one line per finding and exits 1 when it finds any; it never edits the art. `import-model` imports a finished animation into a profile as a read-only model clip; `--replace` allows replacing an existing one. `init` creates a project in `<folder>` from a preset (`blank`, `side-view`, `top-down-4`, `top-down-8`
 or one in your presets) with no edits; `export` writes the project given by `--project` as a
 `.rotopreset` bundle.
+
+`seed` proposes art for the frames you have not painted, on a locked `roto seed` layer above the draft;
+copy its cels to `art` and correct them. It never changes your `art`. The second half of a walk comes
+from the first when the clip's `seed.halfCycle` in `profile.json` is `flip` or `swap`. The key frames must
+cover two steps: for a side view, set the clip's `cycle.repeatsPerCycle` to 2 and render again
+([the rules](docs/pipeline.md#the-seed-layer)). Close the file in your editor first: an open tab does not
+reload, and saving it overwrites the new file.
 
 `animate` saves each filmed clip as one animated file in the profile's `exports/` folder, showing per
 frame the art where you have painted, else the draft. `--clip` names one clip, or the mirrored facing of a

@@ -12,14 +12,18 @@ import java.nio.file.Path
  */
 object HandoffWriter {
 
-    /** Writes the handoff for [render] to [file], keeping the artist's layers of any file already there. */
-    fun write(file: Path, render: HandoffRender) {
+    /**
+     * Writes the handoff for [render] to [file], keeping the artist's layers of any file already there.
+     * Returns what the merge had to say: that it removed a seed layer it could not keep.
+     */
+    fun write(file: Path, render: HandoffRender): List<String> {
         val existing = if (Files.exists(file)) AseCodec.read(file) else null
-        val sprite = try {
+        val merged = try {
             HandoffMerge.merge(existing, render)
         } catch (e: IllegalArgumentException) {
             throw HandoffException("$file: ${e.message}", e)
         }
-        AseCodec.write(sprite, file)
+        AseCodec.write(merged.sprite, file)
+        return merged.notes
     }
 }

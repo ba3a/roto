@@ -8,6 +8,7 @@ import com.roto.core.framebox.ScaleSettings
 import com.roto.core.mask.BrushStroke
 import com.roto.core.mask.MaskSettings
 import com.roto.core.publish.Retime
+import com.roto.core.seed.SeedSettings
 import com.roto.core.shade.ShadeSettings
 import com.roto.core.template.RelativePath
 import com.roto.core.template.SafeName
@@ -81,7 +82,7 @@ data class Profile(
  * profile's ramps across the lightness range [shading] sets, then finished as [draft] says.
  * [loop] says whether the published animation repeats; [mirror] opts this clip in to also being
  * published, mirrored, as the facing `roto.json` pairs it with; [model] names the profile's model clip
- * it follows, if any.
+ * it follows, if any. [seed] says how `roto seed` proposes art for unpainted frames.
  *
  * [action] and [facing] come from the project's `roto.json`. They are not checked against it here,
  * so a profile still loads after the project renames an action; publishing such a clip fails instead.
@@ -106,6 +107,7 @@ data class Profile(
  * @property retime how the finished art is sped up, slowed or thinned when published
  * @property godotSpeed the frames per second the artist chose for a Godot animation whose own speed is not
  * whole, or null for the rounded suggestion
+ * @property seed how art is proposed for the frames of the handoff that have none
  */
 @Serializable
 data class Clip(
@@ -128,6 +130,7 @@ data class Clip(
     val model: String? = null,
     val retime: Retime = Retime(),
     val godotSpeed: Int? = null,
+    val seed: SeedSettings = SeedSettings(),
 ) {
     /** `<action>_<facing>`: names the clip's handoff file and its published manifest's source clip. */
     val id: String get() = "${action}_$facing"

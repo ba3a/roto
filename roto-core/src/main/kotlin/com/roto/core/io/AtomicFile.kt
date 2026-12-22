@@ -13,14 +13,18 @@ import java.nio.file.StandardCopyOption
  */
 object AtomicFile {
 
-    /** Creates [path]'s parent folders, then replaces [path] with what [body] writes. */
-    fun write(path: Path, body: (OutputStream) -> Unit) {
+    /**
+     * Creates [path]'s parent folders, then replaces [path] with what [body] writes. [beforeMove] runs
+     * once the content is written, immediately before the move; if it throws, [path] stays as it was.
+     */
+    fun write(path: Path, beforeMove: () -> Unit = {}, body: (OutputStream) -> Unit) {
         val target = path.toAbsolutePath()
         val folder = target.parent
         Files.createDirectories(folder)
         val temporary = Files.createTempFile(folder, "${target.fileName}.", ".tmp")
         try {
             Files.newOutputStream(temporary).use(body)
+            beforeMove()
             Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         } finally {
             Files.deleteIfExists(temporary)

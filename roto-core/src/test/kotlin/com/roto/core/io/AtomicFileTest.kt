@@ -63,4 +63,17 @@ class AtomicFileTest {
         assertEquals("original", file.readText())
         assertEquals(listOf("out.txt"), tempRoot.listDirectoryEntries().map { it.name })
     }
+
+    @Test
+    fun `a check that fails before the move leaves the original and no temporary file`() {
+        val file = tempRoot.resolve("out.txt")
+        file.writeText("original")
+
+        assertFailsWith<IOException> {
+            AtomicFile.write(file, beforeMove = { throw IOException("changed") }) { it.write("new".toByteArray()) }
+        }
+
+        assertEquals("original", file.readText())
+        assertEquals(listOf("out.txt"), tempRoot.listDirectoryEntries().map { it.name })
+    }
 }
